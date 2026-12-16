@@ -40,6 +40,14 @@ for (const width of [375, 820, 1280]) {
           }),
         )
         .toBe("Sombre");
+      const worker = await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        return {
+          scope: registration.scope,
+          script: registration.active?.scriptURL,
+        };
+      });
+      expect(worker).toEqual({ scope: baseURL, script: baseURL + "sw.js" });
       await context.setOffline(true);
       await page.reload();
       await expect(page.getByText("Sombre")).toHaveAttribute(
@@ -54,7 +62,19 @@ for (const width of [375, 820, 1280]) {
     },
   );
 }
-test("manifest et icônes", async ({ request }) => {
+test("manifest et icônes", async ({ request, page, baseURL }) => {
+  await page.goto("./");
+  await expect(page.locator('link[rel="manifest"]')).toHaveJSProperty(
+    "href",
+    baseURL + "manifest.webmanifest",
+  );
+  const apple = page.locator('link[rel="apple-touch-icon"]');
+  await expect(apple).toHaveJSProperty("href", baseURL + "icon-180.png");
+  await expect(apple).toHaveAttribute("sizes", "180x180");
+  const applePng = await (await request.get("icon-180.png")).body();
+  expect([applePng.readUInt32BE(16), applePng.readUInt32BE(20)]).toEqual([
+    180, 180,
+  ]);
   const manifest = await (await request.get("manifest.webmanifest")).json();
   expect(manifest).toMatchObject({
     name: "TatooManager",

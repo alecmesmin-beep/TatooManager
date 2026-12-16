@@ -14,7 +14,7 @@ npm.cmd run dev
 Ouvrir http://localhost:5173/TatooManager/. Pour tester le mode avion, arrêter le serveur avec Ctrl+C puis utiliser la version compilée.
 
 ```powershell
-npx.cmd playwright install chromium
+npx.cmd playwright install chromium webkit
 npm.cmd run check
 npm.cmd run preview
 ```
