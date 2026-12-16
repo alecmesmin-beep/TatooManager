@@ -1,15 +1,28 @@
+import { join, relative, sep } from "node:path";
+import { readdirSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 for (const width of [375, 820, 1280]) {
   test(
     "stockage et mode avion " + width,
     async ({ page, context, baseURL }) => {
       const unexpected: string[] = [];
+      // WebKit reports sw.js as a fetch. Only exact static URLs may be read.
+      const resources = new Set([
+        baseURL,
+        ...readdirSync("dist", { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map(
+            (entry) =>
+              new URL(
+                relative("dist", join(entry.parentPath, entry.name))
+                  .split(sep)
+                  .join("/"),
+                baseURL,
+              ).href,
+          ),
+      ]);
       context.on("request", (r) => {
-        if (
-          !r.url().startsWith(baseURL!) ||
-          r.method() !== "GET" ||
-          (["xhr", "fetch"].includes(r.resourceType()) && !r.serviceWorker())
-        )
+        if (r.method() !== "GET" || !resources.has(r.url()))
           unexpected.push(r.url());
       });
       await page.setViewportSize({ width, height: 812 });
