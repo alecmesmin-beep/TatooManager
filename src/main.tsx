@@ -1,3 +1,5 @@
+import { Protection, type ProtectionProps } from "./ui/Protection";
+import { Tools } from "./ui/Tools";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import {
@@ -38,7 +40,7 @@ const modules = [
     "Évolution de l’activité et des consommations.",
   ],
 ] as const;
-function App() {
+function App(props: ProtectionProps) {
   const [page, setPage] = useState(location.hash);
   const [mode, setMode] = useState<Theme>("Système");
   const [error, setError] = useState(false);
@@ -69,6 +71,11 @@ function App() {
           />
           TatooManager
         </div>
+        {props.lock && (
+          <button className="manual" onClick={props.close}>
+            Verrouiller
+          </button>
+        )}
         <nav>
           {(
             [
@@ -118,12 +125,6 @@ function App() {
                 );
               })}
             </div>
-            <h2>Données locales</h2>
-            <p>
-              Le thème est enregistré sur cet appareil. Effacer les données du
-              site supprime ce réglage. La sauvegarde et la restauration seront
-              disponibles ultérieurement.
-            </p>
           </>
         ) : (
           <>
@@ -158,6 +159,7 @@ function App() {
             </div>
           </>
         )}
+        <Tools settings={settings} {...props} />
         <footer>
           {offline && (
             <>
@@ -165,10 +167,12 @@ function App() {
               Disponible hors connexion
             </>
           )}
-          <span className="ml-auto">v0.2.0</span>
+          <span className="ml-auto">v0.3.0</span>
         </footer>
       </main>
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Protection>{(props) => <App {...props} />}</Protection>,
+);

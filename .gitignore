@@ -179,3 +179,4 @@ private/
 test-results/
 playwright-report/
 dist/
+*.[tT][mM][bB][aA][kK]*

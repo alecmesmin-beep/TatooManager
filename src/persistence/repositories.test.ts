@@ -111,7 +111,7 @@ describe("Schéma local", () => {
     await db.open();
     expect(db.verno).toBe(schemaVersion);
     expect(db.tables.map((t) => t.name).sort()).toEqual(
-      [...Object.keys(schemas), "settings"].sort(),
+      [...Object.keys(schemas), "settings", "device"].sort(),
     );
     const key = await customer();
     db.close();
@@ -528,12 +528,12 @@ describe("Séances et traçabilité", () => {
 
 it("refuse une base plus récente sans effacer ses données", async () => {
   const future = new Dexie(db.name);
-  future.version(3).stores({ settings: "key", additional: "id" });
+  future.version(4).stores({ settings: "key", additional: "id" });
   await future.table("additional").add({ id: "exemple" });
   future.close();
   await expect(db.open()).rejects.toThrow(/plus récente/);
   await future.open();
-  expect(future.backendDB().version).toBe(30);
+  expect(future.backendDB().version).toBe(40);
   expect(Array.from(future.backendDB().objectStoreNames)).toEqual([
     "additional",
     "settings",
@@ -571,7 +571,7 @@ it("une migration interrompue laisse la base v1 intacte et permet une nouvelle t
   await original.table("settings").add({ key: "theme", value: "Clair" });
   original.close();
   const broken = createDatabase(db.name);
-  broken.version(2).upgrade(async (tx) => {
+  broken.version(3).upgrade(async (tx) => {
     await tx.table("settings").put({ key: "theme", value: "Sombre" });
     throw new Error("Interruption simulée");
   });

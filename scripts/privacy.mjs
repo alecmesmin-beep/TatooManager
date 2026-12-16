@@ -7,7 +7,9 @@ const files = execFileSync("git", ["ls-files", "-z"], {
 if (
   files.some(
     (file) =>
-      file && (!allowed.test(file) || /backup|sauvegarde|private/i.test(file)),
+      file &&
+      (!allowed.test(file) ||
+        (file !== "docs/BACKUP.md" && /backup|sauvegarde|private/i.test(file))),
   )
 )
   throw new Error(

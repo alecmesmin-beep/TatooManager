@@ -1,3 +1,4 @@
+import { changed } from "./preferences";
 import type Dexie from "dexie";
 import { id, schemas, type Row, type Store } from "../domain/entities";
 import { invariant } from "../domain/ledger";
@@ -54,8 +55,12 @@ export class StoreAccess {
   write<T>(fn: () => Promise<T>) {
     return this.db.transaction(
       "rw",
-      Object.keys(schemas),
-      async () => await fn(),
+      [...Object.keys(schemas), "device"],
+      async () => {
+        const result = await fn();
+        await changed(this.db);
+        return result;
+      },
     );
   }
   read<T>(fn: () => Promise<T>) {
