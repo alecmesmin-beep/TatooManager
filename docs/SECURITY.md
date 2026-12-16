@@ -1,6 +1,6 @@
 # Sécurité et continuité
 
-Le socle ne stocke que le thème. Ne saisir aucune donnée réelle pendant cette phase. Interdire toute API distante, télémétrie, ressource tierce et donnée métier dans les URL, journaux, captures, issues et artefacts CI. Le serveur statique peut observer les requêtes de ressources et l’adresse IP. Examiner les dépendances et le contenu de chaque livraison.
+La version 0.2.0 crée les tables métier vides. Seul le thème est accessible depuis l’interface. Ne saisir aucune donnée réelle pendant cette phase. Interdire toute API distante, télémétrie, ressource tierce et donnée métier dans les URL, journaux, captures, issues et artefacts CI. Le serveur statique peut observer les requêtes de ressources et l’adresse IP. Examiner les dépendances et le contenu de chaque livraison.
 
 IndexedDB ne chiffre pas les données pour l’application. Toute personne ayant accès au profil ou tout script de la même origine peut potentiellement les lire. Verrouiller et chiffrer l’appareil, réserver une origine de confiance avant usage sensible (les projets Pages d’un même hôte partagent une origine), limiter les champs et définir les durées de conservation et autorisations photo avant collecte.
 

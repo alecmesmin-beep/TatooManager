@@ -1,15 +1,17 @@
-# Feuille de route proposée
+# Feuille de route
 
-Chaque étape nécessite validation. Seule la mission 00 est engagée.
+| Phase     | État et critère de sortie                                                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00 et 00B | Validées par l’utilisateur sur iPhone réel. Socle PWA, navigation, thèmes, persistance et usage hors ligne.                                                                                    |
+| 01        | En validation. Schéma local v2, migration du thème, intégrité des relations, achats et journal, séances TRAINING et TATTOO, finances et traçabilité dans les repositories. Aucun écran métier. |
+| 02        | Non engagée. Périmètre à confirmer par l’utilisateur avant tout développement.                                                                                                                 |
 
-| Phase | Livraison et critère de sortie                                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 00    | Navigation, thèmes, PWA, tests et documentation. Recharger hors ligne après installation.                                                                                                        |
-| 01    | Paramètres et sauvegarde chiffrée, restauration et migration locale depuis Raccourcis iOS. Vérifier un aller-retour fictif et un import corrompu sans perte.                                     |
-| 02    | Produits et stocks, lots et péremptions, historique des mouvements. Reconstruire les soldes et détecter les seuils.                                                                              |
-| 03    | Fournisseurs, commandes et réceptions groupées. Rapprocher une livraison partielle sans double entrée.                                                                                           |
-| 04    | Socle commun des séances selon le modèle de données, déduction automatique et TRAINING synthétique sans client. Vérifier hygiène adaptée, objectifs, évaluation, progression et recommandations. |
-| 05    | Clients, TATTOO sur peau humaine et registre. Refuser une validation sans client, vérifier hygiène, emplacement, cicatrisation et recherche inverse par lot.                                     |
-| 06    | Gestion financière, statistiques et tableau de bord. Réconcilier totaux et sous-totaux TRAINING et TATTOO.                                                                                       |
+## Travaux futurs à planifier
 
-Avant abandon des Raccourcis, comparer sur données fictives les soldes, coûts et historiques, puis valider restauration, confidentialité et exigences réglementaires applicables.
+- Sauvegarde chiffrée, restauration et reprise locale des Raccourcis iOS. Vérifier un aller-retour fictif et un import corrompu sans perte avant tout usage réel.
+- Écrans des produits, stocks, lots, péremptions, seuils et historique. Parcours fournisseur, commande et réception groupée.
+- Séances TRAINING sur support synthétique avec objectifs, compétences, progression et exercices. Valider séparément les protocoles d’hygiène de chaque type.
+- Clients, TATTOO sur peau humaine, consentements, registre et suivi de cicatrisation. Valider confidentialité, conservation, effacement et obligations applicables avant collecte.
+- Gestion financière, statistiques et tableau de bord. Rapprocher totaux, frais généraux et sous-totaux TRAINING et TATTOO.
+
+Avant abandon des Raccourcis, comparer sur données fictives les soldes, coûts et historiques.
