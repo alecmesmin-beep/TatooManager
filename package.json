@@ -2,7 +2,7 @@
   "name": "tatoomanager",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
@@ -30,6 +30,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^10.17.0",
+    "fake-indexeddb": "^6.2.9",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",

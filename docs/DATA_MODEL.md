@@ -1,18 +1,64 @@
-# Modèle de données
+# Base locale TatooManager
 
-## Version 1 effective
+Le schéma Dexie v2 de l’application 0.2.0 ajoute seize tables métier à la table settings de la v1. Les schémas Zod stricts de [entities.ts](../src/domain/entities.ts) définissent les champs. Les index figurent dans [database.ts](../src/persistence/database.ts). Aucune donnée initiale n’est fournie.
 
-IndexedDB TatooManager contient uniquement settings, clé primaire key. La ligne theme contient value parmi Système, Clair et Sombre. Une valeur absente ou invalide revient à Système via Zod. Une erreur de stockage est signalée à l’écran.
+## Conventions
 
-## Proposition future, sans table ni code actif
+- Chaque enregistrement métier a un UUID v4 local, unique dans sa table. Créer les identifiants avec `newId()` une seule fois par intention et les conserver lors d’un nouvel essai. Les insertions utilisent add. Les clés des archives restent réservées. Deux intentions dotées de nouveaux identifiants et de nouvelles références peuvent représenter deux opérations distinctes.
+- Les horodatages ISO 8601 comportent un fuseau. La péremption est une date civile ISO, la durée une quantité entière de minutes. La séquence d’enregistrement par lot fait foi, même si une date métier est antidatée.
+- Les montants sont en centimes entiers dans une seule devise pour le studio. Les quantités sont des entiers sûrs dans l’unité immuable du produit, pièce, ml, µl, g, mg ou mm. Choisir la granularité à la création. Cette version ne convertit pas entre unités et suppose des prix entiers par unité. La tarification par conditionnement reste à définir pour les fractions de centime.
+- L’archivage ajoute archivedAt. Aucun repository ne supprime de ligne. Les données historiques restent consultables. Solder le lot ou le produit avant archivage. Les commandes en attente bloquent l’archivage du fournisseur et des produits restant à recevoir.
 
-Identifiants locaux UUID, dates ISO avec fuseau, durées en minutes, montants en unités monétaires mineures et devise explicite. Un produit possède plusieurs lots avec référence et péremption. Les lignes de réception associent commande fournisseur, produit, lot et quantité dans une unité définie.
+## Relations et contraintes
 
-Séance sera une union discriminée par type. Tronc commun avec date, durée, matériel, lignes de consommables par produit et lot avec quantité, réglages machine structurés, références de photographies locales (Blob), observations et état.
+| Table               | Contenu et liens                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| settings            | Clé key indépendante des UUID. theme contient Système, Clair ou Sombre.                                                                                      |
+| categories, brands  | Répertoires personnalisables, nom unique par table.                                                                                                          |
+| products            | Nom, référence unique normalisée en majuscules, catégorie obligatoire, marque facultative, unité et seuil d’alerte inclusif.                                 |
+| suppliers           | Nom unique et courriel facultatif.                                                                                                                           |
+| lots                | Produit obligatoire, couple produit et numéro unique pour les lots documentés, péremption facultative. Deux produits peuvent partager un numéro.             |
+| movements           | Journal par lot, avec séquence, date, variation de quantité et de valeur, type et identifiant de l’opération source. Motif pour corrections et inventaires.  |
+| orders              | Fournisseur, référence unique chez ce fournisseur, date et frais de livraison.                                                                               |
+| orderLines          | Commande, produit, quantité commandée et prix unitaire figé.                                                                                                 |
+| receipts            | Bon daté, référence unique par fournisseur. Un bon peut couvrir plusieurs commandes du même fournisseur.                                                     |
+| receiptLines        | Bon, ligne de commande et lot du même produit, quantité reçue et copie du prix. Triplet bon, ligne, lot unique.                                              |
+| clients             | Pseudonyme requis. Téléphone et courriel facultatifs.                                                                                                        |
+| documents           | Blob local non vide, type et date. Documents et consentements rattachés au client. Une photo sans client est réservée à l’entraînement.                      |
+| sessions            | Union TRAINING ou TATTOO, état DRAFT ou FINAL. Les consommables référencent des lots, donc leurs produits.                                                   |
+| healing             | Observations datées et photos du client après une séance TATTOO finalisée.                                                                                   |
+| financialCategories | Libellé unique du classement financier.                                                                                                                      |
+| finances            | Dépense, recette ou investissement avec catégorie, libellé, date et montant positif. Séance finalisée facultative, dont le type est recopié automatiquement. |
 
-| Type     | Contraintes et relations                                                                                                                                                                                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TRAINING | Support synthétique, sans client requis. Protocole d’hygiène adapté au support, objectifs pédagogiques, évaluations datées par compétence, progression calculée sur l’historique, recommandations pour les prochains exercices. |
-| TATTOO   | Peau humaine, clientId obligatoire et vérifié, emplacement, contrôles d’hygiène applicables, observations datées de cicatrisation. Entrée au registre reliant séance, client et lots.                                           |
+## Rapprochement des stocks et achats
 
-À la validation des deux types, vérifier les soldes puis écrire séance, sorties automatiques par lot et éventuel registre dans une transaction. Une clé unique par ligne empêche les doubles débits. Un brouillon ne débite rien. Corriger par mouvement compensatoire. Conserver le coût au moment de la sortie et rattacher chaque écriture de séance à son identifiant pour ventiler finances et statistiques par type. Isoler les frais généraux.
+Un numéro de lot absent reste `null`, avec un UUID technique local distinct. Ce cas requiert un stock d’ouverture. Aucune réception fournisseur ne peut alimenter ce lot. Les indices uniques IndexedDB ignorent les clés nulles. Il est donc possible de conserver séparément plusieurs origines inconnues.
+
+Le solde d’un lot est la somme ordonnée de ses mouvements. Le produit agrège ses lots. Aucun autre compteur ne fait autorité. La relecture vérifie la continuité de la séquence, le sens et la valeur des sorties, les inventaires, la précision numérique et les soldes. Une rupture interrompt le calcul. Ce contrôle ne détecte pas toute altération externe, notamment la suppression directe de la dernière ligne.
+
+| Mouvement  | Source et effet                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| OPENING    | Opération de reprise avec quantité et coût unitaire explicites lors de la création du lot.         |
+| RECEIPT    | Ligne reçue, entrée au prix de commande. Le cumul reçu ne peut dépasser la quantité commandée.     |
+| CORRECTION | Opération compensatoire signée, motivée et non nulle.                                              |
+| INVENTORY  | Opération de comptage avec quantité observée, écart calculé dans la transaction, y compris si nul. |
+| SESSION    | Séance finalisée, une sortie par lot.                                                              |
+
+Une augmentation requiert un coût explicite. Une sortie reçoit la fraction de valeur restante proportionnelle à la quantité sortie, arrondie au centime le plus proche avec les demis arrondis vers le haut. Les calculs intermédiaires utilisent BigInt. Sortir la dernière unité solde la valeur. Le coût des consommables est figé au moment de la finalisation. Les frais de livraison sont conservés au niveau commande et exclus de la valorisation. Les états OPEN, PARTIAL et COMPLETE résultent des quantités reçues par ligne. `purchases.forProduct` restitue l’historique des commandes et livraisons.
+
+## Séances et registre
+
+Chaque séance décrit date, durée, matériel, consommables par lot, machine, réglages facultatifs (tension en volts, stroke et sortie d’aiguille en mm), techniques, photos, observations et checklist d’hygiène. Chaque élément de checklist contient un libellé et un état. Les protocoles et les contrôles bloquants attendent une validation ultérieure.
+
+- TRAINING concerne un support synthétique sans association client. Objectifs, compétences, auto-évaluation, difficultés, progression et exercices recommandés appartiennent à cette variante.
+- TATTOO concerne la peau humaine. Le brouillon peut être anonyme. La finalisation exige un client et un emplacement. Les pièces, consentements et photos doivent appartenir au même client. Le suivi de cicatrisation s’ajoute à l’historique.
+
+`sessions.createDraft` n’impacte pas le stock. `sessions.finalize` prend le contenu complet du même brouillon, vérifie les relations et le type, débite les lots et fige le coût en une transaction. Une seconde validation échoue. Une séance finalisée ne se modifie pas.
+
+- `sessions.forClient` suit les séances finalisées vers leurs lots et produits.
+- `sessions.forLotNumber` recherche un numéro exact sur tous les produits puis suit les sorties vers les séances et leurs éventuels clients. Les résultats distinguent les produits homonymes et les entraînements.
+- `finances.bySessionType` regroupe séances finalisées et écritures liées pour chaque variante. Les frais généraux restent indépendants. Les coûts de consommation sont analytiques. Aucune dépense de trésorerie automatique ne vient doubler l’achat.
+
+## Préparation des sauvegardes
+
+Une future sauvegarde devra inclure la version de format, la version de schéma, settings, toutes les tables de schemas et les octets des Blob séparés du JSON. Conserver UUID, références, dates, archives, séquences et coûts. Valider chaque enregistrement et les relations dans une base isolée, rapprocher achats, séances et journal puis contrôler les totaux avant remplacement transactionnel confirmé. Ne jamais rejouer les commandes métier en plus des mouvements restaurés. Voir [la politique de sécurité](SECURITY.md). Aucun import, export ni chiffrement applicatif ne fait partie de cette version.

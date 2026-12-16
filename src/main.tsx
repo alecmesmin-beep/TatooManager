@@ -165,7 +165,7 @@ function App() {
               Disponible hors connexion
             </>
           )}
-          <span className="ml-auto">v0.1.0</span>
+          <span className="ml-auto">v0.2.0</span>
         </footer>
       </main>
     </div>

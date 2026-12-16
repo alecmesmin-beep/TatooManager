@@ -1,6 +1,6 @@
 # Vérifications
 
-Avec Node 24, Git et npm ci, installer Chromium via npx playwright install chromium webkit. npm run check enchaîne ESLint, Prettier, contrôle des chemins Git, Vitest, TypeScript strict, construction et Playwright sur le port 4173 libre. Pour isoler une panne, lancer npm run lint, npm test, npm run typecheck, npm run build puis npm run e2e. CHROMIUM_PATH permet de choisir un Chromium système pour le projet chromium uniquement. WebKit sous Linux ne reproduit pas toutes les particularités de Safari iOS.
+Avec Node 24, Git et npm ci, installer Chromium et WebKit via npx playwright install chromium webkit. npm run check enchaîne ESLint, Prettier, contrôle des chemins Git, Vitest, TypeScript strict, construction et Playwright sur le port 4173 libre. Pour isoler une panne, lancer npm run lint, npm test, npm run typecheck, npm run build puis npm run e2e. CHROMIUM_PATH permet de choisir un Chromium système pour le projet chromium uniquement. WebKit sous Linux ne reproduit pas toutes les particularités de Safari iOS.
 
 Vitest vérifie le thème et le repli Zod. Playwright exécute la suite sous Chromium et WebKit. Il contrôle le manifeste et les PNG, ouvre un module, sélectionne le thème, vérifie IndexedDB et recharge après coupure réseau sur trois largeurs. Les requêtes observées sont contrôlées pendant ces parcours. Cette couverture ne garantit pas l’absence de fuite sur des parcours futurs.
 
@@ -17,3 +17,26 @@ Utiliser Safari en navigation normale sur un iPhone à jour, avec le réseau act
 - [ ] Tester Clair, Sombre puis Système en changeant l’apparence iOS. Sélectionner ensuite Sombre.
 - [ ] Fermer complètement l’application via le sélecteur d’apps. Activer le mode avion et couper le Wi-Fi. Relancer par l’icône, retrouver le thème sombre et naviguer sans écran blanc.
 - [ ] Toujours hors ligne, sélectionner Clair puis fermer et relancer. Vérifier le choix. Rétablir le réseau et confirmer que la navigation et le thème sont conservés.
+
+## Résultat des missions 00 et 00B
+
+L’utilisateur a validé sur iPhone réel l’installation, l’affichage, la navigation, les thèmes, l’usage hors connexion et la persistance des préférences de la prévisualisation 0.1.0. Ce constat est limité à cette version. Le modèle d’iPhone et la version d’iOS ne sont pas renseignés.
+
+## Vérifications de la mission 01
+
+La suite Vitest comprend 22 cas avec des données synthétiques. fake-indexeddb fournit une base isolée par cas. Les tests couvrent les préférences, la création, la réouverture, la migration v1, son annulation et sa reprise, le refus d’une version future, les clés étrangères applicatives, les doublons, les corrections, les inventaires, les arrondis, les achats groupés et partiels, les débits concurrents, le retour arrière, les pièces jointes, le suivi, les finances et les deux sens de la traçabilité après archivage.
+
+Six parcours par moteur sont exécutés sur la compilation Vite. Aux quatre parcours du socle s’ajoutent les vérifications suivantes.
+
+1. Créer sur une page neutre une base native de version 10 équivalente à Dexie v1. Charger la PWA, contrôler les tables de version 20, le thème Sombre et sa persistance hors ligne.
+2. Compiler le code du repository en mémoire pour Playwright uniquement. Dans une base IndexedDB éphémère, hors réseau, lancer deux sorties pour une seule unité puis rouvrir la base. Exiger une réussite, un refus, un solde nul et deux mouvements en comptant l’ouverture. Aucun script de test n’est copié dans dist.
+
+Le moteur WebKit de CI ne remplace pas un test de mise à jour iOS. Les quotas, l’éviction et les très gros volumes de photos restent à éprouver.
+
+## Mise à jour sur iPhone vers 0.2.0
+
+- [ ] Conserver l’installation existante et son thème. Ne pas supprimer l’app ou les données du site. Noter le thème choisi dans l’app installée.
+- [ ] Avec le réseau actif, ouvrir l’app depuis son icône. Attendre la disponibilité hors connexion, puis fermer l’app via le sélecteur et les onglets Safari du site. Relancer depuis l’icône.
+- [ ] Vérifier v0.2.0 en bas de page et le maintien du thème. Si v0.1.0 subsiste, attendre la mise à jour en ligne et refaire la fermeture complète. Signaler toute erreur de stockage.
+- [ ] Modifier le thème, fermer l’app, passer en mode avion avec Wi-Fi désactivé puis relancer. Vérifier la navigation et la persistance. Revenir en ligne.
+- [ ] Confirmer que les modules restent des aperçus et qu’aucun dossier ou stock n’apparaît. Les opérations métier ne disposent pas encore d’interface.

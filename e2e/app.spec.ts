@@ -103,3 +103,112 @@ test("manifest et icônes", async ({ request, page, baseURL }) => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
   }
 });
+
+test("migration 0.1.0 puis réouverture hors ligne", async ({
+  page,
+  context,
+}) => {
+  // Page neutre de la même origine sans lancer l'application.
+  await page.route("**/TatooManager/seed", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<title>Migration</title>",
+    }),
+  );
+  await page.goto("./seed");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        // Dexie multiplie les versions logiques par dix dans IndexedDB.
+        const request = indexedDB.open("TatooManager", 10);
+        request.onupgradeneeded = () => {
+          const store = request.result.createObjectStore("settings", {
+            keyPath: "key",
+          });
+          store.add({ key: "theme", value: "Sombre" });
+        };
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          request.result.close();
+          resolve();
+        };
+      }),
+  );
+  await page.goto("./#parametres");
+  await expect(page.getByText("v0.2.0")).toBeVisible();
+  await expect(page.getByText("Sombre")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByText("Disponible hors connexion")).toBeVisible();
+  const info = await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open("TatooManager");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          resolve({
+            version: db.version,
+            tables: Array.from(db.objectStoreNames),
+          });
+          db.close();
+        };
+      }),
+  );
+  expect(info).toEqual({
+    version: 20,
+    tables: expect.arrayContaining([
+      "settings",
+      "sessions",
+      "movements",
+      "lots",
+      "clients",
+      "finances",
+    ]),
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText("Sombre")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("journal IndexedDB hors réseau et concurrence", async ({
+  page,
+  context,
+}) => {
+  // Le code métier sans interface est compilé en mémoire, hors de dist.
+  const { build } = await import("vite");
+  const bundle = await build({
+    configFile: false,
+    logLevel: "error",
+    publicDir: false,
+    build: {
+      write: false,
+      lib: {
+        entry: "e2e/browser-ledger.ts",
+        name: "LedgerProbe",
+        formats: ["iife"],
+      },
+    },
+  });
+  const result = Array.isArray(bundle) ? bundle[0] : bundle;
+  if (!("output" in result))
+    throw new Error("Compilation du test indisponible");
+  const chunk = result.output.find((file) => file.type === "chunk");
+  if (!chunk) throw new Error("Script de test indisponible");
+  await page.goto("./");
+  await expect(page.getByText("Disponible hors connexion")).toBeVisible();
+  await context.setOffline(true);
+  await page.addScriptTag({ content: chunk.code });
+  const stats = await page.evaluate(() => LedgerProbe.testLedger());
+  expect(stats).toEqual({
+    statuses: ["fulfilled", "rejected"],
+    balance: { quantity: 0, valueCents: 0 },
+    entries: 2,
+  });
+});
+
+declare const LedgerProbe: typeof import("./browser-ledger");

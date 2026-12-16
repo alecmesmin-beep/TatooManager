@@ -1,6 +1,6 @@
 # TatooManager
 
-PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. Le socle 00 propose un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Aucun dossier client ni sauvegarde à ce stade.
+PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. La version 0.2.0 prépare le stockage métier local et propose un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Les écrans métier et la sauvegarde restent à venir. N’utiliser aucune donnée réelle.
 
 ## Windows PowerShell
 

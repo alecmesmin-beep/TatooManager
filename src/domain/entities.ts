@@ -1,0 +1,219 @@
+import { z } from "zod";
+
+export const id = z.uuidv4().toLowerCase();
+export const newId = () => crypto.randomUUID();
+export const label = z.string().trim().min(1).max(200);
+const notes = z.string().trim().max(4000);
+const timestamp = z.iso.datetime({ offset: true });
+export const count = z.int().nonnegative();
+export const quantity = count.positive();
+export const cents = count;
+const named = { id, name: label };
+const archived = { archivedAt: timestamp.optional() };
+export const directory = z.strictObject({ ...named, ...archived });
+export const supplier = directory.extend({ email: z.email().optional() });
+export const product = directory.extend({
+  reference: label.toUpperCase(),
+  categoryId: id,
+  brandId: id.optional(),
+  unit: z.enum(["piece", "ml", "µl", "g", "mg", "mm"]),
+  alertAt: count,
+});
+export const lot = z.strictObject({
+  id,
+  productId: id,
+  number: label.nullable(),
+  expiresOn: z.iso.date().optional(),
+  ...archived,
+});
+export const client = z.strictObject({
+  id,
+  alias: label,
+  email: z.email().optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[+0-9][0-9 ()-]{4,24}$/)
+    .optional(),
+  ...archived,
+});
+export const documentSchema = z
+  .strictObject({
+    id,
+    clientId: id.optional(),
+    kind: z.enum(["PHOTO", "CONSENT", "DOCUMENT"]),
+    at: timestamp,
+    file: z.instanceof(Blob).refine((b) => b.size > 0, "Fichier vide"),
+  })
+  .refine(
+    (row) => row.kind === "PHOTO" || row.clientId !== undefined,
+    "Client requis pour ce document",
+  )
+  .refine(
+    (row) => row.kind !== "PHOTO" || row.file.type.startsWith("image/"),
+    "Image requise",
+  );
+export const order = z.strictObject({
+  id,
+  supplierId: id,
+  reference: label,
+  at: timestamp,
+  shippingCents: cents,
+});
+export const orderLine = z.strictObject({
+  id,
+  orderId: id,
+  productId: id,
+  quantity,
+  unitPriceCents: cents,
+});
+export const receipt = z.strictObject({
+  id,
+  supplierId: id,
+  reference: label,
+  at: timestamp,
+});
+export const receiptLine = z.strictObject({
+  id,
+  receiptId: id,
+  orderLineId: id,
+  lotId: id,
+  quantity,
+  unitPriceCents: cents,
+});
+export const adjustment = z.strictObject({
+  id,
+  lotId: id,
+  at: timestamp,
+  reason: label,
+  unitCostCents: cents.optional(),
+});
+export const correction = adjustment.extend({
+  delta: z.int().refine((n) => n !== 0),
+});
+export const inventory = adjustment.extend({ counted: count });
+export const opening = z.strictObject({
+  id,
+  at: timestamp,
+  quantity,
+  unitCostCents: cents,
+});
+export const movement = z
+  .strictObject({
+    id,
+    lotId: id,
+    at: timestamp,
+    sequence: quantity,
+    sourceId: id,
+    kind: z.enum(["OPENING", "RECEIPT", "CORRECTION", "INVENTORY", "SESSION"]),
+    delta: z.int(),
+    valueDeltaCents: z.int(),
+    reason: label.optional(),
+    counted: count.optional(),
+  })
+  .refine((row) => {
+    switch (row.kind) {
+      case "SESSION":
+        return row.delta < 0;
+      case "OPENING":
+        return row.delta > 0 && row.sequence === 1;
+      case "RECEIPT":
+        return row.delta > 0;
+      case "INVENTORY":
+        return row.counted !== undefined && !!row.reason;
+      case "CORRECTION":
+        return row.delta !== 0 && !!row.reason;
+    }
+  }, "Mouvement incohérent");
+export const sessionType = z.enum(["TRAINING", "TATTOO"]);
+const texts = z.array(label);
+const unique = <T>(values: T[]) => new Set(values).size === values.length;
+const ids = z.array(id).refine(unique);
+const consumption = z.strictObject({ lotId: id, quantity });
+const common = {
+  id,
+  at: timestamp,
+  durationMinutes: quantity,
+  equipment: texts,
+  consumables: z
+    .array(consumption)
+    .refine((rows) => unique(rows.map((r) => r.lotId)), "Lot répété"),
+  machine: z.strictObject({
+    name: label,
+    settings: notes.optional(),
+    voltage: z.number().nonnegative().optional(),
+    strokeMm: z.number().nonnegative().optional(),
+    needleProtrusionMm: z.number().nonnegative().optional(),
+  }),
+  techniques: texts,
+  photoIds: ids,
+  observations: notes.optional(),
+  hygiene: z.array(z.strictObject({ item: label, checked: z.boolean() })),
+};
+const training = z.strictObject({
+  ...common,
+  type: z.literal("TRAINING"),
+  goals: texts,
+  skills: texts,
+  selfAssessment: notes.optional(),
+  difficulties: notes.optional(),
+  progress: notes.optional(),
+  recommendedExercises: texts,
+});
+const tattoo = z.strictObject({
+  ...common,
+  type: z.literal("TATTOO"),
+  clientId: id.optional(),
+  placement: label.optional(),
+  documentIds: ids,
+});
+export const sessionInput = z.discriminatedUnion("type", [training, tattoo]);
+const final = { status: z.literal("FINAL"), consumableCostCents: cents };
+const draft = { status: z.literal("DRAFT") };
+export const session = z.union([
+  training.extend(draft),
+  tattoo.extend(draft),
+  training.extend(final),
+  tattoo.extend({ ...final, clientId: id, placement: label }),
+]);
+export const healing = z.strictObject({
+  id,
+  sessionId: id,
+  at: timestamp,
+  observations: label,
+  photoIds: ids,
+});
+export const financeInput = z.strictObject({
+  id,
+  categoryId: id,
+  kind: z.enum(["EXPENSE", "INCOME", "INVESTMENT"]),
+  amountCents: quantity,
+  at: timestamp,
+  sessionId: id.optional(),
+  label,
+});
+export const finance = financeInput
+  .extend({ sessionType: sessionType.optional() })
+  .refine((row) => !!row.sessionType === !!row.sessionId);
+
+export const schemas = {
+  categories: directory,
+  brands: directory,
+  suppliers: supplier,
+  products: product,
+  lots: lot,
+  clients: client,
+  documents: documentSchema,
+  orders: order,
+  orderLines: orderLine,
+  receipts: receipt,
+  receiptLines: receiptLine,
+  movements: movement,
+  sessions: session,
+  healing,
+  financialCategories: directory,
+  finances: finance,
+};
+export type Store = keyof typeof schemas;
+export type Row<K extends Store> = z.infer<(typeof schemas)[K]>;
+export type SessionInput = z.infer<typeof sessionInput>;
