@@ -533,6 +533,11 @@ it("refuse une base plus récente sans effacer ses données", async () => {
   future.close();
   await expect(db.open()).rejects.toThrow(/plus récente/);
   await future.open();
+  expect(future.backendDB().version).toBe(30);
+  expect(Array.from(future.backendDB().objectStoreNames)).toEqual([
+    "additional",
+    "settings",
+  ]);
   expect(await future.table("additional").get("exemple")).toEqual({
     id: "exemple",
   });

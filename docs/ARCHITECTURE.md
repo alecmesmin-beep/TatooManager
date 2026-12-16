@@ -9,7 +9,7 @@ La base est liée à l’origine et au contexte du navigateur. Le cache de resso
 
 ## Persistance de la mission 01
 
-`createDatabase` déclare les versions Dexie. La migration de la version 1 vers la version 2 est additive et ne transforme aucune préférence. La base garde le même nom TatooManager. Dexie applique la création des tables et index dans la transaction de changement de version IndexedDB. Une erreur laisse l’ancienne version intacte. À l’ouverture, une version native supérieure à celle prise en charge est refusée. Ne jamais supprimer la base en réponse à une erreur.
+`createDatabase` déclare les versions Dexie. La migration de la version 1 vers la version 2 est additive et ne transforme aucune préférence. La base garde le même nom TatooManager. Dexie applique la création des tables et index dans la transaction de changement de version IndexedDB. Une erreur laisse l’ancienne version intacte. La fabrique IndexedDB injectée dans Dexie refuse les ouvertures sans version et les versions natives supérieures à 20. Cela empêche une tentative automatique de réparation du schéma après VersionError sur une base plus récente. Vérifier ce comportement et le facteur dix entre version logique et native à chaque mise à jour de Dexie. Ne jamais supprimer la base en réponse à une erreur.
 
 Les services futurs utiliseront `repositories(database)`. Les méthodes get et list valident les lectures. Les groupes catalog, stock, purchases, sessions et finances sont les points d’écriture. Les helpers internes de store.ts encapsulent Dexie, le domaine contient les schémas et le calcul du journal. Les composants actuels n’exposent que le thème. Vite peut donc exclure les opérations métier inutilisées du paquet public.
 

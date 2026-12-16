@@ -24,19 +24,24 @@ const v2 = {
 
 export const schemaVersion = 2;
 export function createDatabase(name = "TatooManager") {
-  const db = new Dexie(name);
+  // Après VersionError, Dexie retente sans version, puis peut corriger le
+  // schéma avant l'événement ready. Refuser ce repli au niveau de la fabrique.
+  const factory = Dexie.dependencies.indexedDB;
+  const guardedFactory = factory && {
+    open(dbName: string, version?: number) {
+      if (version === undefined || version > schemaVersion * 10)
+        throw new Error(
+          "Base plus récente que l’application ou schéma incompatible",
+        );
+      return factory.open(dbName, version);
+    },
+    deleteDatabase: factory.deleteDatabase.bind(factory),
+    databases: factory.databases?.bind(factory),
+  };
+  const db = new Dexie(name, { indexedDB: guardedFactory });
   db.version(1).stores(v1);
   // Migration additive. Dexie conserve settings et crée les magasins manquants.
   db.version(2).stores(v2);
-  // Dexie peut rouvrir une version native plus récente après VersionError.
-  db.on(
-    "ready",
-    () => {
-      if (db.backendDB().version > schemaVersion * 10)
-        throw new Error("Base plus récente que l’application");
-    },
-    true,
-  );
   return db;
 }
 export const database = createDatabase();
