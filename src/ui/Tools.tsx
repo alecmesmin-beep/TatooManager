@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { liveQuery } from "dexie";
 import {
   ShieldCheck,
@@ -171,6 +171,7 @@ function Archives({ events, update, period, changes }: Status) {
     [notice, setNotice] = useState(""),
     [confirmed, setConfirmed] = useState(false);
   const next = nextReminder(period, events.source);
+  const safety = useRef<HTMLFieldSetElement>(null);
   function log(change: History) {
     try {
       update(record(change));
@@ -194,6 +195,7 @@ function Archives({ events, update, period, changes }: Status) {
     }
   }
   async function create() {
+    setConfirmed(false);
     setOutput(undefined);
     const result = await generate(db, secret, again);
     setSecret("");
@@ -236,6 +238,11 @@ function Archives({ events, update, period, changes }: Status) {
     if (free !== undefined && free < plan.report.size)
       throw new Error("Espace insuffisant pour restaurer.");
     await plan.replace(true);
+    try {
+      sessionStorage.setItem("tm-restored", "1");
+    } catch {
+      /* Le remplacement a déjà réussi. */
+    }
     location.reload();
   }
   return (
@@ -295,7 +302,7 @@ function Archives({ events, update, period, changes }: Status) {
         Seule la relecture d’un fichier confirme son contenu. Un partage ou un
         téléchargement ne prouve pas sa conservation.
       </p>
-      <fieldset disabled={busy}>
+      <fieldset ref={safety} disabled={busy}>
         <h3>Créer une copie chiffrée</h3>
         <p>
           Phrase indépendante du verrou. En cas de perte, la sauvegarde peut
@@ -365,7 +372,14 @@ function Archives({ events, update, period, changes }: Status) {
             }}
           />
         </label>
-        <Secret label="Phrase du fichier" value={password} set={setPassword} />
+        <Secret
+          label="Phrase du fichier"
+          value={password}
+          set={(value) => {
+            if (plan || report) reset();
+            setPassword(value);
+          }}
+        />
         <button
           disabled={!file || !password}
           onClick={() => run(() => inspect(false))}
@@ -387,6 +401,14 @@ function Archives({ events, update, period, changes }: Status) {
               enregistrez-la avant de continuer. Le verrou de cet appareil sera
               conservé.
             </p>
+            <button
+              onClick={() => {
+                setConfirmed(false);
+                safety.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              Créer une copie de sécurité
+            </button>
             <label>
               <input
                 type="checkbox"
@@ -417,6 +439,17 @@ export function Tools({
     [period, setPeriod] = useState<Frequency>("Désactivée"),
     [changes, setChanges] = useState(0);
   const [opened, open] = useState("");
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("tm-restored")) {
+        setRestored(true);
+        sessionStorage.removeItem("tm-restored");
+      }
+    } catch {
+      /* Stockage de session indisponible. */
+    }
+  }, []);
   const [now, tick] = useState(Date.now());
   useEffect(() => {
     const sub = liveQuery(async () => ({
@@ -438,6 +471,11 @@ export function Tools({
   const reminder = nextReminder(period, events.source);
   return (
     <>
+      {restored && (
+        <p role="status" className="reminder">
+          Restauration réussie. Vérifiez vos préférences.
+        </p>
+      )}
       {reminder !== undefined && reminder <= now && (
         <p className="reminder">
           Une copie vérifiée est recommandée. Ouvrez Sauvegardes et restauration

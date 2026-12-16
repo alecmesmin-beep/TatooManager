@@ -2,7 +2,7 @@
 
 Aucune publication configurée dans la CI. Tester avec npm run build puis npm run preview sur http://localhost:4173/TatooManager/. Le service worker requiert HTTPS ou localhost.
 
-## Prévisualisation publique des missions 00B et 01 depuis un iPhone
+## Prévisualisation publique des missions 00B, 01 et 02 depuis un iPhone
 
 La branche indépendante `preview/mission-00` contient uniquement la sortie de production et un fichier .nojekyll. Elle ne contient aucune donnée de test ni aucun historique de la branche de développement. Les modifications de la PR ne sont pas publiées automatiquement. En revanche, tout nouvel envoi sur la branche de prévisualisation sera servi une fois Pages activé. Réserver cette branche aux instantanés validés pour test.
 

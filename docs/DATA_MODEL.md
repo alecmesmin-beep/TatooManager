@@ -59,6 +59,8 @@ Chaque séance décrit date, durée, matériel, consommables par lot, machine, r
 - `sessions.forLotNumber` recherche un numéro exact sur tous les produits puis suit les sorties vers les séances et leurs éventuels clients. Les résultats distinguent les produits homonymes et les entraînements.
 - `finances.bySessionType` regroupe séances finalisées et écritures liées pour chaque variante. Les frais généraux restent indépendants. Les coûts de consommation sont analytiques. Aucune dépense de trésorerie automatique ne vient doubler l’achat.
 
-## Préparation des sauvegardes
+## Schéma 3 et sauvegardes
 
-Une future sauvegarde devra inclure la version de format, la version de schéma, settings, toutes les tables de schemas et les octets des Blob séparés du JSON. Conserver UUID, références, dates, archives, séquences et coûts. Valider chaque enregistrement et les relations dans une base isolée, rapprocher achats, séances et journal puis contrôler les totaux avant remplacement transactionnel confirmé. Ne jamais rejouer les commandes métier en plus des mouvements restaurés. Voir [la politique de sécurité](SECURITY.md). Aucun import, export ni chiffrement applicatif ne fait partie de cette version.
+La version 0.3.0 conserve toutes les tables de la version 2 et ajoute device, clé primaire key. La ligne lock contient identifiant de configuration, sel, vérificateur, délai et limitation des essais. revision compte les changements portables. Ces lignes sont exclues de la sauvegarde et du remplacement. settings accepte maintenant frequency en plus de theme. Les préférences sont facultatives, sans réécriture lors de la migration.
+
+[Le format](BACKUP.md) transporte les 17 tables portables. Chaque ajout de table doit mettre à jour le registre schemas, la validation des relations et les tests de restauration. Incrémenter les versions et prévoir un lecteur compatible avant toute évolution. Rejeter les versions inconnues sans effacer de données.

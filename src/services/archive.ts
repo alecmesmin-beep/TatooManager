@@ -14,6 +14,7 @@ const descriptor = z.strictObject({
   size: z.int().positive(),
   type: z.string().regex(/^[\x20-\x7e]*$/),
   sha256: z.string().length(64),
+  original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
 const payload = z.strictObject({
   source: z.literal("0.3.0"),
@@ -69,7 +70,15 @@ export async function generate(
     files.push(file);
     documents.push({
       ...row,
-      file: { size: file.size, type: file.type, sha256: await digest(file) },
+      file: {
+        size: file.size,
+        type: file.type,
+        sha256: await digest(file),
+        original:
+          file instanceof File
+            ? { name: file.name, modified: file.lastModified }
+            : undefined,
+      },
     });
   }
   const meta = utf8.encode(
@@ -118,7 +127,15 @@ async function decode(file: Blob, phrase: string) {
       type: part.type,
     });
     invariant((await digest(blob)) === part.sha256, "Empreinte invalide.");
-    documents.push({ ...rest, file: blob });
+    documents.push({
+      ...rest,
+      file: part.original
+        ? new File([blob], part.original.name, {
+            type: blob.type,
+            lastModified: part.original.modified,
+          })
+        : blob,
+    });
     cursor += part.size;
   }
   invariant(cursor === bytes.byteLength, "Contenu inattendu.");

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useRef, useEffect, useState, type ReactNode } from "react";
 import { liveQuery } from "dexie";
 import { database as db } from "../persistence/database";
 import { authenticate, configure, readLock, type Lock } from "../services/lock";
@@ -131,7 +131,9 @@ export function Security({ lock, close }: ProtectionProps) {
       </label>
       <p>
         Au démarrage et dès la mise en arrière-plan, le verrou est systématique.
-        Pour changer le délai seul, ressaisissez la même phrase.
+        Le mode immédiat verrouille aussi après une minute sans interaction si
+        la fenêtre reste active. Pour modifier uniquement le délai, ressaisissez
+        la même phrase.
       </p>
       <button className="primary" disabled={busy} onClick={() => update(false)}>
         {lock ? "Modifier la protection" : "Activer le verrouillage"}
@@ -158,7 +160,9 @@ export function Protection({
     [busy, setBusy] = useState(false);
   const lock = state?.lock;
   const locked = !!lock && ticket !== lock.id;
+  const generation = useRef(0);
   const close = () => {
+    generation.current++;
     setTicket("");
     setPhrase("");
     setNotice("");
@@ -183,8 +187,8 @@ export function Protection({
     };
     const visible = () => (document.hidden ? cover() : reveal());
     const activity = () => {
-      if (!lock || locked || !lock.minutes) return;
-      const ms = lock.minutes * 60000;
+      if (!lock || locked) return;
+      const ms = (lock.minutes || 1) * 60000;
       if (Date.now() - last >= ms) {
         close();
         return;
@@ -233,7 +237,9 @@ export function Protection({
             e.preventDefault();
             setBusy(true);
             try {
+              const started = generation.current;
               const id = await authenticate(db, phrase);
+              if (started !== generation.current) return;
               invariant(!document.hidden, "Application en arrière-plan.");
               setTicket(id);
               setNotice("");
