@@ -1,3 +1,7 @@
+import { Groups } from "./Ink";
+import { ink } from "../domain/lots";
+import { fresh, matches } from "../domain/cartridges";
+import { CartridgeFilters } from "./Filters";
 import { stockParts } from "../domain/lots";
 import { Inventory } from "./Inventory";
 import { useState, useEffect, type ReactNode } from "react";
@@ -61,6 +65,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         ? page
         : "list",
   );
+  const [facets, changeFacets] = useState(fresh);
   const [id, select] = useState(""),
     [query, search] = useState(""),
     [cat, category] = useState(""),
@@ -76,6 +81,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   );
   const [adjust, open] = useState<{ item: Item; remove: boolean }>();
   const [limit, more] = useState(5);
+  const [bottle, viewBottle] = useState("");
   const [history, show] = useState(false);
   const { feedback, run, busy } = useTask();
   const active = ordered(source);
@@ -83,6 +89,14 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
+  if (bottle)
+    return (
+      <Inventory
+        {...props}
+        initial={bottle}
+        returnToProduct={() => viewBottle("")}
+      />
+    );
   if (page === "lots") return <Inventory {...props} />;
   function back() {
     if (page !== "stocks") location.hash = "stocks";
@@ -95,7 +109,20 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
     show(false);
   }
   const other = screen === "create" || screen === "edit" || screen === "copy";
-  const list = data.products.filter(
+  const cartridges = active.find(
+    (c) =>
+      c.id === cat &&
+      (c.icon === "Cartouches" || normalize(c.name) === "cartouches"),
+  );
+  function switchCategory(id: string) {
+    category(id);
+    expand(false);
+    changeFacets(fresh());
+    star(false);
+    filterBrand("");
+    more(5);
+  }
+  const baseRows = data.products.filter(
     (p) =>
       (!cat || !active.some((c) => c.id === cat) || p.categoryId === cat) &&
       (!favorite || p.favorite) &&
@@ -116,6 +143,9 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         ].join(" "),
       ).includes(normalize(query)),
   );
+  const list = cartridges
+    ? baseRows.filter((p) => matches(p, facets))
+    : baseRows;
   if (sort === "Nom") list.sort((a, b) => a.name.localeCompare(b.name, "fr"));
   if (sort === "Stock croissant") list.sort((a, b) => a.quantity - b.quantity);
   if (sort === "Stock décroissant")
@@ -126,6 +156,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
     open({ item, remove });
   }
   function itemPage(p: Item) {
+    const isInk = ink(active.find((c) => c.id === p.categoryId));
     const pack = packOf(p);
     const parts = stockParts(source, p);
     const blocked = (state: string) =>
@@ -203,25 +234,44 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             <Pencil />
           </button>
         </Top>
-        <Photo wide source={source} p={p} />
-        <div className="product-name">
-          <div>
-            <h2>{p.name}</h2>
-            <span>{subtitle(source, p, true)}</span>
-          </div>
-          <b
-            className={
-              !p.quantity ? "red" : p.quantity <= p.alertAt ? "warm" : "green"
-            }
-          >
-            {!p.quantity
-              ? "En rupture"
-              : p.quantity <= p.alertAt
-                ? "Stock faible"
-                : "En stock"}
-          </b>
-        </div>
-        <div className="surface specs">{table(values.slice(0, 6))}</div>
+        {isInk ? (
+          <Groups
+            {...props}
+            p={p}
+            show={(id) => {
+              viewBottle(id);
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : (
+          <>
+            <Photo wide source={source} p={p} />
+            <div className="product-name">
+              <div>
+                <h2>{p.name}</h2>
+                <span>{subtitle(source, p, true)}</span>
+              </div>
+              <b
+                className={
+                  !p.quantity
+                    ? "red"
+                    : p.quantity <= p.alertAt
+                      ? "warm"
+                      : "green"
+                }
+              >
+                {!p.quantity
+                  ? "En rupture"
+                  : p.quantity <= p.alertAt
+                    ? "Stock faible"
+                    : "En stock"}
+              </b>
+            </div>
+          </>
+        )}{" "}
+        {!isInk && (
+          <div className="surface specs">{table(values.slice(0, 6))}</div>
+        )}
         <button className="gold cta" onClick={() => adjustItem(p, false)}>
           <Plus />
           Ajouter du stock
@@ -239,7 +289,9 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
               ? rows.map((m) => (
                   <p key={m.id}>
                     {new Date(m.at).toLocaleString("fr-FR")} ·{" "}
-                    {m.reason ?? m.kind} · {m.delta > 0 ? "+" : ""}
+                    {m.reason ??
+                      (m.kind === "OPENING" ? "Stock initial" : m.kind)}{" "}
+                    · {m.delta > 0 ? "+" : ""}
                     {m.delta < 0 ? "−" : ""}
                     {Math.abs(m.delta)} {plural(unit(p), Math.abs(m.delta))}
                   </p>
@@ -260,7 +312,9 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             Favori
           </button>
         </div>
-        <div className="surface specs">{table(values.slice(6))}</div>
+        <div className="surface specs">
+          {table(values.slice(isInk ? 0 : 6))}
+        </div>
         {feedback}
         <div className="line-actions">
           <button onClick={() => navigate("copy")}>
@@ -320,20 +374,37 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
           </button>
         </div>
         <div className="chips">
-          <button className={!cat ? "gold" : ""} onClick={() => category("")}>
+          <button
+            className={!cat ? "gold" : ""}
+            onClick={() => switchCategory("")}
+          >
             Tous
           </button>
           {active.map((c) => (
             <button
               key={c.id}
               className={cat === c.id ? "gold" : ""}
-              onClick={() => category(c.id)}
+              onClick={() => switchCategory(c.id)}
             >
               {c.name}
             </button>
           ))}
         </div>
-        {filters && (
+        {cartridges && (
+          <CartridgeFilters
+            key={cat + String(filters)}
+            {...props}
+            c={cartridges}
+            rows={baseRows}
+            value={facets}
+            set={changeFacets}
+            sort={sort}
+            order={order}
+            open={filters}
+            close={expand}
+          />
+        )}
+        {!cartridges && filters && (
           <div className="surface specs">
             <label>
               Trier par
@@ -377,7 +448,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
                 star(false);
                 order("Initial");
                 filterBrand("");
-                category("");
+                switchCategory("");
                 filter(0);
                 search("");
               }}
@@ -386,19 +457,21 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             </button>
           </div>
         )}
-        <div className="surface">
-          <StockStats
-            data={data}
-            selected={status}
-            select={(n) => {
-              filter(n);
-              category("");
-              search("");
-              star(false);
-              filterBrand("");
-            }}
-          />
-        </div>
+        {!cartridges && (
+          <div className="surface">
+            <StockStats
+              data={data}
+              selected={status}
+              select={(n) => {
+                filter(n);
+                switchCategory("");
+                search("");
+                star(false);
+                filterBrand("");
+              }}
+            />
+          </div>
+        )}
         <div className="surface products">
           {list.slice(0, limit).map((item) => (
             <div className="stock-row" key={item.id}>

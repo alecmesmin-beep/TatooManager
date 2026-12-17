@@ -35,3 +35,13 @@ TEST-01;Cartouche de test;Cartouches;Exemple;cartouche;boîte;20;24,00;5;20
 Les autres colonnes acceptées sont origine, icone, modele, emplacement, diametre, configuration, aiguilles, taper, couleur, gamme, contenance, description, notes et favori (oui ou non). Quantite désigne le contenu du conditionnement. Les champs absents prennent les valeurs par défaut, dont une unité et un seuil nul. L’origine LOCAL ou DEMO des exports est contrôlée pour éviter les échanges accidentels. Un CSV externe sans origine reste sous la responsabilité de l’utilisateur.
 
 Le maximum est de 2 Mio et 1 000 lignes de produits. Les références en double dans le fichier, le catalogue ou ses archives bloquent le lot. Corriger le fichier puis le sélectionner à nouveau. L’aperçu n’écrit rien. Confirmer importe les fiches en une transaction. Il n’existe aucune reprise automatique des anciennes données fictives.
+
+## Mission 05A
+
+Sous Cartouches, choisir la configuration ou ouvrir Filtres. Plusieurs choix dans une même famille élargissent les résultats. Ajouter une autre famille les restreint. Le compteur tient compte de la recherche. Afficher applique la sélection, Annuler la laisse intacte. Enregistrer ce filtre mémorise les critères par catégorie. La recherche et le tri restent indépendants. Les touches + et − continuent d’ouvrir les mouvements.
+
+Pour une nouvelle cartouche, saisir la marque et la référence. Les codes usuels 08, 10, 12 et 14 correspondent aux diamètres 0,25 à 0,40 mm. Les deux chiffres suivants proposent le nombre d’aiguilles. La proposition reconnaît RL, RS, M1, M2, RM, F et les suffixes MT, LT et ELT pour Mast Pro ou en l’absence de marque. Vérifier la notice fabricant, compléter les valeurs manquantes et cocher la vérification. La taille de boîte est indépendante.
+
+Pour le dosage, utiliser une référence suivie en flacons avec contenance en ml. Ouvrir la fiche, déplier le lot puis identifier le flacon. Une unité de stock représente un flacon. Vérifier les anciennes références suivies en unités de volume avant toute utilisation. Un ancien flacon ouvert sans niveau exige une correction motivée. Renseigner une contenance absente via la fiche produit. Une date et une durée fabricant sont requises à la première utilisation. La limite la plus proche reste applicable.
+
+Utiliser de l’encre accepte trois décimales en ml ou des capsules. Régler et enregistrer S, M et L par catégorie. Une consommation partielle ne retire aucun flacon. Le dernier ml et Flacon terminé retirent une seule unité. Une correction demande un motif et ne crée aucun coût de consommation. Le rebut motivé reste possible même si le flacon est bloqué. Aucune dépense ni séance ne sont créées.

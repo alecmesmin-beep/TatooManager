@@ -61,7 +61,7 @@ for (const theme of ["Clair", "Sombre"])
     await shot("lots");
     await page
       .locator(".lot-card")
-      .filter({ hasText: "Encre noire" })
+      .filter({ hasText: /NO-17.*Flacon 2/ })
       .first()
       .click();
     await expect(

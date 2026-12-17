@@ -528,12 +528,12 @@ describe("Séances et traçabilité", () => {
 
 it("refuse une base plus récente sans effacer ses données", async () => {
   const future = new Dexie(db.name);
-  future.version(6).stores({ settings: "key", additional: "id" });
+  future.version(7).stores({ settings: "key", additional: "id" });
   await future.table("additional").add({ id: "exemple" });
   future.close();
   await expect(db.open()).rejects.toThrow(/plus récente/);
   await future.open();
-  expect(future.backendDB().version).toBe(60);
+  expect(future.backendDB().version).toBe(70);
   expect(Array.from(future.backendDB().objectStoreNames)).toEqual([
     "additional",
     "settings",

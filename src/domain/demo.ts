@@ -1,3 +1,4 @@
+import { civil } from "./lots";
 import { icons, newId } from "./entities";
 import { empty, type Source } from "./dashboard";
 const names = [
@@ -97,6 +98,42 @@ export function demonstration(now: Date): Source {
         valueDeltaCents: quantity * 100,
       });
   });
+  const black = data.products[5];
+  const on = (delta: number) =>
+    civil(new Date(now.getFullYear(), now.getMonth(), now.getDate() + delta));
+  data.lots[5].bottles = Array.from({ length: 4 }, (_, i) => ({
+    key: newId(),
+    level: i ? 30000000 : 22500000,
+    price: 1400,
+    capacity: 30000000,
+    opened: i ? undefined : { date: on(-171), unit: "mois", duration: 6 },
+  }));
+  data.movements.find((m) => m.lotId === black.id)!.valueDeltaCents = 5600;
+  for (const [number, delta] of [
+    ["MP-48", 14],
+    ["CF-09", -1],
+  ] as const) {
+    const id = newId();
+    data.lots.push({
+      id,
+      productId: black.id,
+      number,
+      expiresOn: on(delta),
+      bottles: [
+        { key: newId(), capacity: 30000000, level: 30000000, price: 1400 },
+      ],
+    });
+    data.movements.push({
+      id,
+      lotId: id,
+      sourceId: id,
+      at: day(-40),
+      sequence: 1,
+      kind: "OPENING",
+      delta: 1,
+      valueDeltaCents: 1400,
+    });
+  }
   data.products = [
     0, 1, 2, 5, 10, 3, 4, 6, 11, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18,
   ].map((i) => data.products[i]);

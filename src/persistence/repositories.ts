@@ -40,6 +40,12 @@ export function repositories(db: Dexie) {
       invariant(!row.archivedAt, "Produit archivé");
       return store.write(async () => {
         await store.active("categories", row.categoryId);
+        invariant(
+          !(await store.list("products")).some(
+            (p) => p.reference.toUpperCase() === row.reference.toUpperCase(),
+          ),
+          "Référence en double",
+        );
         if (row.brandId) await store.active("brands", row.brandId);
         if (row.photoId)
           invariant(

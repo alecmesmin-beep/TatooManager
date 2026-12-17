@@ -1,3 +1,4 @@
+import { estimate } from "./ink";
 import { z } from "zod";
 import { schemas, type Row, type Store, count } from "./entities";
 import { proportional } from "./ledger";
@@ -49,7 +50,7 @@ export function audit(raw: unknown) {
     data.financialCategories,
   ])
     unique(rows, (r) => r.name);
-  unique(data.products, (r) => r.reference);
+  unique(data.products, (r) => r.reference.toUpperCase());
   unique(
     data.lots.filter((l) => l.number !== null),
     (l) => [l.productId, l.number],
@@ -80,6 +81,38 @@ export function audit(raw: unknown) {
       const balance = replay(journal);
       const bottles = l.bottles ?? [];
       unique(bottles, (b) => b.key);
+      for (const b of bottles) {
+        if (b.capacity && b.level !== undefined) check(b.level <= b.capacity);
+        const logs = b.logs ?? [];
+        unique(logs, (e) => e.id);
+        if (logs.length) check(logs.at(-1)?.after === b.level);
+        for (const [i, log] of logs.entries()) {
+          const result = estimate(
+            { size: log.capacity, price: log.price, level: log.before },
+            log.input,
+          );
+          check(
+            result.after === log.after &&
+              result.cost === log.cost &&
+              (!i || logs[i - 1].after === log.before),
+          );
+          if (!log.after)
+            check(
+              b.spent &&
+                journal.some(
+                  (m) =>
+                    m.operationId === log.id &&
+                    m.delta === -1 &&
+                    m.bottles?.includes(b.key),
+                ),
+            );
+          check(
+            log.productId === p.id &&
+              log.key === b.key &&
+              get("lots", log.lotId).productId === p.id,
+          );
+        }
+      }
       const ids = new Set(bottles.map((b) => b.key));
       const spent = new Set<string>();
       for (const m of journal) {

@@ -1,3 +1,4 @@
+import { applyInk, type InkAction } from "./ink";
 import {
   category,
   count,
@@ -40,6 +41,7 @@ export type Adjustment = {
 export type Command =
   | Adjustment
   | EventCommand
+  | InkAction
   | { kind: "save"; entry: Entry; edit: boolean }
   | { kind: "import"; entries: Entry[] }
   | { kind: "archive" | "favorite"; id: string }
@@ -138,7 +140,11 @@ function saveEntry(data: Source, entry: Entry, edit: boolean, at: string) {
   );
   invariant(
     !p.archivedAt &&
-      !data.products.some((r) => r.reference === p.reference && r.id !== p.id),
+      !data.products.some(
+        (r) =>
+          r.reference.toUpperCase() === p.reference.toUpperCase() &&
+          r.id !== p.id,
+      ),
     "Référence déjà utilisée, y compris dans les archives.",
   );
   if (old && (old.unit !== p.unit || unit(old) !== unit(p)))
@@ -203,6 +209,9 @@ export function applyCatalog(source: Source, cmd: Command): Source {
   };
   const at = new Date().toISOString();
   switch (cmd.kind) {
+    case "ink":
+      applyInk(data, cmd, at);
+      break;
     case "expiry":
     case "event":
     case "open":
