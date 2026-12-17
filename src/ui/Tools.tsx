@@ -1,12 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { liveQuery } from "dexie";
-import {
-  ShieldCheck,
-  Archive,
-  Database,
-  Info,
-  ChevronDown,
-} from "lucide-react";
+import { Archive, Database, Info, ChevronDown } from "lucide-react";
 import { database as db, schemaVersion } from "../persistence/database";
 import { frequency, revision, save } from "../persistence/preferences";
 import {
@@ -17,13 +11,7 @@ import {
   type History,
 } from "../services/reminders";
 import { generate, prepareRestore, verify, sizes } from "../services/archive";
-import {
-  message,
-  NewSecret,
-  Secret,
-  Security,
-  type ProtectionProps,
-} from "./Protection";
+import { message, NewSecret, Secret } from "./Phrase";
 const date = (n?: number) =>
   n ? new Date(n).toLocaleString("fr-FR") : "Jamais";
 const size = (n?: number) =>
@@ -85,7 +73,7 @@ function Storage() {
         <dt>Base locale</dt>
         <dd>v{schemaVersion}</dd>
         <dt>Application</dt>
-        <dd>v0.3.0</dd>
+        <dd>v0.3.1</dd>
       </dl>
       {left !== undefined &&
         left <
@@ -305,8 +293,8 @@ function Archives({ events, update, period, changes }: Status) {
       <fieldset ref={safety} disabled={busy}>
         <h3>Créer une copie chiffrée</h3>
         <p>
-          Phrase indépendante du verrou. En cas de perte, la sauvegarde peut
-          être irrécupérable. Limite de 64 Mio par fichier.
+          Conservez la phrase de sauvegarde en lieu sûr. En cas de perte, la
+          sauvegarde peut être irrécupérable. Limite de 64 Mio par fichier.
         </p>
         <NewSecret
           value={secret}
@@ -398,8 +386,7 @@ function Archives({ events, update, period, changes }: Status) {
             <strong>Remplacement complet</strong>
             <p>
               Créez une copie de sécurité avec le formulaire ci-dessus et
-              enregistrez-la avant de continuer. Le verrou de cet appareil sera
-              conservé.
+              enregistrez-la avant de continuer.
             </p>
             <button
               onClick={() => {
@@ -431,10 +418,7 @@ function Archives({ events, update, period, changes }: Status) {
     </div>
   );
 }
-export function Tools({
-  settings,
-  ...protection
-}: ProtectionProps & { settings: boolean }) {
+export function Tools({ settings }: { settings: boolean }) {
   const [events, update] = useState(history),
     [period, setPeriod] = useState<Frequency>("Désactivée"),
     [changes, setChanges] = useState(0);
@@ -486,7 +470,6 @@ export function Tools({
         <div className="tools">
           {(
             [
-              ["Sécurité", ShieldCheck, <Security {...protection} />],
               [
                 "Sauvegardes et restauration",
                 Archive,
@@ -497,7 +480,7 @@ export function Tools({
                 "À propos",
                 Info,
                 <div className="panel">
-                  <strong>TatooManager 0.3.0</strong>
+                  <strong>TatooManager 0.3.1</strong>
                   <p>
                     Application locale hors connexion. Les fichiers .tmbak sont
                     chiffrés. La base locale reste en clair sur une origine

@@ -59,8 +59,8 @@ Chaque séance décrit date, durée, matériel, consommables par lot, machine, r
 - `sessions.forLotNumber` recherche un numéro exact sur tous les produits puis suit les sorties vers les séances et leurs éventuels clients. Les résultats distinguent les produits homonymes et les entraînements.
 - `finances.bySessionType` regroupe séances finalisées et écritures liées pour chaque variante. Les frais généraux restent indépendants. Les coûts de consommation sont analytiques. Aucune dépense de trésorerie automatique ne vient doubler l’achat.
 
-## Schéma 3 et sauvegardes
+## Schéma 4 et sauvegardes
 
-La version 0.3.0 conserve toutes les tables de la version 2 et ajoute device, clé primaire key. La ligne lock contient identifiant de configuration, sel, vérificateur, délai et limitation des essais. revision compte les changements portables. Ces lignes sont exclues de la sauvegarde et du remplacement. settings accepte maintenant frequency en plus de theme. Les préférences sont facultatives, sans réécriture lors de la migration.
+La version 0.3.0 conserve toutes les tables de la version 2 et ajoute device, clé primaire key. La migration 0.3.1 (Dexie v4, version native 40) supprime uniquement l’entrée obsolète `device.lock`, même si elle est incomplète. Elle conserve les 18 tables, leurs index et toutes les autres clés. L’absence de l’entrée est sans effet. `device.revision` compte les changements portables. La table device est exclue des copies et du remplacement dans les deux versions. settings accepte maintenant frequency en plus de theme. Les préférences sont facultatives, sans réécriture lors de la migration.
 
 [Le format](BACKUP.md) transporte les 17 tables portables. Chaque ajout de table doit mettre à jour le registre schemas, la validation des relations et les tests de restauration. Incrémenter les versions et prévoir un lecteur compatible avant toute évolution. Rejeter les versions inconnues sans effacer de données.

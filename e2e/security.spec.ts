@@ -73,44 +73,7 @@ test("copie, contrôle sans écriture, annulation et restauration hors connexion
   }
   expect(network).toEqual([]);
 });
-test("verrou au démarrage, manuel, inactivité et arrière-plan", async ({
-  page,
-  context,
-}) => {
-  const pass = randomUUID();
-  page.on("dialog", (dialog) => dialog.accept());
-  await page.clock.install();
-  await page.goto("./#parametres");
-  await expect(page.getByText("Disponible hors connexion")).toBeVisible();
-  await context.setOffline(true);
-  await page.getByText("Sécurité", { exact: true }).click();
-  await page.getByLabel("Nouvelle phrase", { exact: false }).fill(pass);
-  await page.getByLabel("Confirmer la phrase").fill(pass);
-  await page.locator("select").selectOption("1");
-  await page.getByText("Activer le verrouillage", { exact: true }).click();
-  const unlock = async () => {
-    await page.getByLabel("Phrase de verrouillage").fill(pass);
-    await page.getByText("Déverrouiller").click();
-    await expect(
-      page.getByText("Paramètres", { exact: true }).first(),
-    ).toBeVisible();
-  };
-  await unlock();
-  await page.reload();
-  await unlock();
-  await page.getByText("Verrouiller", { exact: true }).click();
-  await unlock();
-  await page.clock.fastForward(61000);
-  await unlock();
-  await page.evaluate(() => {
-    window.dispatchEvent(new Event("pagehide"));
-    window.dispatchEvent(new Event("pageshow"));
-  });
-  await unlock();
-});
-test("rappels, stockage et désactivation protégée", async ({ page }) => {
-  const secret = randomUUID();
-  page.on("dialog", (d) => d.accept());
+test("rappels et stockage", async ({ page }) => {
   await page.goto("./#parametres");
   await page.getByText("Stockage", { exact: true }).click();
   await expect(page.getByText("Quota estimé")).toBeVisible();
@@ -119,18 +82,8 @@ test("rappels, stockage et désactivation protégée", async ({ page }) => {
   await expect(
     page.getByText(/Une copie vérifiée est recommandée/),
   ).toBeVisible();
-  await page.getByText("Sécurité", { exact: true }).click();
-  await page.getByLabel("Nouvelle phrase", { exact: false }).fill(secret);
-  await page.getByLabel("Confirmer la phrase").fill(secret);
-  await page.getByText("Activer le verrouillage", { exact: true }).click();
-  await page.getByLabel("Phrase de verrouillage").fill(secret);
-  await page.getByText("Déverrouiller").click();
-  await page.getByText("Sécurité", { exact: true }).click();
-  await page.getByLabel("Phrase actuelle").fill(secret);
-  await page.getByText("Désactiver le verrouillage", { exact: true }).click();
-  await expect(
-    page.getByText("Verrou désactivé", { exact: true }),
-  ).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Sécurité", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sécurité", { exact: true })).toHaveCount(0);
+  await page.getByText("Sauvegardes et restauration", { exact: true }).click();
+  await expect(page.locator("select")).toHaveValue("Hebdomadaire");
 });

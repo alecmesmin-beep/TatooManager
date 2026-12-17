@@ -21,8 +21,14 @@
 - Tests avec fake-indexeddb et parcours supplémentaires dans Chromium et WebKit. Interface conservée, seul le numéro de version affiché change.
 - Version 0.2.0 validée sur iPhone réel avant fusion de la PR nº 2. Thème précédent conservé, interface, navigation, hors connexion et persistance opérationnels. Aucune anomalie signalée.
 
-## 0.3.0 — mission 02 en validation
+## 0.3.0 — mission 02
 
 - Sauvegarde chiffrée .tmbak, vérification en mémoire et restauration atomique après aperçu et confirmation.
-- Verrou de l’interface, rappels, suivi des exports, surveillance de l’espace et demande de persistance.
-- Migration additive Dexie v3. Les données locales restent en clair. Face ID et chiffrement au repos restent à étudier sur une origine dédiée.
+- Rappels, suivi des exports, surveillance de l’espace et demande de persistance.
+- Migration additive Dexie v3. Les données locales restent en clair.
+
+## 0.3.1 — mission 02A en validation
+
+- Suppression du verrouillage applicatif à la demande de l’utilisateur après les essais 0.3.0. L’accès dépend désormais de la sécurité de l’appareil.
+- Migration Dexie v4 ciblée, activation du Service Worker sans intervention sur l’ancien écran et accès direct au prochain lancement.
+- Conservation du format TMBAK v1, du chiffrement AES-256-GCM et de la lecture des sauvegardes 0.3.0. Tests de mise à jour avec la version précédemment publiée.

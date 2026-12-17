@@ -25,6 +25,9 @@ export default defineConfig({
         })),
       },
       workbox: {
+        // L’ancien écran 0.3.0 ne peut pas envoyer de message au worker.
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ["**/*.{html,js,css,png,svg,webmanifest}"],
         navigateFallback: "index.html",
         navigateFallbackAllowlist: [/^\/TatooManager\/(index\.html)?$/],

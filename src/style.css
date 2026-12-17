@@ -181,18 +181,11 @@ footer {
     opacity: 0.35;
   }
 }
-.covered body {
-  visibility: hidden;
-}
-.covered {
-  background: #192f31;
-}
 .tools {
   max-width: 760px;
   margin: 26px auto 0;
 }
-.tools article,
-.gate {
+.tools article {
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--surface);
@@ -285,8 +278,7 @@ fieldset {
   text-align: right;
   font-weight: 600;
 }
-.panel button,
-.manual {
+.panel button {
   padding: 12px;
   min-height: 46px;
   font-size: 15px;
@@ -299,13 +291,6 @@ button:disabled,
 fieldset:disabled {
   opacity: 0.55;
   cursor: default;
-}
-.gate {
-  max-width: 430px;
-  margin: 10vh auto;
-}
-.gate h2 {
-  margin: 0;
 }
 .feedback:not(:empty),
 .reminder,
@@ -334,10 +319,6 @@ fieldset:disabled {
   .brand {
     font-size: 18px;
     gap: 6px;
-  }
-  .manual {
-    font-size: 13px;
-    padding: 8px;
   }
   header {
     padding-inline: 4%;

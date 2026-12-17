@@ -1,4 +1,3 @@
-import { Protection, type ProtectionProps } from "./ui/Protection";
 import { Tools } from "./ui/Tools";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
@@ -40,7 +39,7 @@ const modules = [
     "Évolution de l’activité et des consommations.",
   ],
 ] as const;
-function App(props: ProtectionProps) {
+function App() {
   const [page, setPage] = useState(location.hash);
   const [mode, setMode] = useState<Theme>("Système");
   const [error, setError] = useState(false);
@@ -71,11 +70,6 @@ function App(props: ProtectionProps) {
           />
           TatooManager
         </div>
-        {props.lock && (
-          <button className="manual" onClick={props.close}>
-            Verrouiller
-          </button>
-        )}
         <nav>
           {(
             [
@@ -159,7 +153,7 @@ function App(props: ProtectionProps) {
             </div>
           </>
         )}
-        <Tools settings={settings} {...props} />
+        <Tools settings={settings} />
         <footer>
           {offline && (
             <>
@@ -167,12 +161,10 @@ function App(props: ProtectionProps) {
               Disponible hors connexion
             </>
           )}
-          <span className="ml-auto">v0.3.0</span>
+          <span className="ml-auto">v0.3.1</span>
         </footer>
       </main>
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <Protection>{(props) => <App {...props} />}</Protection>,
-);
+createRoot(document.getElementById("root")!).render(<App />);

@@ -5,7 +5,6 @@ import { createDatabase } from "../persistence/database";
 import { repositories } from "../persistence/repositories";
 import { save } from "../persistence/preferences";
 import { generate, prepareRestore, snapshot, verify } from "./archive";
-import { authenticate, configure, readLock } from "./lock";
 import { limit, unseal, seal } from "./crypto";
 import { audit } from "../domain/audit";
 import { nextReminder } from "./reminders";
@@ -142,35 +141,54 @@ async function populate() {
   await catalog.archive("products", productId);
   return { photo, consent };
 }
-it("migre une base 0.2.0 sans réécriture", async () => {
-  const v2 = new Dexie(db.name);
-  v2.version(2).stores(
-    Object.fromEntries(
-      db.tables
-        .filter((t) => t.name !== "device")
-        .map((t) => [
-          t.name,
-          [t.schema.primKey.src, ...t.schema.indexes.map((i) => i.src)].join(
-            ",",
-          ),
-        ]),
-    ),
-  );
-  await v2.table("settings").add({ key: "theme", value: "Clair" });
-  const row = { id: id(), name: "Simulation" };
-  await v2.table("brands").add(row);
-  v2.close();
-  const data = await snapshot(db);
-  expect(data.settings[0].value).toBe("Clair");
-  expect(data.tables.brands).toEqual([row]);
-  expect(data.revision).toBe(0);
-});
+it.each([2, 3])(
+  "migre la v%i sans toucher aux données ni à la révision",
+  async (version) => {
+    const old = new Dexie(db.name);
+    old
+      .version(version)
+      .stores(
+        Object.fromEntries(
+          db.tables
+            .filter((t) => version === 3 || t.name !== "device")
+            .map((t) => [
+              t.name,
+              [
+                t.schema.primKey.src,
+                ...t.schema.indexes.map((i) => i.src),
+              ].join(","),
+            ]),
+        ),
+      );
+    if (version === 3)
+      await old.table("device").bulkAdd([
+        { key: "lock", failures: 12, until: Date.now() + 60_000 },
+        { key: "revision", value: 27 },
+        { key: "other", value: true },
+      ]);
+    await old.table("settings").add({ key: "theme", value: "Clair" });
+    const row = { id: id(), name: "Simulation" };
+    await old.table("brands").add(row);
+    old.close();
+    const data = await snapshot(db);
+    expect(data.settings[0].value).toBe("Clair");
+    expect(data.tables.brands).toEqual([row]);
+    expect(data.revision).toBe(version === 3 ? 27 : 0);
+    expect(await db.table("device").get("lock")).toBeUndefined();
+    if (version === 3)
+      expect(await db.table("device").get("other")).toEqual({
+        key: "other",
+        value: true,
+      });
+  },
+);
 it("restitue les 17 tables, UUID, archives, coûts et pièces sur un appareil vierge", async () => {
   const { photo, consent } = await populate();
   const original = await snapshot(db);
   const { file } = await generate(db, secret, secret);
   expect(file.name).toMatch(/^TatooManager_\d{4}-\d\d-\d\d_\d{4}\.tmbak$/);
   const check = await verify(file, secret);
+  expect(check.source).toBe("0.3.1");
   expect(check.counts.sessions).toBe(2);
   expect(await snapshot(db)).toEqual(original);
   const plan = await prepareRestore(target, file, secret);
@@ -195,6 +213,39 @@ it("restitue les 17 tables, UUID, archives, coûts et pièces sur un appareil vi
   expect((await repo.list("sessions"))[0]).toMatchObject({
     consumableCostCents: 200,
   });
+});
+it("limite le lecteur aux couples source et schéma autorisés", async () => {
+  await populate();
+  const { file } = await generate(db, secret, secret);
+  const bytes = await unseal(file, secret);
+  const offset = 4 + new DataView(bytes).getUint32(0);
+  const data = JSON.parse(new TextDecoder().decode(bytes.slice(4, offset)));
+  async function encode(source: string, schema: number) {
+    const json = new TextEncoder().encode(
+      JSON.stringify({ ...data, source, schema }),
+    );
+    const length = new ArrayBuffer(4);
+    new DataView(length).setUint32(0, json.length);
+    return seal(
+      await new Blob([length, json, bytes.slice(offset)]).arrayBuffer(),
+      secret,
+    );
+  }
+  await expect(verify(await encode("0.3.0", 4), secret)).rejects.toThrow();
+  await expect(verify(await encode("0.3.1", 3), secret)).rejects.toThrow();
+  await expect(verify(await encode("0.3.2", 4), secret)).rejects.toThrow();
+  const plan = await prepareRestore(target, await encode("0.3.0", 3), secret);
+  await plan.replace(true);
+  const restored = await snapshot(target);
+  const original = await snapshot(db);
+  expect(restored.settings).toEqual(original.settings);
+  expect(restored.tables).toEqual(original.tables);
+  for (const [i, row] of restored.tables.documents.entries()) {
+    expect(await row.file.arrayBuffer()).toEqual(
+      await original.tables.documents[i].file.arrayBuffer(),
+    );
+  }
+  expect(await target.table("device").get("lock")).toBeUndefined();
 });
 it("valide les liens, l’unicité, le journal, les coûts et les finances", async () => {
   await populate();
@@ -266,39 +317,15 @@ it.each(["AbortError", "QuotaExceededError"])(
     expect(await snapshot(target)).toEqual(before);
   },
 );
-it("annulation, changement concurrent et conservation du verrou", async () => {
+it("annulation et changement concurrent", async () => {
   const { file } = await generate(db, secret, secret);
-  await configure(target, undefined, "", {
-    phrase: secret,
-    confirmation: secret,
-    minutes: 1,
-  });
   const plan = await prepareRestore(target, file, secret);
   await expect(plan.replace(false)).rejects.toThrow();
   await save(target, { key: "theme", value: "Clair" });
   await expect(plan.replace(true)).rejects.toThrow(/modifiées/);
   expect((await snapshot(target)).settings[0].value).toBe("Clair");
   await (await prepareRestore(target, file, secret)).replace(true);
-  expect(await readLock(target)).toBeDefined();
-});
-it("change la phrase, limite les essais et ne stocke aucune phrase", async () => {
-  const next = id();
-  await configure(db, undefined, "", {
-    phrase: secret,
-    confirmation: secret,
-    minutes: 5,
-  });
-  const token = await authenticate(db, secret);
-  await configure(db, token, secret, {
-    phrase: next,
-    confirmation: next,
-    minutes: 15,
-  });
-  await authenticate(db, next);
-  await expect(authenticate(db, secret)).rejects.toThrow(/incorrecte/);
-  await expect(authenticate(db, next)).rejects.toThrow(/Patientez/);
-  expect(JSON.stringify(await readLock(db))).not.toContain(next);
-  expect((await readLock(db))?.failures).toBe(1);
+  expect(await target.table("device").get("lock")).toBeUndefined();
 });
 it("traite 2 000 lignes et une pièce de 4 Mio", async () => {
   await db

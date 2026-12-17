@@ -4,7 +4,8 @@
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 00 et 00B | Validées par l’utilisateur sur iPhone réel. Socle PWA, navigation, thèmes, persistance et usage hors ligne.                                                                                         |
 | 01        | Validée sur iPhone. Schéma local v2, migration du thème, intégrité des relations, achats et journal, séances TRAINING et TATTOO, finances et traçabilité dans les repositories. Aucun écran métier. |
-| 02        | En validation. Fichiers chiffrés, restauration transactionnelle, vérification, rappels, stockage et verrou local.                                                                                   |
+| 02        | Tests 0.3.0 satisfaisants selon l’utilisateur. Fichiers chiffrés, restauration transactionnelle, vérification, rappels et stockage.                                                                 |
+| 02A       | En attente de validation iPhone. Ouverture directe de 0.3.1 après mise à jour, migration sans perte et lecture des copies 0.3.0.                                                                    |
 
 ## Travaux futurs à planifier
 

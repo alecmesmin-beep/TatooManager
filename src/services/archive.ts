@@ -16,13 +16,19 @@ const descriptor = z.strictObject({
   sha256: z.string().length(64),
   original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
-const payload = z.strictObject({
-  source: z.literal("0.3.0"),
-  schema: z.literal(3),
+const archiveVersion = { source: "0.3.1", schema: 4 } as const;
+const contents = z.strictObject({
   created: z.iso.datetime(),
   settings: settingsSchema,
   tables: z.record(z.string(), z.array(z.unknown())),
 });
+const payload = z.discriminatedUnion("source", [
+  contents.extend({ source: z.literal("0.3.0"), schema: z.literal(3) }),
+  contents.extend({
+    source: z.literal(archiveVersion.source),
+    schema: z.literal(archiveVersion.schema),
+  }),
+]);
 const documentRow = z.object({ file: descriptor }).loose();
 async function digest(blob: Blob) {
   const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
@@ -83,8 +89,7 @@ export async function generate(
   }
   const meta = utf8.encode(
     JSON.stringify({
-      schema: 3,
-      source: "0.3.0",
+      ...archiveVersion,
       created: created.toISOString(),
       settings: settingsSchema.parse(current.settings),
       tables: { ...data, documents },

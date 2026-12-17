@@ -1,6 +1,8 @@
 # TatooManager
 
-PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. La version 0.3.0 ajoute les sauvegardes chiffrées et le verrouillage de l’interface et propose un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Les écrans métier restent à venir. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
+PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. La version 0.3.1 s’ouvre directement et propose les sauvegardes chiffrées, un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Les écrans métier restent à venir. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
+
+Pour une installation 0.3.0 existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver les phrases des fichiers de sauvegarde.
 
 ## Windows PowerShell
 

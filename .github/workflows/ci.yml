@@ -9,6 +9,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          # Le test de mise à jour lit la version publiée dans l’historique Pages.
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 24

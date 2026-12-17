@@ -2,7 +2,7 @@
 
 Aucune publication configurée dans la CI. Tester avec npm run build puis npm run preview sur http://localhost:4173/TatooManager/. Le service worker requiert HTTPS ou localhost.
 
-## Prévisualisation publique des missions 00B, 01 et 02 depuis un iPhone
+## Prévisualisation publique des missions 00B, 01, 02 et 02A depuis un iPhone
 
 La branche indépendante `preview/mission-00` contient uniquement la sortie de production et un fichier .nojekyll. Elle ne contient aucune donnée de test ni aucun historique de la branche de développement. Les modifications de la PR ne sont pas publiées automatiquement. En revanche, tout nouvel envoi sur la branche de prévisualisation sera servi une fois Pages activé. Réserver cette branche aux instantanés validés pour test.
 
@@ -20,4 +20,12 @@ Dans Safari sur iPhone, ouvrir l’URL HTTPS, utiliser Partager puis Sur l’éc
 
 ## Mises à jour
 
-Une version téléchargée peut rester en attente tant qu’un onglet ou la fenêtre autonome utilise l’ancienne. Terminer les saisies, sauvegarder dès que cette fonction existe, fermer toutes les fenêtres et relancer en ligne. Vérifier la version et refaire le test hors ligne. Une installation interrompue ou un cache évincé peut nécessiter un nouveau chargement réseau. Ne pas effacer les données du site pour forcer une mise à jour. Pour revenir en arrière, redéployer un artefact validé compatible avec le schéma présent. Le retour du code ne rétrograde pas IndexedDB.
+Pour passer de 0.3.0 à 0.3.1 sur iPhone, conserver l’installation et les données de Safari.
+
+1. Terminer les saisies, fermer les onglets du site et fermer complètement TatooManager via le sélecteur d’apps.
+2. En ligne, rouvrir depuis l’icône habituelle et rester une trentaine de secondes sur l’ancien écran si nécessaire. Aucune saisie n’est requise.
+3. Fermer complètement puis relancer depuis cette même icône. Vérifier **v0.3.1** et **Disponible hors connexion** avant le test en mode avion. Si l’ancienne version persiste, patienter en ligne et refaire la relance. La propagation Pages et la vérification par iOS peuvent être différées. Ne pas supprimer l’app ou les données du site.
+
+L’ancienne application pouvait rester sur l’écran d’ouverture avant d’appeler register. Avec un worker déjà installé, une navigation dans sa portée permet au navigateur de contrôler le script à la même adresse `/TatooManager/sw.js`. Workbox active le nouveau worker après précache réussi (`skipWaiting`) et prend en charge les fenêtres de sa portée (`clientsClaim`). Le JavaScript de l’écran déjà ouvert reste chargé jusqu’à la navigation suivante. Aucun rechargement forcé ne vient interrompre les formulaires. Sans worker installé, une navigation en ligne charge le site directement. Dès 0.3.1, l’enregistrement demande `updateViaCache: "none"` pour les contrôles du script et de ses imports.
+
+Une installation interrompue ou un cache évincé peut nécessiter un nouveau chargement réseau. Redéployer uniquement une version compatible avec le schéma présent. Le retour du code ne rétrograde pas IndexedDB. Avant toute future évolution des ressources, réévaluer l’activation immédiate et la coexistence des fenêtres.

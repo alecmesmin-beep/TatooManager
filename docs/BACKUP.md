@@ -1,14 +1,14 @@
-# Créer une sauvegarde 0.3.0
+# Créer une sauvegarde 0.3.1
 
-Dans Paramètres, ouvrir Sauvegardes et restauration. Choisir une longue phrase unique de 15 à 512 caractères, par exemple plusieurs mots tirés au hasard. La confirmer et toucher Générer le fichier. Toute différence d’espace ou de casse compte. Conserver cette phrase hors du téléphone, séparément des fichiers et du verrou. Sa perte peut rendre les copies irrécupérables.
+Dans Paramètres, ouvrir Sauvegardes et restauration. Choisir une longue phrase unique de 15 à 512 caractères, par exemple plusieurs mots tirés au hasard. La confirmer et toucher Générer le fichier. Toute différence d’espace ou de casse compte. Conserver cette phrase hors du téléphone, séparément des fichiers. Sa perte peut rendre les copies irrécupérables.
 
 1. Toucher Télécharger .tmbak ou, si Safari le propose pour ce format, Partager ou enregistrer dans Fichiers. Choisir Enregistrer dans Fichiers, puis Sur mon iPhone pour tester sans Internet. Le dossier de téléchargement Safari peut être configuré dans iCloud. Vérifier la destination avant toute utilisation. Le partage dépend de l’OS et de l’application choisie.
-2. Repérer le fichier TatooManager_AAAA-MM-JJ_HHMM.tmbak, horodaté à la minute locale. En cas de doublon de nom, conserver les deux. Fermer le panneau ou verrouiller l’app libère le fichier généré en mémoire.
+2. Repérer le fichier TatooManager_AAAA-MM-JJ_HHMM.tmbak, horodaté à la minute locale. En cas de doublon de nom, conserver les deux. Fermer le panneau libère le fichier généré en mémoire.
 3. Sélectionner la copie enregistrée dans Fichiers et utiliser Vérifier uniquement. Contrôler sa date et ses volumes. Tester régulièrement une restauration sur un profil isolé. Conserver deux copies sur des supports distincts en dehors du dépôt.
 
 ## Ce qui est inclus
 
-Une transaction de lecture capture les 16 tables métier et settings ensemble. Les données sont contrôlées avant chiffrement. Les pièces et photos conservent leurs octets et leur type MIME. Les objets File conservent également leur nom et leur date de modification. Les préférences portables sont le thème et le rappel. Une préférence inconnue bloque l’export pour éviter une perte silencieuse. Les réglages de verrou, le compteur de tentatives et la révision interne de device restent propres à l’appareil, comme l’historique de génération et de vérification. Ni identifiant distant ni ancien téléphone ne sont nécessaires.
+Une transaction de lecture capture les 16 tables métier et settings ensemble. Les données sont contrôlées avant chiffrement. Les pièces et photos conservent leurs octets et leur type MIME. Les objets File conservent également leur nom et leur date de modification. Les préférences portables sont le thème et le rappel. Une préférence inconnue bloque l’export pour éviter une perte silencieuse. La révision interne de device reste propres à l’appareil, comme l’historique de génération et de vérification. Ni identifiant distant ni ancien téléphone ne sont nécessaires.
 
 ## Format binaire v1
 
@@ -22,7 +22,7 @@ Une transaction de lecture capture les 16 tables métier et settings ensemble. L
 
 Web Crypto génère sel et IV indépendamment à chaque export. La phrase en UTF-8 passe par PBKDF2-HMAC-SHA-256 avec 600 000 itérations. La clé AES-256-GCM est non exportable. Les 34 octets d’en-tête servent de données associées authentifiées. La politique de dérivation est fixée par version et ne peut pas être augmentée par un fichier malveillant. Le choix suit le seuil PBKDF2 SHA-256 du [guide OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) et la disponibilité native dans Web Crypto. Mesurer la latence sur les iPhone cibles. Une évolution de ces paramètres demandera une nouvelle version du format.
 
-Le contenu chiffré commence par la longueur du JSON (entier 32 bits non signé, grand-boutiste), suivie du JSON UTF-8 et des pièces binaires concaténées dans l’ordre des documents. Le JSON contient application source 0.3.0, schéma 3, instant UTC, préférences et tables. Chaque descripteur de fichier indique taille, type et empreinte SHA-256. L’ensemble est authentifié. Le nom, la taille et la date externe du fichier restent visibles.
+Le contenu chiffré commence par la longueur du JSON (entier 32 bits non signé, grand-boutiste), suivie du JSON UTF-8 et des pièces binaires concaténées dans l’ordre des documents. Le JSON contient la version source 0.3.1, le schéma 4, l’instant UTC, les préférences et les tables. Conserver les copies 0.3.0 (schéma 3). La 0.3.1 les lit aussi, mais la 0.3.0 ne lit pas les nouvelles copies. Chaque descripteur de fichier indique taille, type et empreinte SHA-256. L’ensemble est authentifié. Le nom, la taille et la date externe du fichier restent visibles.
 
 Le fichier complet est limité à 64 Mio dont 8 Mio maximum de JSON. Plusieurs copies en mémoire sont nécessaires. Même sous ces plafonds, iOS peut interrompre une opération. Aucune sauvegarde partielle n’est proposée.
 

@@ -1,6 +1,6 @@
 # Sécurité et continuité
 
-Lire [le modèle de menaces](SECURITY_MODEL.md) et [la procédure de reprise](RECOVERY.md). Le verrou de la version 0.3.0 protège l’interface. Seules les sauvegardes sont chiffrées. Ne saisir aucune donnée réelle pendant cette phase. Interdire toute API distante, télémétrie, ressource tierce et donnée métier dans les URL, journaux, captures, issues et artefacts CI. Le serveur statique peut observer les requêtes de ressources et l’adresse IP. Examiner les dépendances et le contenu de chaque livraison.
+Lire [le modèle de menaces](SECURITY_MODEL.md) et [la procédure de reprise](RECOVERY.md). L’accès à l’application dépend de la sécurité du téléphone. Seules les sauvegardes sont chiffrées. Ne saisir aucune donnée réelle pendant cette phase. Interdire toute API distante, télémétrie, ressource tierce et donnée métier dans les URL, journaux, captures, issues et artefacts CI. Le serveur statique peut observer les requêtes de ressources et l’adresse IP. Examiner les dépendances et le contenu de chaque livraison.
 
 IndexedDB ne chiffre pas les données pour l’application. Toute personne ayant accès au profil ou tout script de la même origine peut potentiellement les lire. Verrouiller et chiffrer l’appareil, réserver une origine de confiance avant usage sensible (les projets Pages d’un même hôte partagent une origine), limiter les champs et définir les durées de conservation et autorisations photo avant collecte.
 

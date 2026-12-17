@@ -22,7 +22,7 @@ const v2 = {
   finances: "id,sessionId,sessionType,categoryId,at",
 } satisfies Record<Store, string>;
 
-export const schemaVersion = 3;
+export const schemaVersion = 4;
 export function createDatabase(name = "TatooManager") {
   // Après VersionError, Dexie retente sans version, puis peut corriger le
   // schéma avant l'événement ready. Refuser ce repli au niveau de la fabrique.
@@ -43,6 +43,8 @@ export function createDatabase(name = "TatooManager") {
   // Migration additive. Dexie conserve settings et crée les magasins manquants.
   db.version(2).stores(v2);
   db.version(3).stores({ device: "key" });
+  // Seul le réglage d’ouverture de 0.3.0 est obsolète. La révision reste locale.
+  db.version(4).upgrade((tx) => tx.table("device").delete("lock"));
   return db;
 }
 export const database = createDatabase();

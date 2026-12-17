@@ -1,8 +1,7 @@
 import { invariant } from "../domain/ledger";
 export const utf8 = new TextEncoder();
-export const iterations = 600_000;
-export const random = (size: number) =>
-  crypto.getRandomValues(new Uint8Array(size));
+const iterations = 600_000;
+const random = (size: number) => crypto.getRandomValues(new Uint8Array(size));
 export function validatePhrase(secret: string, repeat: string) {
   invariant(secret === repeat, "Les deux phrases diffèrent.");
   invariant(
@@ -14,16 +13,10 @@ async function material(secret: string) {
   invariant(secret.length > 0 && secret.length <= 512, "Phrase requise.");
   return crypto.subtle.importKey("raw", utf8.encode(secret), "PBKDF2", false, [
     "deriveKey",
-    "deriveBits",
   ]);
 }
 function params(salt: Uint8Array<ArrayBuffer>) {
   return { name: "PBKDF2", hash: "SHA-256", iterations, salt };
-}
-export async function verifier(secret: string, salt: Uint8Array<ArrayBuffer>) {
-  return new Uint8Array(
-    await crypto.subtle.deriveBits(params(salt), await material(secret), 256),
-  );
 }
 async function key(secret: string, salt: Uint8Array<ArrayBuffer>) {
   return crypto.subtle.deriveKey(
