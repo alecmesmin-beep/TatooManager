@@ -1,170 +1,295 @@
-import { Tools } from "./ui/Tools";
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
-import {
-  House,
-  Settings,
-  Package,
-  Users,
-  NotebookPen,
-  Wallet,
-  Truck,
-  ChartNoAxesCombined,
-  Monitor,
-  SunMedium,
-  Moon,
-  ChevronDown,
-  HardDrive,
-  CheckCircle2,
-} from "lucide-react";
-import { theme, type Theme } from "./domain/theme";
+import { useEffect, useMemo, useState } from "react";
+import { liveQuery } from "dexie";
+import { CheckCircle2 } from "lucide-react";
+import { database as db } from "./persistence/database";
 import { loadTheme, saveTheme } from "./persistence/settings";
+import { frequency, save } from "./persistence/preferences";
+import { readDashboard } from "./persistence/dashboard";
+import { type Theme } from "./domain/theme";
+import { layout, defaults, type Layout } from "./domain/layout";
+import { empty, overview, type Source } from "./domain/dashboard";
+import { demonstration } from "./domain/demo";
 import { prepareOffline } from "./services/offline";
-import { Sun } from "./ui/Sun";
+import { history, nextReminder, type Frequency } from "./services/reminders";
+import {
+  Header,
+  Navigation,
+  Modal,
+  Finder,
+  Quick,
+  Soon,
+  More,
+  links,
+  type Sheet,
+} from "./ui/Navigation";
+import { Personalize } from "./ui/Personalize";
+import { Inventory, panels, SettingsView } from "./ui/Views";
+import { Content, Home, Visits } from "./ui/Dashboard";
 import "./style.css";
 
-const modules = [
-  [
-    Package,
-    "Stocks",
-    "Produits, lots, péremptions et historique des mouvements.",
-  ],
-  [Truck, "Achats", "Fournisseurs, commandes et réceptions groupées."],
-  [Users, "Clients", "Fiches clients et historique des rendez-vous."],
-  [NotebookPen, "Séances", "Séances de tatouage et registre de traçabilité."],
-  [Wallet, "Finances", "Recettes et dépenses du studio."],
-  [
-    ChartNoAxesCombined,
-    "Statistiques",
-    "Évolution de l’activité et des consommations.",
-  ],
-] as const;
+const route = () => location.hash.slice(1) || "accueil";
 function App() {
-  const [page, setPage] = useState(location.hash);
-  const [mode, setMode] = useState<Theme>("Système");
-  const [error, setError] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const [page, navigate] = useState(route);
+  const [sheet, open] = useState<Sheet | null>(null);
+  const [offline, ready] = useState(false);
+  const [error, warn] = useState("");
+  const [now, tick] = useState(() => new Date());
+  const [profile, setProfile] = useState<{ mode: Theme; layout: Layout }>();
+  const [demo, setDemo] = useState<{
+    mode: Theme;
+    layout: Layout;
+    source: Source;
+  }>();
+  const [real, setReal] = useState<Source>();
+  const [period, setPeriod] = useState<Frequency>("Désactivée");
+  const [persistent, setPersistent] = useState<boolean>();
+  const active = demo ?? profile;
+  const mode = active?.mode ?? "Système";
   useEffect(() => {
-    const change = () => setPage(location.hash);
+    function change() {
+      open(null);
+      navigate(route());
+      window.scrollTo(0, 0);
+    }
     window.addEventListener("hashchange", change);
-    loadTheme()
-      .then(setMode)
-      .catch(() => setError(true))
-      .finally(() => setLoaded(true));
+    const time = () => tick(new Date());
+    const timer = setInterval(time, 60000);
+    document.addEventListener("visibilitychange", time);
     prepareOffline()
-      .then(setOffline)
-      .catch(() => setOffline(false));
-    return () => window.removeEventListener("hashchange", change);
+      .then(ready)
+      .catch(() => ready(false));
+    Promise.all([loadTheme(), db.table("settings").get("layout")])
+      .then(([mode, row]) =>
+        setProfile({
+          mode,
+          layout: layout.optional().parse(row?.value) ?? defaults,
+        }),
+      )
+      .catch(() => {
+        warn(
+          "Impossible de lire les préférences locales. Vérifiez le stockage.",
+        );
+        setProfile({ mode: "Système", layout: defaults });
+      });
+    const sub = liveQuery(readDashboard).subscribe({
+      next: setReal,
+      error: () => warn("Données locales indisponibles. Vérifiez le stockage."),
+    });
+    const freq = liveQuery(() =>
+      db.table("settings").get("frequency"),
+    ).subscribe((row) =>
+      setPeriod(frequency.catch("Désactivée").parse(row?.value)),
+    );
+    return () => {
+      window.removeEventListener("hashchange", change);
+      document.removeEventListener("visibilitychange", time);
+      clearInterval(timer);
+      sub.unsubscribe();
+      freq.unsubscribe();
+    };
   }, []);
-  const settings = page === "#parametres";
+  useEffect(() => {
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    function sync() {
+      const dark = mode === "Sombre" || (mode === "Système" && mq.matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", dark ? "#080808" : "#fff8ea");
+    }
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [mode]);
+  useEffect(() => {
+    if (page === "accueil")
+      navigator.storage
+        ?.persisted?.()
+        .then(setPersistent)
+        .catch(() => setPersistent(undefined));
+  }, [page]);
+  const events = demo ? {} : history();
+  const next = demo ? undefined : nextReminder(period, events.source);
+  const source = demo?.source ?? real;
+  const data = useMemo(() => {
+    try {
+      return overview(
+        source ?? empty(),
+        now,
+        next !== undefined && next <= now.getTime(),
+      );
+    } catch {
+      return null;
+    }
+  }, [source, now, next]);
+  if (!active) return <main aria-busy="true">Chargement…</main>;
+  function write(change: { mode: Theme } | { layout: Layout }) {
+    if (demo) {
+      setDemo({ ...demo, ...change });
+      return;
+    }
+    if (!profile) return;
+    const updated = { ...profile, ...change };
+    setProfile(updated);
+    const saved =
+      "layout" in change
+        ? save(db, { key: "layout", value: change.layout })
+        : saveTheme(change.mode);
+    saved.catch(() => {
+      setProfile((current) => (current === updated ? profile : current));
+      warn("Préférence non enregistrée. Vérifiez le stockage disponible.");
+    });
+  }
+  function toggle() {
+    setDemo(
+      demo ? undefined : { mode, layout: defaults, source: demonstration(now) },
+    );
+    open(null);
+    location.hash = "accueil";
+    window.scrollTo(0, 0);
+  }
+  const props = {
+    now,
+    layout: active.layout,
+    demo: !!demo,
+    open,
+    next,
+    verified: events.verified,
+    persistent,
+  };
+  const link = links.find(([id]) => id === page);
+  const quick = () =>
+    open({
+      title: "Actions rapides",
+      content: <Quick layout={active.layout} open={open} />,
+    });
+  function view() {
+    if (page === "plus") return <More />;
+    if (page === "parametres" || Object.hasOwn(panels, page))
+      return (
+        <SettingsView
+          {...props}
+          page={page}
+          mode={mode}
+          apply={(mode) => write({ mode })}
+          toggle={toggle}
+          reset={() => {
+            setDemo({
+              mode: profile?.mode ?? "Système",
+              layout: defaults,
+              source: demonstration(now),
+            });
+            location.hash = "accueil";
+          }}
+        />
+      );
+    if (page === "personnalisation")
+      return (
+        <Personalize
+          layout={props.layout}
+          change={(layout) => write({ layout })}
+        />
+      );
+    if (link?.[3])
+      return (
+        <>
+          <h1>{link[1]}</h1>
+          <Soon mission={link[3]} />
+        </>
+      );
+    if (!data)
+      return (
+        <p role="alert">
+          Données incohérentes. Le calcul du tableau de bord a été interrompu.
+          Consultez les paramètres de sauvegarde.
+        </p>
+      );
+    if (!source)
+      return (
+        <p role="status">
+          {error ? "Tableau de bord indisponible." : "Lecture des données…"}
+        </p>
+      );
+    if (page === "stocks" || page === "lots")
+      return <Inventory data={data} lots={page === "lots"} />;
+    if (page === "seances" || page === "entrainements")
+      return (
+        <>
+          <h1>{link?.[1]}</h1>
+          <div className="surface">
+            <Visits
+              {...props}
+              visits={data.visits.filter(
+                (v) => page === "seances" || v.type === "TRAINING",
+              )}
+            />
+          </div>
+          <button
+            className="text-button"
+            onClick={() =>
+              open({
+                title: "Nouvelle séance",
+                content: <Quick layout={props.layout} open={open} session />,
+              })
+            }
+          >
+            Nouvelle séance
+          </button>
+        </>
+      );
+    if (page === "finances" || page === "progression" || page === "alertes")
+      return (
+        <>
+          <h1>{link?.[1]}</h1>
+          <div className="surface">
+            <Content {...props} data={data} card={page} full />
+          </div>
+        </>
+      );
+    return <Home {...props} data={data} startDemo={toggle} />;
+  }
   return (
-    <div data-mode={mode} className="shell">
-      <header>
-        <div className="brand">
-          <img
-            width="36"
-            height="36"
-            src={import.meta.env.BASE_URL + "icon-192.png"}
-            alt=""
-          />
-          TatooManager
-        </div>
-        <nav>
-          {(
-            [
-              [House, "Accueil", "#accueil"],
-              [Settings, "Paramètres", "#parametres"],
-            ] as const
-          ).map(([Icon, label, url], i) => (
-            <a
-              key={url}
-              href={url}
-              aria-current={settings === Boolean(i) ? "page" : undefined}
-            >
-              <Icon size={19} />
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
-      <main>
-        {error && (
-          <p role="alert">
-            Stockage indisponible. Le thème peut être perdu à la fermeture.
-          </p>
-        )}
-        {settings ? (
-          <>
-            <h1>Paramètres</h1>
-            <h2>Apparence</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {theme.options.map((t, i) => {
-                const Icon = [Monitor, SunMedium, Moon][i];
-                return (
-                  <button
-                    key={t}
-                    disabled={!loaded}
-                    aria-pressed={mode === t}
-                    onClick={() => {
-                      setMode(t);
-                      saveTheme(t)
-                        .then(() => setError(false))
-                        .catch(() => setError(true));
-                    }}
-                  >
-                    <Icon />
-                    {t}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        ) : (
-          <>
-            <section>
-              <Sun />
-              <div className="relative">
-                <small>MON STUDIO</small>
-                <h1>Tableau de bord</h1>
-                <div className="flex items-center gap-2 text-sm">
-                  <HardDrive size={17} />
-                  Stockage local
-                </div>
-              </div>
-            </section>
-            <div className="flex items-baseline justify-between">
-              <h2>Modules</h2>
-              <span className="text-sm opacity-75">À venir</span>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 items-start gap-3">
-              {modules.map(([Icon, title, description]) => (
-                <details key={title}>
-                  <summary>
-                    <span>
-                      <Icon size={23} />
-                    </span>
-                    {title}
-                    <ChevronDown size={17} className="ml-auto" />
-                  </summary>
-                  <p>{description}</p>
-                </details>
-              ))}
-            </div>
-          </>
-        )}
-        <Tools settings={settings} />
+    <>
+      <Header
+        demo={!!demo}
+        toggle={toggle}
+        search={() =>
+          data &&
+          open({
+            title: "Recherche",
+            content: (
+              <Finder data={data} source={source ?? empty()} open={open} />
+            ),
+          })
+        }
+      />
+      <main
+        className={page === "accueil" || page === "plus" ? "wide" : ""}
+        key={page}
+      >
+        {error && <p role="alert">{error}</p>}
+        {view()}
         <footer>
           {offline && (
-            <>
-              <CheckCircle2 size={16} />
+            <span>
+              <CheckCircle2 />
               Disponible hors connexion
-            </>
+            </span>
           )}
-          <span className="ml-auto">v0.3.1</span>
+          <span>v0.4.0</span>
         </footer>
       </main>
-    </div>
+      <Navigation page={page} quick={quick} />
+      {sheet && (
+        <Modal
+          key={sheet.title}
+          sheet={sheet}
+          demo={!!demo}
+          close={() => open(null)}
+        />
+      )}
+    </>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

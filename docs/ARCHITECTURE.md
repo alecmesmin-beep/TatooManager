@@ -22,3 +22,13 @@ Le coût du recalcul dépend du nombre de mouvements du lot. Mesurer sur un volu
 La v4 retire seulement la clé obsolète `lock` de `device` dans la transaction de migration. La v3 avait ajouté device sans modifier le contenu des tables antérieures. Le compteur de révision est incrémenté dans les transactions métier et de préférences, ainsi qu’après remplacement. La vérification pure lit uniquement le fichier. L’historique de l’appareil réside séparément dans localStorage. Les événements ne contiennent ni données métier ni phrase secrète.
 
 Le domaine audit contrôle en mémoire les relations, montants et mouvements. Les services archive et crypto gèrent le format [TMBAK](BACKUP.md). La transaction de lecture se termine avant les appels Web Crypto. La vue principale s’affiche directement et lance [la préparation hors connexion](DEPLOYMENT.md#mises-à-jour) indépendamment de la lecture du thème. Tools fournit les trois panneaux de gestion. Les limites et le comportement de la transaction sont décrits dans [le modèle de menaces](SECURITY_MODEL.md) et [la restauration](RESTORE.md).
+
+## Interface 0.4.0
+
+Le point d’entrée conserve le routage local par fragments. Le registre de Navigation.tsx associe libellé, icône, route et mission éventuelle. Ajouter un écran dans la vue principale et retirer sa mention de mission quand ses opérations sont prêtes. Les recherches et contenus métier restent hors des URL.
+
+Une requête réactive Dexie regroupe les lectures du tableau de bord dans une transaction cohérente sur dix tables. Les schémas Zod valident les lignes. Les séances sont réduites aux informations d’affichage et les coordonnées des clients et fournisseurs sont écartées. Les documents binaires ne sont pas chargés. La projection est recalculée à la minute et au retour au premier plan. Une incohérence qui empêche le calcul est signalée. Les gros journaux pourront nécessiter une agrégation optimisée.
+
+Le domaine calcule les indicateurs sur cette projection ou sur un jeu temporaire de démonstration. Le jeu fictif est construit en mémoire et ne possède aucun accès aux repositories. Les préférences de démonstration restent temporaires. Seul le thème initial est repris. Les outils de sauvegarde, de restauration et de stockage réel sont démontés en démo. Le générateur d’archives lit toujours directement la base. Quitter, réinitialiser ou recharger détruit les modifications de démo.
+
+Les styles, ressources et écarts visuels sont décrits dans [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Workbox précache également les SVG, WebP et WOFF2 locaux. Aucune ressource externe n’est requise au lancement.

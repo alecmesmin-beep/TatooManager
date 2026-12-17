@@ -1,8 +1,10 @@
 # TatooManager
 
-PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. La version 0.3.1 s’ouvre directement et propose les sauvegardes chiffrées, un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Les écrans métier restent à venir. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
+PWA individuelle pour gérer un studio depuis un iPhone, hors connexion après le premier chargement. La version 0.4.0 introduit l’[interface Tattoo Premium](docs/DESIGN_SYSTEM.md), le tableau de bord personnalisable, la recherche locale et une démonstration facultative de 19 références dans Paramètres. Les écrans de saisie métier sont prévus dans les prochaines missions. Seuls les fichiers de sauvegarde sont chiffrés. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
 
-Pour une installation 0.3.0 existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver les phrases des fichiers de sauvegarde.
+Consulter le [parcours de validation sur iPhone](docs/TESTING.md#mission-03) et la [feuille de route](docs/ROADMAP.md).
+
+Pour une installation existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver les phrases des fichiers de sauvegarde.
 
 ## Windows PowerShell
 

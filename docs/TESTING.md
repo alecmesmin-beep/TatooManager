@@ -66,3 +66,22 @@ Le scénario `e2e/upgrade.spec.ts` requiert le commit Pages `cf1fc148da59a4cb635
 5. Confirmer l’ouverture directe au retour d’arrière-plan et après relance. Si une ancienne copie fictive 0.3.0 est disponible, choisir Vérifier uniquement et contrôler la version source avec la phrase du fichier. Ne jamais transmettre de phrase ni de copie réelle. Revenir en ligne.
 
 Restent à confirmer sur matériel réel la mémoire disponible, la latence de dérivation, le sélecteur Fichiers, la feuille de partage, les instantanés iOS, les interruptions système et la persistance effectivement accordée.
+
+## Validation des missions 02 et 02A
+
+L’utilisateur a confirmé le bon fonctionnement de 0.3.1 et validé les deux missions sur iPhone réel. La PR nº 3 a été fusionnée après réussite des deux contrôles. Les vérifications sur main ont également réussi.
+
+## Mission 03
+
+La suite 0.4.0 compte 39 tests Vitest et 16 scénarios Playwright par moteur. Elle couvre notamment la projection des mouvements, les alertes, le calcul mensuel, la personnalisation, la démo et la restauration dans une base vierge après sortie de démo. Le test de mise à jour utilise aussi la version publiée 0.3.1 au commit Pages `f16fab899848e022a51e445c5a7dc6b8acc39155`. Récupérer l’historique complet de la branche de prévisualisation avant de lancer les tests.
+
+`e2e/interface.spec.ts` charge l’application, coupe le réseau et vérifie navigation, actions, recherche, thèmes et largeur du document. Chromium conserve 80 PNG dans `test-results/*/captures/`. L’artefact GitHub Actions `TatooManager-0.4.0` les conserve 14 jours. Chaque série couvre paramètres, accueil vide, accueil démo, actions, stocks, séances, Plus et personnalisation, en clair et sombre, aux largeurs 375, 390 et 428 px (hauteur 844), 820 et 1280 px (hauteur 960). La [comparaison avec la maquette](DESIGN_SYSTEM.md#comparaison-visuelle) est visuelle, sans seuil de différence automatisé.
+
+### Parcours sur iPhone déjà installé
+
+1. [Mettre à jour depuis l’icône existante](DEPLOYMENT.md#mises-à-jour) en ligne, sans effacer Safari ni désinstaller. Vérifier en bas de page v0.4.0 et la disponibilité hors connexion. Contrôler le thème précédent et l’absence de badge Démo.
+2. Tester les trois apparences via la roue dentée. Choisir Sombre puis activer le mode démonstration. Vérifier 19 références, 3 stocks faibles et 1 rupture. Rechercher 1203RL. Ouvrir Stocks, Séances et Plus. Vérifier les deux types de Nouvelle séance et les dix actions du bouton central. Les saisies à venir doivent être annoncées.
+3. En portrait puis en paysage, contrôler les bords, le clavier et le défilement jusqu’en bas. Réinitialiser la démo dans Paramètres puis la quitter via son badge. Vérifier le retour aux données initiales.
+4. Hors démo, ouvrir Plus → Personnalisation. Utiliser un prénom fictif, changer le studio, déplacer et masquer une carte, choisir un favori et masquer les montants. Vérifier l’accueil et le panneau +.
+5. Fermer complètement, activer le mode avion, couper le Wi-Fi et relancer par l’icône. Confirmer les préférences et la présence des gravures. Tester de nouveau la démo puis la quitter.
+6. Dans Plus → Sauvegardes, vérifier une ancienne copie fictive avec sa phrase sans lancer le remplacement. Générer et vérifier une copie 0.4.0. Réactiver le réseau et noter les anomalies éventuelles. La validation sur appareil de cette version reste à recueillir.

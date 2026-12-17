@@ -27,8 +27,16 @@
 - Rappels, suivi des exports, surveillance de l’espace et demande de persistance.
 - Migration additive Dexie v3. Les données locales restent en clair.
 
-## 0.3.1 — mission 02A en validation
+## 0.3.1 — mission 02A validée
 
 - Suppression du verrouillage applicatif à la demande de l’utilisateur après les essais 0.3.0. L’accès dépend désormais de la sécurité de l’appareil.
 - Migration Dexie v4 ciblée, activation du Service Worker sans intervention sur l’ancien écran et accès direct au prochain lancement.
 - Conservation du format TMBAK v1, du chiffrement AES-256-GCM et de la lecture des sauvegardes 0.3.0. Tests de mise à jour avec la version précédemment publiée.
+
+## 0.4.0 — mission 03 en validation
+
+- Missions 02 et 02A validées sur iPhone réel en 0.3.1. PR nº 3 fusionnée après contrôles réussis.
+- Interface Tattoo Premium, thèmes or sur noir et or sur ivoire, logo et icônes, illustrations et polices locales.
+- Tableau de bord en lecture seule, navigation à cinq accès, recherche locale, menus et actions à venir.
+- Personnalisation dans settings et sauvegardes. Lecture maintenue des copies 0.3.0 et 0.3.1. Aucune réécriture de la base v4 au démarrage.
+- Démonstration en mémoire, tests de migration et de séparation, captures de cinq largeurs. Aucune reprise des anciens stocks fictifs.

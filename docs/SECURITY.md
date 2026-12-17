@@ -10,8 +10,12 @@ Navigation privée, quota, manque d’espace, éviction iOS, effacement des donn
 
 1. Export local quotidien et avant migration. Inclure version de format, date, volumes, pièces jointes et contrôle d’intégrité. Chiffrement authentifié avec secret conservé séparément. Garder deux copies indépendantes sur supports chiffrés hors dépôt. Tester régulièrement une restauration isolée.
 2. À l’import, déchiffrer et valider par Zod, vérifier versions, relations, lots, totaux et espace disponible. Rejeter les versions inconnues. Afficher un bilan avant confirmation, sauvegarder l’existant puis remplacer en transaction avec annulation sur erreur.
-3. Incrémenter les versions Dexie sans modifier les anciennes migrations. Tester chaque chemin depuis les versions supportées, notamment interruption et quota insuffisant. Fermer les autres onglets. En cas d’échec conserver la base, suspendre les écritures et restaurer une copie compatible si nécessaire. Pour Raccourcis, définir le mapping sur un exemple fictif puis rapprocher avant bascule.
+3. Incrémenter les versions Dexie sans modifier les anciennes migrations. Tester chaque chemin depuis les versions supportées, notamment interruption et quota insuffisant. Fermer les autres onglets. En cas d’échec conserver la base, suspendre les écritures et restaurer une copie compatible si nécessaire.
+
+Le masquage financier cache les montants à l’écran. Il ne chiffre aucune écriture. Quitter la démo pour retrouver le profil initial. Les captures de CI utilisent uniquement une base éphémère vide ou des exemples fictifs. Ne jamais archiver de capture issue du profil d’un utilisateur.
 
 ## Dépôt
+
+Pour la mission 03, le contrôle des chemins autorise précisément trois nouvelles illustrations publiques, `public/emblem.svg`, `public/engraving.webp` et `public/rose.webp`. Ce sont les seuls ajouts graphiques nécessaires en plus des icônes PWA déjà autorisées. Vérifier l’absence de script et de référence externe dans le SVG et de métadonnées privées dans les WebP.
 
 .gitignore exclut les formats usuels et les fichiers .tmbak. Seul docs/BACKUP.md reçoit une exception nominative au filtre des chemins de sauvegarde afin de documenter le format. npm ci configure le hook local de ce clone Git. Le hook et la CI contrôlent les chemins suivis par liste autorisée. Un hook se contourne et un texte autorisé peut contenir des données sensibles. Examiner le diff indexé et les images avant chaque envoi. En cas de fuite, arrêter les envois, restreindre l’accès, prévenir le responsable en privé et coordonner la purge de l’historique et des copies.

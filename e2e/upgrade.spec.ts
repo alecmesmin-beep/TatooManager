@@ -6,8 +6,7 @@ import { extname, join, relative, sep } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // Relire les vrais artefacts Pages sans livrer l'ancienne application dans dist.
-const release = "cf1fc148da59a4cb63551bdc8e0756ee3177bc9f";
-function oldBuild() {
+function oldBuild(release: string) {
   const names = execFileSync("git", ["ls-tree", "-r", "--name-only", release], {
     encoding: "utf8",
   });
@@ -39,6 +38,9 @@ const mime: Record<string, string> = {
   ".css": "text/css",
   ".html": "text/html; charset=utf-8",
   ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
   ".png": "image/png",
 };
 async function state(page: Page, seed?: string) {
@@ -80,134 +82,154 @@ async function state(page: Page, seed?: string) {
     seed,
   );
 }
-test("0.3.0 verrouillée → activation, migration et restauration de sa copie hors ligne", async ({
-  page,
-  context,
-}) => {
-  test.setTimeout(60_000);
-  const old = oldBuild(),
-    next = newBuild();
-  let assets = old;
-  const prefix = "/TatooManager/";
-  const server = createServer((req, res) => {
-    const path = new URL(req.url!, "http://localhost").pathname;
-    const name = path.slice(prefix.length) || "index.html";
-    const file = assets.get(name);
-    if (!path.startsWith(prefix) || !file) {
-      res.writeHead(404).end();
-      return;
-    }
-    res
-      .writeHead(200, {
-        "Content-Type": mime[extname(name)],
-        "Cache-Control": "no-cache",
-      })
-      .end(file);
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  try {
-    const address = server.address();
-    if (!address || typeof address === "string")
-      throw new Error("Serveur de test indisponible");
-    await page.goto(
-      "http://127.0.0.1:" + address.port + prefix + "#parametres",
-    );
-    await expect(page.getByText("v0.3.0")).toBeVisible();
-    await expect(page.getByText("Disponible hors connexion")).toBeVisible();
-    const id = randomUUID(),
-      phrase = randomUUID();
-    await state(page, id);
-    await page.getByText("Sombre").click();
-    const panel = page.getByText("Sauvegardes et restauration", {
-      exact: true,
-    });
-    await panel.click();
-    await page.locator("select").selectOption("Hebdomadaire");
-    await page.getByLabel("Nouvelle phrase").fill(phrase);
-    await page.getByLabel("Confirmer la phrase").fill(phrase);
-    await page.getByText("Générer le fichier").click();
-    const download = page.waitForEvent("download");
-    await page.getByText("Télécharger .tmbak").click();
-    const copy = await download;
-    const buffer = readFileSync(await copy.path());
-    await page.getByText("Sécurité", { exact: true }).click();
-    const forgotten = randomUUID();
-    await page.getByLabel("Nouvelle phrase").fill(forgotten);
-    await page.getByLabel("Confirmer la phrase").fill(forgotten);
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByText("Activer le verrouillage", { exact: true }).click();
-    const gate = page.getByLabel("Phrase de verrouillage");
-    await expect(gate).toBeVisible();
-    await page.reload();
-    await expect(gate).toBeVisible();
-    const before = await state(page);
-    expect(before).toMatchObject({
-      version: 30,
-      locked: true,
-      events: expect.stringContaining("generated"),
-      revision: 2,
-      clients: [{ id, alias: "Simulation" }],
-    });
-    // Aucun appel à register(), update() ou skipWaiting() depuis le test.
-    assets = next;
-    await page.addInitScript(() => {
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        document.documentElement.dataset.updated = "yes";
+for (const [version, release] of [
+  ["0.3.0", "cf1fc148da59a4cb63551bdc8e0756ee3177bc9f"],
+  ["0.3.1", "f16fab899848e022a51e445c5a7dc6b8acc39155"],
+]) {
+  const locked = version === "0.3.0";
+  test(
+    version +
+      (locked ? " verrouillée" : "") +
+      " → activation, migration et restauration de sa copie hors ligne",
+    async ({ page, context }) => {
+      test.setTimeout(60_000);
+      const old = oldBuild(release),
+        next = newBuild();
+      let assets = old;
+      const prefix = "/TatooManager/";
+      const server = createServer((req, res) => {
+        const path = new URL(req.url!, "http://localhost").pathname;
+        const name = path.slice(prefix.length) || "index.html";
+        const file = assets.get(name);
+        if (!path.startsWith(prefix) || !file) {
+          res.writeHead(404).end();
+          return;
+        }
+        res
+          .writeHead(200, {
+            "Content-Type": mime[extname(name)],
+            "Cache-Control": "no-cache",
+          })
+          .end(file);
       });
-    });
-    await page.reload();
-    await expect(gate).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-updated", "yes", {
-      timeout: 25_000,
-    });
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.getByText("v0.3.1")).toBeVisible();
-    await expect(page.getByText("Sombre")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(await state(page)).toEqual({
-      ...before,
-      version: 40,
-      locked: false,
-    });
-    await panel.click();
-    await expect(page.locator("select")).toHaveValue("Hebdomadaire");
-    await page.getByText("Clair", { exact: true }).click();
-    await page.locator("input[type=file]").setInputFiles({
-      name: copy.suggestedFilename(),
-      mimeType: "application/octet-stream",
-      buffer,
-    });
-    await page.getByLabel("Phrase du fichier").fill(phrase);
-    await page.getByText("Vérifier uniquement").click();
-    await expect(page.getByText("0.3.0", { exact: true })).toBeVisible();
-    await expect(page.getByText("Clair", { exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await page.getByLabel("Phrase du fichier").fill(phrase);
-    await page.getByText("Préparer la restauration").click();
-    await expect(page.getByText("0.3.0", { exact: true })).toBeVisible();
-    await page.getByRole("checkbox").check();
-    await page.getByText("Remplacer mes données").click();
-    await expect(page.getByText("Sombre")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await page.reload();
-    await expect(page.getByText("Sombre")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(gate).toHaveCount(0);
-    expect(await state(page)).toMatchObject({
-      locked: false,
-      clients: [{ id, alias: "Simulation" }],
-    });
-  } finally {
-    server.close();
-    server.closeAllConnections();
-  }
-});
+      await new Promise<void>((resolve) =>
+        server.listen(0, "127.0.0.1", resolve),
+      );
+      try {
+        const address = server.address();
+        if (!address || typeof address === "string")
+          throw new Error("Serveur de test indisponible");
+        await page.goto(
+          "http://127.0.0.1:" + address.port + prefix + "#parametres",
+        );
+        await expect(page.getByText("v" + version)).toBeVisible();
+        await expect(page.getByText("Disponible hors connexion")).toBeVisible();
+        const id = randomUUID(),
+          phrase = randomUUID();
+        await state(page, id);
+        await page.getByText("Sombre").click();
+        const panel = page.getByText("Sauvegardes et restauration", {
+          exact: true,
+        });
+        await panel.click();
+        await page.locator("select").selectOption("Hebdomadaire");
+        await page.getByLabel("Nouvelle phrase").fill(phrase);
+        await page.getByLabel("Confirmer la phrase").fill(phrase);
+        await page.getByText("Générer le fichier").click();
+        const download = page.waitForEvent("download");
+        await page.getByText("Télécharger .tmbak").click();
+        const copy = await download;
+        const buffer = readFileSync(await copy.path());
+        const gate = page.getByLabel("Phrase de verrouillage");
+        if (locked) {
+          await page.getByText("Sécurité", { exact: true }).click();
+          const forgotten = randomUUID();
+          await page.getByLabel("Nouvelle phrase").fill(forgotten);
+          await page.getByLabel("Confirmer la phrase").fill(forgotten);
+          page.once("dialog", (dialog) => dialog.accept());
+          await page
+            .getByText("Activer le verrouillage", { exact: true })
+            .click();
+          await expect(gate).toBeVisible();
+        }
+        await page.reload();
+        if (locked) await expect(gate).toBeVisible();
+        else await expect(page.getByText("v" + version)).toBeVisible();
+        const before = await state(page);
+        expect(before).toMatchObject({
+          version: locked ? 30 : 40,
+          locked,
+          events: expect.stringContaining("generated"),
+          revision: 2,
+          clients: [{ id, alias: "Simulation" }],
+        });
+        // Aucun appel à register(), update() ou skipWaiting() depuis le test.
+        assets = next;
+        await page.addInitScript(() => {
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            document.documentElement.dataset.updated = "yes";
+          });
+        });
+        await page.reload();
+        if (locked) await expect(gate).toBeVisible();
+        else await expect(page.getByText("v" + version)).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-updated",
+          "yes",
+          {
+            timeout: 25_000,
+          },
+        );
+        await context.setOffline(true);
+        await page.reload();
+        await expect(page.getByText("v0.4.0")).toBeVisible();
+        await expect(page.getByText("Sombre")).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        expect(await state(page)).toEqual({
+          ...before,
+          version: 40,
+          locked: false,
+        });
+        await panel.click();
+        await expect(page.locator("select")).toHaveValue("Hebdomadaire");
+        await page.getByText("Clair", { exact: true }).click();
+        await page.locator("input[type=file]").setInputFiles({
+          name: copy.suggestedFilename(),
+          mimeType: "application/octet-stream",
+          buffer,
+        });
+        await page.getByLabel("Phrase du fichier").fill(phrase);
+        await page.getByText("Vérifier uniquement").click();
+        await expect(page.getByText(version, { exact: true })).toBeVisible();
+        await expect(page.getByText("Clair", { exact: true })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await page.getByLabel("Phrase du fichier").fill(phrase);
+        await page.getByText("Préparer la restauration").click();
+        await expect(page.getByText(version, { exact: true })).toBeVisible();
+        await page.getByRole("checkbox").check();
+        await page.getByText("Remplacer mes données").click();
+        await expect(page.getByText("Sombre")).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await page.reload();
+        await expect(page.getByText("Sombre")).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(gate).toHaveCount(0);
+        expect(await state(page)).toMatchObject({
+          locked: false,
+          clients: [{ id, alias: "Simulation" }],
+        });
+      } finally {
+        server.close();
+        server.closeAllConnections();
+      }
+    },
+  );
+}

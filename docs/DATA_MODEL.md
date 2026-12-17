@@ -64,3 +64,13 @@ Chaque séance décrit date, durée, matériel, consommables par lot, machine, r
 La version 0.3.0 conserve toutes les tables de la version 2 et ajoute device, clé primaire key. La migration 0.3.1 (Dexie v4, version native 40) supprime uniquement l’entrée obsolète `device.lock`, même si elle est incomplète. Elle conserve les 18 tables, leurs index et toutes les autres clés. L’absence de l’entrée est sans effet. `device.revision` compte les changements portables. La table device est exclue des copies et du remplacement dans les deux versions. settings accepte maintenant frequency en plus de theme. Les préférences sont facultatives, sans réécriture lors de la migration.
 
 [Le format](BACKUP.md) transporte les 17 tables portables. Chaque ajout de table doit mettre à jour le registre schemas, la validation des relations et les tests de restauration. Incrémenter les versions et prévoir un lecteur compatible avant toute évolution. Rejeter les versions inconnues sans effacer de données.
+
+## Préférences et agrégats 0.4.0
+
+La structure Dexie reste en v4. La nouvelle ligne facultative `settings.layout` contient prénom (30 caractères), studio (60), ordre des six cartes, cartes masquées, identifiants des actions favorites et indicateur de masquage financier. Zod rejette les clés inconnues, doublons et ordres incomplets. La valeur par défaut affiche Alec, les six cartes et aucun favori. Elle est calculée en mémoire jusqu’au premier changement. Chaque écriture de préférence incrémente la révision. La démo et ses préférences sont exclues.
+
+- Un produit actif correspond à une référence non archivée. Le solde vient du journal des lots actifs. Une rupture est un solde nul, un stock faible un solde positif inférieur ou égal au seuil.
+- Seuls les lots non épuisés déclenchent une alerte de date. Le seuil retenu est de 30 jours civils inclus. Les péremptions passées précèdent les ruptures, puis viennent les rappels échus, les échéances proches, les stocks faibles et les commandes dont au moins une ligne reste à recevoir. La carte résume les deux premières alertes.
+- L’historique présente les séances finalisées par date décroissante. Faute de titre métier, le libellé reprend la première technique ou, à défaut, un objectif, le type ou l’emplacement.
+- Les agrégats utilisent le mois civil local et l’euro pour l’affichage. Les dépenses incluent les investissements. Le solde soustrait les dépenses des recettes. Les coûts historiques des consommables sont ventilés par type sans double débit.
+- La progression recense les entraînements finalisés du mois, les minutes et les compétences distinctes. L’écart compare le nombre du mois en cours au mois précédent complet.
