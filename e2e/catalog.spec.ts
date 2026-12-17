@@ -107,6 +107,8 @@ for (const width of [375, 390, 428, 820, 1280]) {
     await button("Retour").click();
     await button("Ajouter 1205RL").click();
     await page.getByLabel("Quantité", { exact: true }).fill("3");
+    await page.getByLabel("Lot fabricant").fill("00-MP");
+    await page.getByLabel("Péremption", { exact: true }).fill("2099-12-31");
     await button("Ajouter 60 cartouches").click();
     await expect(page.locator(".stats strong")).toHaveText(["19", "3", "0"]);
     await button("Retirer 1205RL").click();
@@ -142,6 +144,12 @@ test("Fiche locale, photo, mouvements, duplication, import et persistance", asyn
     page.locator(".product-name, [role=alert]").first(),
   ).toContainText("Test fictif");
   await button("Ajouter du stock").click();
+  await page.getByLabel("Lot fabricant").fill("00-MP");
+  await page.getByLabel("Péremption", { exact: true }).fill("2099-12-31");
+  await page
+    .locator("dialog input[type=file]")
+    .setInputFiles("public/icon-512.png");
+  await expect(page.getByText("Étiquette jointe")).toBeVisible();
   await button("Ajouter 20 cartouches").click();
   await expect(page.locator(".specs").first()).toContainText("20 cartouches");
   await button("Modifier le produit").click();
@@ -157,6 +165,13 @@ test("Fiche locale, photo, mouvements, duplication, import et persistance", asyn
   await page.reload();
   await page.locator("nav").getByText("Stocks").click();
   await expect(page.locator(".product-photo").first()).toHaveAttribute(
+    "style",
+    /blob:/,
+  );
+  await page.locator('a[href="#lots"]').first().click();
+  await page.locator(".lot-card").filter({ hasText: "00-MP" }).click();
+  await page.getByText("Voir l’étiquette").click();
+  await expect(page.locator(".label-view .product-photo")).toHaveAttribute(
     "style",
     /blob:/,
   );

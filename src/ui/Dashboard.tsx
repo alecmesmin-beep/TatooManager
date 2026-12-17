@@ -440,6 +440,9 @@ export function Home(props: PanelProps & { startDemo: () => void }) {
           </button>
         </div>
       </div>
+      <a className="restock-link" href="#lots">
+        Lots et péremptions <ChevronRight />
+      </a>
       <div className="cards">
         {visible.map((card) => {
           const label =

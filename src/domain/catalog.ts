@@ -8,7 +8,7 @@ import {
   type Row,
 } from "./entities";
 import type { Source } from "./dashboard";
-import { invariant, proportional, replay, withdrawal } from "./ledger";
+import { invariant, replay } from "./ledger";
 
 export type Product = Row<"products">;
 export type Category = Row<"categories">;
@@ -18,7 +18,16 @@ export type Entry = {
   brand?: string;
   photo?: Blob;
 };
+import { allocate, event, type Line, type EventCommand } from "./lots";
 export type Adjustment = {
+  lines?: Line[];
+  price?: number;
+  received?: string;
+  supplier?: string;
+  note?: string;
+  discard?: boolean;
+  from?: string;
+  fromKey?: string;
   kind: "adjust";
   productId: string;
   before: number;
@@ -30,6 +39,7 @@ export type Adjustment = {
 };
 export type Command =
   | Adjustment
+  | EventCommand
   | { kind: "save"; entry: Entry; edit: boolean }
   | { kind: "import"; entries: Entry[] }
   | { kind: "archive" | "favorite"; id: string }
@@ -110,56 +120,14 @@ function adjust(data: Source, change: Adjustment, at: string) {
     total === change.before,
     "Le stock a changé. Vérifiez la quantité.",
   );
-  count.parse(total + (change.remove ? -delta : delta));
+  count.parse(total + (change.from ? 0 : change.remove ? -delta : delta));
   invariant(
     !data.movements.some(
       (m) => m.operationId === change.id || m.sourceId === change.id,
     ),
     "Opération déjà enregistrée.",
   );
-  const base = { at, reason: change.reason, operationId: change.id };
-  if (!change.remove) {
-    // Une entrée sans numéro ne peut pas augmenter un lot identifié.
-    const unknown = lots.find((l) => l.number === null);
-    const lotId = unknown?.id ?? newId();
-    if (!unknown) data.lots.push({ id: lotId, productId: p.id, number: null });
-    const pack = packOf(p);
-    const valueDeltaCents = proportional(pack.cents ?? 0, delta, pack.size);
-    count.parse(lots.reduce((a, l) => a + l.valueCents, valueDeltaCents));
-    data.movements.push(
-      schemas.movements.parse({
-        ...base,
-        id: newId(),
-        sourceId: change.id,
-        lotId,
-        sequence: unknown?.sequence ?? 1,
-        kind: unknown ? "CORRECTION" : "OPENING",
-        delta,
-        valueDeltaCents,
-        pricing: pack,
-      }),
-    );
-  } else {
-    let left = delta;
-    for (const l of lots) {
-      const take = Math.min(l.quantity, left);
-      if (!take) continue;
-      data.movements.push(
-        schemas.movements.parse({
-          ...base,
-          id: newId(),
-          sourceId: left === delta ? change.id : newId(),
-          lotId: l.id,
-          sequence: l.sequence,
-          kind: "CORRECTION",
-          delta: -take,
-          valueDeltaCents: -withdrawal(l, take),
-        }),
-      );
-      left -= take;
-    }
-    invariant(!left, "Stock insuffisant.");
-  }
+  allocate(data, p, change, delta, at);
 }
 function saveEntry(data: Source, entry: Entry, edit: boolean, at: string) {
   let p = product.parse(entry.product);
@@ -235,6 +203,11 @@ export function applyCatalog(source: Source, cmd: Command): Source {
   };
   const at = new Date().toISOString();
   switch (cmd.kind) {
+    case "expiry":
+    case "event":
+    case "open":
+      event(data, cmd, at);
+      break;
     case "save":
       saveEntry(data, cmd.entry, cmd.edit, at);
       break;

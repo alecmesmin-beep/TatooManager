@@ -53,7 +53,11 @@ export function readDashboard(db = database): Promise<Source> {
     const categories = await rows(db, "categories"),
       brands = await rows(db, "brands");
     const keys = [
-      ...new Set(products.flatMap((p) => (p.photoId ? [p.photoId] : []))),
+      ...new Set(
+        [...products, ...movements].flatMap((p) =>
+          p.photoId ? [p.photoId] : [],
+        ),
+      ),
     ];
     const photos = z
       .array(schemas.documents)

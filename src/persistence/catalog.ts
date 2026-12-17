@@ -21,11 +21,13 @@ export async function commitCatalog(
   // Préparer les octets avant la transaction pour éviter sa fermeture anticipée.
   const bytes = new Map<Blob, ArrayBuffer>();
   const entries =
-    command.kind === "save"
-      ? [command.entry]
-      : command.kind === "import"
-        ? command.entries
-        : [];
+    command.kind === "adjust"
+      ? (command.lines ?? [])
+      : command.kind === "save"
+        ? [command.entry]
+        : command.kind === "import"
+          ? command.entries
+          : [];
   for (const entry of entries)
     if (entry.photo) bytes.set(entry.photo, await entry.photo.arrayBuffer());
   return new StoreAccess(db).write(async () => {

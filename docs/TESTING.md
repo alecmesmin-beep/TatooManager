@@ -102,3 +102,14 @@ La suite 0.5.0 compte 46 tests Vitest et 24 parcours Playwright par moteur. Elle
 4. En démo, utiliser une image d’objet sans donnée personnelle. Tester l’appareil puis la photothèque, dupliquer, modifier, rechercher, filtrer, réordonner les catégories par la poignée et vérifier le blocage de l’archivage avec un stock positif. Tester l’aperçu CSV et annuler.
 5. Quitter la démo et vérifier les données initiales. Dans Stockage, examiner l’explication de la persistance. Contrôler une copie antérieure avec Vérifier uniquement. Générer et vérifier une copie chiffrée 0.5.0 hors démo.
 6. Fermer puis relancer en mode avion avec le Wi-Fi coupé. Vérifier la navigation et les illustrations, réactiver la démo et essayer en paysage. Rétablir le réseau. Signaler le modèle, la version iOS et les anomalies éventuelles.
+
+## Mission 05
+
+Procédure à réaliser sur iPhone avec un profil de test et des données fictives. Aucun résultat individuel sur iPhone n’est présumé.
+
+1. Sauvegarder la base de test 0.5.0. Suivre la [mise à jour](DEPLOYMENT.md#mises-à-jour), contrôler v0.6.0 et le témoin hors connexion. Vérifier thème, favoris, prix, photos et mouvements.
+2. Hors démo, créer des cartouches en boîtes de 20. Sur les entrées catalogue, fiche et bouton central, vérifier le clavier, la photo d’étiquette et le défilement jusqu’à la confirmation en clair et sombre. Annuler une répartition de 40 en 15 et 24. Recevoir 18 unités MP-125 au 31/12/2027 et deux boîtes MP-482 au 30/09/2028.
+3. Vérifier 58, retirer 2 de MP-125 puis vérifier 16 et 40. Refuser 17 du premier seul. Préparer 16 et 1 puis annuler. Isoler MP-482 avec motif. Vérifier 56 physiques, 16 disponibles et 40 en quarantaine. Contrôler le seuil, lever avec motif et essayer une mise au rebut motivée.
+4. Dans Lots et péremptions, rechercher NO-17 après réception de deux flacons au 30/06/2027. Ouvrir le premier au 29/06/2026 avec la durée fictive de six mois. Attendre le 29/12/2026 pour celui-ci, le 30/06/2027 pour le second. Vérifier les deux seuils et le filtre Bloqués.
+5. Sur une référence ancienne de 58 sans lot, documenter 18 puis 40. Contrôler les reliquats de 40 puis 0 et le total constant. Fermer complètement puis relancer en mode avion. Vérifier les alertes, les photos et le stock.
+6. Quitter la démo avant export. Vérifier la copie sans remplacement, puis restaurer exclusivement dans un profil de test isolé. Comparer les flacons, les historiques et les photos. Signaler à Alec la version, le modèle, iOS et les écarts avant toute fusion.

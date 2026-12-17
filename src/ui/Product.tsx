@@ -1,3 +1,4 @@
+import { civil, tracked, stockParts, type Line } from "../domain/lots";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
@@ -18,7 +19,6 @@ import {
   price,
   convert,
   ordered,
-  balances,
 } from "../domain/catalog";
 import { draft, categoryOf, entryFor, type Draft } from "../domain/productForm";
 import { compressPhoto } from "../services/photo";
@@ -211,132 +211,350 @@ export function Stepper({
     </div>
   );
 }
+export type Portion = ReturnType<typeof stockParts>[number];
 export function Adjust({
   item: p,
   remove,
   close,
+  from,
   ...props
-}: CatalogProps & { item: Item; remove: boolean; close: () => void }) {
+}: CatalogProps & {
+  item: Item;
+  remove: boolean;
+  close: () => void;
+  from?: Portion;
+}) {
   const [source] = useState(props.source),
     [id] = useState(newId);
-  const pack = packOf(p);
-  const [out, toggle] = useState(remove),
-    [packed, packMode] = useState(!remove && pack.size > 1),
+  const pack = packOf(p),
+    c = source.categories.find((c) => c.id === p.categoryId);
+  const parts = stockParts(source, p);
+  const [packed, packMode] = useState(!remove && !from && pack.size > 1),
     [n, set] = useState(1),
-    [reason, choose] = useState("");
+    [reason, choose] = useState(""),
+    [discard, waste] = useState(false);
+  const [lines, edit] = useState<Line[]>([
+    {
+      amount: 1,
+      lotId: parts[0]?.lot.id,
+      key: parts[0]?.key,
+      date: from?.lot.expiresOn,
+    },
+  ]);
+  const [received, receive] = useState(civil),
+    [supplier, supply] = useState(""),
+    [note, write] = useState(""),
+    [cost, pay] = useState(
+      pack.cents === undefined || props.mask
+        ? ""
+        : (pack.cents / 100).toFixed(2),
+    );
   const { busy, run, feedback } = useTask();
-  const reasons = out
-    ? ["Utilisation", "Perte", "Péremption", "Correction", "Autre"]
-    : ["Réception", "Stock initial", "Retour", "Correction", "Autre"];
   let amount = 0;
   try {
     amount = convert(p, n, packed);
   } catch {
-    /* Saisie incomplète */
+    /* saisie */
   }
-  const after = p.quantity + (out ? -amount : amount);
-  const valid = amount > 0 && Number.isSafeInteger(after) && after >= 0;
-  const lots = balances(source, p.id).filter((l) => l.quantity);
-  let remaining = amount;
+  const after = p.physical + (from ? 0 : remove ? -amount : amount);
+  const rows = lines.length === 1 ? [{ ...lines[0], amount }] : lines;
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const valid =
+    amount > 0 &&
+    after >= 0 &&
+    total === amount &&
+    rows.every(
+      (r) =>
+        r.amount > 0 &&
+        (remove
+          ? parts.some(
+              (b) =>
+                b.lot.id === r.lotId &&
+                b.key === r.key &&
+                (discard || !b.block) &&
+                b.amount >= r.amount,
+            )
+          : r.pending ||
+            (!tracked(c) && !from) ||
+            (r.number?.trim() && r.date && r.date !== "month")),
+    ) &&
+    (!remove ||
+      rows.every(
+        (r, i) =>
+          rows.findIndex((x) => x.lotId === r.lotId && x.key === r.key) === i,
+      )) &&
+    (!from || amount <= from.amount) &&
+    (!discard || reason.trim());
+  function patch(i: number, values: Partial<Line>) {
+    edit((old) => old.map((r, j) => (i === j ? { ...r, ...values } : r)));
+  }
   return (
     <Modal
-      key="adjust"
+      demo={props.demo}
+      close={() => {
+        if (!busy) close();
+      }}
       sheet={{
-        title: "Ajuster le stock",
+        title: from
+          ? "Documenter le stock"
+          : remove
+            ? "Retirer du stock"
+            : "Ajouter du stock",
         content: (
           <div className="catalog adjust">
             <div className="item-head">
               <Photo source={source} p={p} wide />
               <div>
                 <b>{p.name}</b>
-                <span>{subtitle(source, p)}</span>
+                <span>
+                  {p.quantity} disponibles · {p.physical} physiques
+                </span>
               </div>
             </div>
-            <div className="segments">
-              {["Ajouter", "Retirer"].map((text, i) => (
-                <button
-                  key={text}
-                  className={out === !!i ? "gold" : ""}
-                  aria-pressed={out === !!i}
-                  onClick={() => {
-                    toggle(!!i);
-                    choose("");
-                    packMode(!i && pack.size > 1);
-                  }}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
-            {pack.size > 1 && (
+            {!from && pack.size > 1 && (
               <div className="segments units">
-                {["Unités", plural(pack.name, 2)].map((s, i) => (
-                  <button
-                    key={i}
-                    className={packed === !!i ? "gold" : ""}
-                    aria-pressed={packed === !!i}
-                    onClick={() => packMode(!!i)}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {["Unités", plural(pack.name, 2) + " × " + pack.size].map(
+                  (s, i) => (
+                    <button
+                      key={i}
+                      className={packed === !!i ? "gold" : ""}
+                      onClick={() => packMode(!!i)}
+                    >
+                      {s}
+                    </button>
+                  ),
+                )}
               </div>
             )}
             <Stepper value={n} set={set} label="Quantité" />
-            <p>
-              {pack.size > 1
-                ? "1 " +
-                  pack.name +
-                  " = " +
-                  pack.size +
-                  " " +
-                  plural(unit(p), pack.size)
-                : plural(unit(p), n)}
-            </p>
-            <div className="surface before-after">
-              <div>
-                Stock actuel<strong>{p.quantity}</strong>
-              </div>
-              <ArrowRight />
-              <div>
-                Nouveau stock
-                <strong className={!valid ? "red" : ""}>
-                  {amount ? after : "—"}
-                </strong>
-              </div>
-            </div>
-            {after < 0 && (
-              <p role="alert" className="red">
-                Stock insuffisant
-              </p>
+            {remove && (
+              <>
+                <h3>Choisir le lot utilisé</h3>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={discard}
+                    onChange={(e) => waste(e.target.checked)}
+                  />{" "}
+                  Mise au rebut
+                </label>
+              </>
             )}
-            {out && lots.some((l) => l.number !== null) && (
-              <p>
-                {lots
-                  .flatMap((l) => {
-                    const take = Math.min(remaining, l.quantity);
-                    remaining -= take;
-                    return take
-                      ? ["Lot " + (l.number ?? "non documenté") + " × " + take]
-                      : [];
+            {rows.map((r, i) => (
+              <div className="surface batch" key={i}>
+                {rows.length > 1 && (
+                  <>
+                    <Stepper
+                      label={"Unités ligne " + (i + 1)}
+                      value={r.amount}
+                      set={(amount) => patch(i, { amount })}
+                    />
+                    <button
+                      onClick={() => edit(rows.filter((_, j) => i !== j))}
+                    >
+                      Supprimer la ligne
+                    </button>
+                  </>
+                )}
+                {remove ? (
+                  parts.map((b, j) => {
+                    const selected = b.lot.id === r.lotId && r.key === b.key;
+                    return (
+                      <button
+                        key={j}
+                        className="batch-choice"
+                        aria-pressed={selected}
+                        disabled={!discard && !!b.block}
+                        onClick={() =>
+                          patch(i, { lotId: b.lot.id, key: b.key })
+                        }
+                      >
+                        <span>
+                          {selected ? "✓" : "○"} {b.lot.number ?? "Sans numéro"}{" "}
+                          {b.index ? "· Flacon " + b.index : ""}{" "}
+                          {j === 0 && !b.block && b.date
+                            ? "· Expire en premier"
+                            : ""}
+                        </span>
+                        <small>
+                          {b.amount}
+                          {selected ? " → " + (b.amount - r.amount) : ""} ·{" "}
+                          {b.date?.split("-").reverse().join("/") ??
+                            "Sans date"}{" "}
+                          {b.block}
+                        </small>
+                      </button>
+                    );
                   })
-                  .join(" · ")}
+                ) : (
+                  <>
+                    {!from && tracked(c) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!!r.pending}
+                          onChange={(e) =>
+                            patch(i, { pending: e.target.checked })
+                          }
+                        />{" "}
+                        À documenter
+                      </label>
+                    )}
+                    <label>
+                      Lot fabricant
+                      <input
+                        list="known"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        value={r.number ?? ""}
+                        onChange={(e) => {
+                          const number = e.target.value;
+                          const known = source.lots.find(
+                            (l) => l.productId === p.id && l.number === number,
+                          );
+                          patch(i, {
+                            number,
+                            date: known?.monthOnly
+                              ? known.expiresOn?.slice(0, 7)
+                              : (known?.expiresOn ?? from?.lot.expiresOn ?? ""),
+                          });
+                        }}
+                      />
+                    </label>
+                    {r.number && (
+                      <small>
+                        {parts
+                          .filter((b) => b.lot.number === r.number)
+                          .reduce((a, b) => a + b.amount, 0)}{" "}
+                        →{" "}
+                        {parts
+                          .filter((b) => b.lot.number === r.number)
+                          .reduce((a, b) => a + b.amount, r.amount)}{" "}
+                        {plural(unit(p), r.amount)}
+                      </small>
+                    )}
+                    <label>
+                      Péremption
+                      <input
+                        type={
+                          r.date?.length === 7 || r.date === "month"
+                            ? "month"
+                            : "date"
+                        }
+                        value={r.date === "month" ? "" : (r.date ?? "")}
+                        onChange={(e) => patch(i, { date: e.target.value })}
+                      />
+                    </label>
+                    <button
+                      className="text-button"
+                      onClick={() =>
+                        patch(i, {
+                          date:
+                            r.date === "month" || r.date?.length === 7
+                              ? ""
+                              : "month",
+                        })
+                      }
+                    >
+                      {r.date === "month" || r.date?.length === 7
+                        ? "Jour précis"
+                        : "Mois seul"}
+                    </button>
+                    <label className="photo-add">
+                      <Camera />
+                      {r.photo ? "Étiquette jointe" : "Photo de l’étiquette"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f)
+                            run(async () =>
+                              patch(i, { photo: await compressPhoto(f) }),
+                            );
+                        }}
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
+            ))}
+            <datalist id="known">
+              {source.lots
+                .filter(
+                  (l) => l.productId === p.id && l.number && !l.archivedAt,
+                )
+                .map((l) => (
+                  <option key={l.id} value={l.number!} />
+                ))}
+            </datalist>
+            {!from && (
+              <button
+                className="text-button"
+                onClick={() => edit([...rows, { amount: 1 }])}
+              >
+                ＋ Répartir entre plusieurs lots
+              </button>
+            )}
+            {total !== amount && (
+              <p role="alert">
+                Répartition {total} / {amount} unités
               </p>
             )}
-            <label>
-              Motif
-              <select
-                value={reason || reasons[0]}
-                onChange={(e) => choose(e.target.value)}
-              >
-                {reasons.map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </label>
-            {!out && pack.cents === undefined && (
-              <p>Prix absent. Entrée valorisée à 0 €.</p>
+            {!remove && !from && (
+              <div className="surface batch">
+                <label>
+                  Réception
+                  <input
+                    type="date"
+                    value={received}
+                    onChange={(e) => receive(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Prix par {pack.name} (€)
+                  <input
+                    inputMode="decimal"
+                    placeholder={
+                      pack.cents === undefined ? "0" : "Prix catalogue"
+                    }
+                    value={cost}
+                    onChange={(e) => pay(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Fournisseur facultatif
+                  <input
+                    value={supplier}
+                    onChange={(e) => supply(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Note
+                  <textarea
+                    value={note}
+                    onChange={(e) => write(e.target.value)}
+                  />
+                </label>
+              </div>
             )}
+            {remove && (
+              <label>
+                Motif
+                <input
+                  value={reason}
+                  placeholder={discard ? "Obligatoire" : "Utilisation"}
+                  onChange={(e) => choose(e.target.value)}
+                />
+              </label>
+            )}
+            <div className="surface before-after">
+              <strong>{p.physical}</strong>
+              <ArrowRight />
+              <strong>
+                {after} {plural(unit(p), after)}
+              </strong>
+            </div>
             {feedback}
             <button
               className="gold cta"
@@ -349,10 +567,24 @@ export function Adjust({
                       kind: "adjust",
                       productId: p.id,
                       amount: n,
-                      remove: out,
-                      before: p.quantity,
-                      reason: reason || reasons[0],
+                      remove,
+                      before: p.physical,
+                      reason:
+                        reason ||
+                        (from
+                          ? "Régularisation"
+                          : remove
+                            ? "Utilisation"
+                            : "Réception"),
                       pack: packed,
+                      lines: rows,
+                      discard,
+                      received: remove || from ? undefined : received,
+                      price: price(cost),
+                      supplier: supplier.trim() || undefined,
+                      note,
+                      from: from?.lot.id,
+                      fromKey: from?.key,
                     },
                     source,
                   );
@@ -360,7 +592,14 @@ export function Adjust({
                 })
               }
             >
-              {out ? "Retirer" : "Ajouter"} {amount} {plural(unit(p), amount)}
+              {from
+                ? "Documenter"
+                : discard
+                  ? "Mettre au rebut"
+                  : remove
+                    ? "Retirer"
+                    : "Ajouter"}{" "}
+              {amount} {plural(unit(p), amount)}
             </button>
             <button className="cancel" disabled={busy} onClick={close}>
               Annuler
@@ -368,14 +607,9 @@ export function Adjust({
           </div>
         ),
       }}
-      close={() => {
-        if (!busy) close();
-      }}
-      demo={props.demo}
     />
   );
 }
-
 function defaults(icon: string) {
   if (icon === "Cartouches")
     return {

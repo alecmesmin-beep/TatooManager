@@ -27,7 +27,7 @@ import { Personalize } from "./ui/Personalize";
 import { Catalog, pages } from "./ui/Catalog";
 import { applyCatalog } from "./domain/catalog";
 import { commitCatalog } from "./persistence/catalog";
-import { Inventory, panels, SettingsView } from "./ui/Views";
+import { panels, SettingsView } from "./ui/Views";
 import { Content, Home, Visits } from "./ui/Dashboard";
 import "./style.css";
 
@@ -218,7 +218,7 @@ function App() {
     if (pages.includes(page))
       return (
         <Catalog
-          key={catalogKey}
+          key={page + catalogKey}
           page={page}
           data={data}
           source={source}
@@ -235,7 +235,6 @@ function App() {
           }}
         />
       );
-    if (page === "lots") return <Inventory data={data} />;
     if (page === "seances" || page === "entrainements")
       return (
         <>
@@ -300,7 +299,7 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.5.0</span>
+          <span>v0.6.0</span>
         </footer>
       </main>
       <Navigation
