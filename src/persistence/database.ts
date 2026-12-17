@@ -45,6 +45,13 @@ export function createDatabase(name = "TatooManager") {
   db.version(3).stores({ device: "key" });
   // Seul le réglage d’ouverture de 0.3.0 est obsolète. La révision reste locale.
   db.version(4).upgrade((tx) => tx.table("device").delete("lock"));
+  // Certains contextes WebKit temporaires refusent les Blob dans IndexedDB.
+  // Le domaine et le format portable continuent de manipuler des JPEG Blob.
+  db.table("documents").hook("reading", (row) => {
+    if (row?.kind === "PRODUCT_PHOTO" && row.file instanceof ArrayBuffer)
+      return { ...row, file: new Blob([row.file], { type: "image/jpeg" }) };
+    return row;
+  });
   return db;
 }
 export const database = createDatabase();

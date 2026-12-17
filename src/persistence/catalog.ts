@@ -13,7 +13,21 @@ const keys = [
   "movements",
   "photos",
 ] as const;
-export function commitCatalog(db: Dexie, expected: Source, command: Command) {
+export async function commitCatalog(
+  db: Dexie,
+  expected: Source,
+  command: Command,
+) {
+  // Préparer les octets avant la transaction pour éviter sa fermeture anticipée.
+  const bytes = new Map<Blob, ArrayBuffer>();
+  const entries =
+    command.kind === "save"
+      ? [command.entry]
+      : command.kind === "import"
+        ? command.entries
+        : [];
+  for (const entry of entries)
+    if (entry.photo) bytes.set(entry.photo, await entry.photo.arrayBuffer());
   return new StoreAccess(db).write(async () => {
     const current = await readDashboard(db);
     for (const key of keys)
@@ -28,8 +42,13 @@ export function commitCatalog(db: Dexie, expected: Source, command: Command) {
         current[name].map((row) => [row.id, row]),
       );
       for (const row of next[name]) {
-        if (!previous.has(row.id)) await table.add(row);
-        else if (previous.get(row.id) !== row) await table.put(row);
+        if (!previous.has(row.id)) {
+          if ("file" in row) {
+            const file = bytes.get(row.file);
+            invariant(file, "Photographie non disponible.");
+            await table.add({ ...row, file });
+          } else await table.add(row);
+        } else if (previous.get(row.id) !== row) await table.put(row);
       }
     }
     for (const photo of current.photos)

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 
 async function offline(page: Page) {
@@ -136,7 +138,9 @@ test("Fiche locale, photo, mouvements, duplication, import et persistance", asyn
   await page.locator("input[type=file]").setInputFiles("public/icon-512.png");
   await expect(button("Retirer la photo")).toBeVisible();
   await button("Créer le produit").click();
-  await expect(page.locator(".product-name")).toContainText("Test fictif");
+  await expect(
+    page.locator(".product-name, [role=alert]").first(),
+  ).toContainText("Test fictif");
   await button("Ajouter du stock").click();
   await button("Ajouter 20 cartouches").click();
   await expect(page.locator(".specs").first()).toContainText("20 cartouches");
@@ -155,6 +159,35 @@ test("Fiche locale, photo, mouvements, duplication, import et persistance", asyn
   await expect(page.locator(".product-photo").first()).toHaveAttribute(
     "style",
     /blob:/,
+  );
+  await page.locator("header").getByLabel("Paramètres").click();
+  await page.getByText("Sauvegardes et restauration", { exact: true }).click();
+  const secret = randomUUID();
+  await page.getByLabel("Nouvelle phrase").fill(secret);
+  await page.getByLabel("Confirmer la phrase").fill(secret);
+  await page.getByText("Générer le fichier").click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Télécharger .tmbak").click();
+  const copy = await download;
+  await page.locator("input[type=file]").setInputFiles({
+    name: copy.suggestedFilename(),
+    mimeType: "application/octet-stream",
+    buffer: await readFile(await copy.path()),
+  });
+  await page.getByLabel("Phrase du fichier").fill(secret);
+  await page.getByText("Préparer la restauration").click();
+  await page.getByRole("checkbox").check();
+  await Promise.all([
+    page.waitForEvent("load"),
+    page.getByText("Remplacer mes données").click(),
+  ]);
+  await page.locator("nav").getByText("Stocks").click();
+  await expect(page.locator(".product-photo").first()).toHaveAttribute(
+    "style",
+    /blob:/,
+  );
+  await expect(page.locator(".products .stock-row strong").first()).toHaveText(
+    "20",
   );
   await button("Import et export CSV").click();
   const csv = async (text: string) =>

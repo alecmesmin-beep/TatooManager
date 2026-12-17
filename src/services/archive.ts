@@ -165,6 +165,13 @@ export async function verify(file: Blob, phrase: string) {
 export async function prepareRestore(db: Dexie, file: Blob, phrase: string) {
   const before = await revision(db);
   const { tables, settings, report } = await decode(file, phrase);
+  const documents = await Promise.all(
+    tables.documents.map(async (row) =>
+      row.kind === "PRODUCT_PHOTO"
+        ? { ...row, file: await row.file.arrayBuffer() }
+        : row,
+    ),
+  );
   // Les lignes vérifiées restent privées et ne sont jamais fournies par la vue.
   return {
     report,
@@ -178,7 +185,13 @@ export async function prepareRestore(db: Dexie, file: Blob, phrase: string) {
         for (const name of portable) {
           const table = db.table(name);
           await table.clear();
-          await table.bulkAdd(name === "settings" ? settings : tables[name]);
+          await table.bulkAdd(
+            name === "settings"
+              ? settings
+              : name === "documents"
+                ? documents
+                : tables[name],
+          );
         }
         await changed(db);
       });
