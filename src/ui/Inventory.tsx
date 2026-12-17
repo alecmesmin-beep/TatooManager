@@ -1,3 +1,4 @@
+import { InkDetails } from "./Ink";
 import { useState } from "react";
 import {
   CalendarClock,
@@ -80,11 +81,13 @@ function Rules({ c, commit, source }: CatalogProps & { c: Category }) {
     </details>
   );
 }
-export function Inventory(props: CatalogProps) {
+export function Inventory(
+  props: CatalogProps & { initial?: string; returnToProduct?: () => void },
+) {
   const { source, data, commit } = props;
   const [query, search] = useState(""),
     [filter, choose] = useState("Tous"),
-    [selection, select] = useState(""),
+    [selection, select] = useState(props.initial ?? ""),
     [reason, set] = useState(""),
     [documenting, documentLot] = useState(false);
   const [opening, update] = useState<Opening>({
@@ -111,6 +114,7 @@ export function Inventory(props: CatalogProps) {
         (m.lotId === l.id || history.some((h) => h.transfer === m.lotId)),
     );
     const back = () => {
+      props.returnToProduct?.();
       select("");
       set("");
       update({ date: civil(), duration: 0, unit: "mois" });
@@ -127,40 +131,45 @@ export function Inventory(props: CatalogProps) {
               {b.index ? " · Flacon " + b.index : ""}
             </p>
             <Status part={b} />
+            {b.key && <p>{b.opening ? "Ouvert" : "Fermé"}</p>}
           </div>
         </div>
-        <div className="surface specs batch">
-          <dl>
-            <div>
-              <dt>Péremption fabricant</dt>
-              <dd>
-                {format(l.monthOnly ? l.expiresOn?.slice(0, 7) : l.expiresOn)}
-              </dd>
-            </div>
-            {b.opening && (
-              <>
-                <div>
-                  <dt>Ouvert le</dt>
-                  <dd>{format(b.opening.date)}</dd>
-                </div>
-                <div>
-                  <dt>Après ouverture</dt>
-                  <dd>
-                    {b.opening.duration} {b.opening.unit} ·{" "}
-                    {format(deadline(b.opening))}
-                  </dd>
-                </div>
-              </>
-            )}
-            <div className="warm">
-              <dt>Échéance retenue</dt>
-              <dd>{format(b.date)}</dd>
-            </div>
-          </dl>
-          <p>La première échéance s’applique, jour limite inclus.</p>
-          {l.held && <p>Quarantaine du lot entier</p>}
-          {b.missing && <p>Provenance incomplète</p>}
-        </div>
+        {b.key ? (
+          <InkDetails {...props} p={p} b={b} leave={back} />
+        ) : (
+          <div className="surface specs batch">
+            <dl>
+              <div>
+                <dt>Péremption fabricant</dt>
+                <dd>
+                  {format(l.monthOnly ? l.expiresOn?.slice(0, 7) : l.expiresOn)}
+                </dd>
+              </div>
+              {b.opening && (
+                <>
+                  <div>
+                    <dt>Ouvert le</dt>
+                    <dd>{format(b.opening.date)}</dd>
+                  </div>
+                  <div>
+                    <dt>Après ouverture</dt>
+                    <dd>
+                      {b.opening.duration} {b.opening.unit} ·{" "}
+                      {format(deadline(b.opening))}
+                    </dd>
+                  </div>
+                </>
+              )}
+              <div className="warm">
+                <dt>Échéance retenue</dt>
+                <dd>{format(b.date)}</dd>
+              </div>
+            </dl>
+            <p>La première échéance s’applique, jour limite inclus.</p>
+            {l.held && <p>Quarantaine du lot entier</p>}
+            {b.missing && <p>Provenance incomplète</p>}
+          </div>
+        )}
         {!l.number && !l.held && (
           <button className="gold cta" onClick={() => documentLot(true)}>
             Documenter
@@ -273,7 +282,8 @@ export function Inventory(props: CatalogProps) {
           {history.map((m) => (
             <p key={m.id}>
               {format(m.received ?? civil(new Date(m.at)))} ·{" "}
-              {m.reason ?? m.kind} · {m.delta < 0 ? "−" : "+"}
+              {m.reason ?? (m.kind === "OPENING" ? "Stock initial" : m.kind)} ·{" "}
+              {m.delta < 0 ? "−" : "+"}
               {Math.abs(m.delta)} {plural(unit(p), Math.abs(m.delta))}{" "}
               {m.supplier} {m.note}
             </p>

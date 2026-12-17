@@ -67,7 +67,7 @@ for (const width of [375, 390, 428, 820, 1280]) {
         await check("actions");
         await page.getByText("Ajouter un produit").click();
         await expect(
-          page.getByRole("heading", { name: "Nouveau produit" }),
+          page.getByRole("heading", { name: "Nouvelle cartouche" }),
         ).toBeVisible();
         for (const label of ["Stocks", "Séances", "Plus"]) {
           await page.locator("nav").getByText(label, { exact: true }).click();

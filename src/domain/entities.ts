@@ -21,9 +21,21 @@ export const icons = [
   "Entraînement",
   "Accessoires",
 ] as const;
+const selections = z.array(label);
+export const facets = z.strictObject({
+  configuration: selections,
+  diameter: selections,
+  needles: selections,
+  taper: selections,
+  brand: selections,
+  status: selections,
+  favorite: z.boolean(),
+});
 export const category = directory.extend({
   icon: z.enum(icons).optional(),
   position: count.optional(),
+  presets: z.array(z.strictObject({ name: label, filters: facets })).optional(),
+  cups: z.tuple([quantity, quantity, quantity]).optional(),
   tracked: z.boolean().optional(),
   warning: count.optional(),
   urgent: count.optional(),
@@ -34,7 +46,7 @@ export const packaging = z.strictObject({
   cents: cents.optional(),
 });
 export const product = directory.extend({
-  reference: label.toUpperCase(),
+  reference: label,
   categoryId: id,
   brandId: id.optional(),
   unit: z.enum(["piece", "ml", "µl", "g", "mg", "mm"]),
@@ -61,10 +73,48 @@ export const opened = z.strictObject({
   duration: quantity.max(9999),
   unit: z.enum(["jours", "mois", "ans"]),
 });
+export const dose = z.discriminatedUnion("mode", [
+  z.strictObject({ mode: z.literal("ml"), volume: quantity }),
+  z.strictObject({
+    mode: z.literal("capsules"),
+    size: z.enum(["S", "M", "L"]),
+    capacity: quantity,
+    number: quantity,
+    fill: z.union([
+      z.literal(25),
+      z.literal(50),
+      z.literal(75),
+      z.literal(100),
+    ]),
+  }),
+  z.strictObject({ mode: z.literal("adjust"), volume: quantity }),
+  z.strictObject({ mode: z.literal("finish") }),
+  z.strictObject({ mode: z.literal("discard") }),
+]);
+export const inkLog = z.strictObject({
+  id,
+  productId: id,
+  lotId: id,
+  key: label,
+  at: timestamp,
+  reason: label,
+  input: dose,
+  before: count.optional(),
+  after: count,
+  capacity: quantity.optional(),
+  price: z.number().nonnegative().optional(),
+  cost: z.number().nonnegative().optional(),
+  sessionId: id.optional(),
+});
 export const bottle = z.strictObject({
   key: label,
   opened: opened.optional(),
   spent: z.boolean().optional(),
+  exit: z.enum(["finished", "discarded", "transfer"]).optional(),
+  capacity: quantity.optional(),
+  level: count.optional(),
+  price: z.number().nonnegative().optional(),
+  logs: z.array(inkLog).optional(),
 });
 export const lot = z.strictObject({
   id,

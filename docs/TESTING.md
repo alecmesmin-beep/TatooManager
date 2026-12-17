@@ -113,3 +113,15 @@ Procédure à réaliser sur iPhone avec un profil de test et des données fictiv
 4. Dans Lots et péremptions, rechercher NO-17 après réception de deux flacons au 30/06/2027. Ouvrir le premier au 29/06/2026 avec la durée fictive de six mois. Attendre le 29/12/2026 pour celui-ci, le 30/06/2027 pour le second. Vérifier les deux seuils et le filtre Bloqués.
 5. Sur une référence ancienne de 58 sans lot, documenter 18 puis 40. Contrôler les reliquats de 40 puis 0 et le total constant. Fermer complètement puis relancer en mode avion. Vérifier les alertes, les photos et le stock.
 6. Quitter la démo avant export. Vérifier la copie sans remplacement, puis restaurer exclusivement dans un profil de test isolé. Comparer les flacons, les historiques et les photos. Signaler à Alec la version, le modèle, iOS et les écarts avant toute fusion.
+
+## Mission 05A
+
+Validation iPhone réservée à Alec après autorisation de mise à disposition de la 0.6.1. Utiliser uniquement des données fictives et un profil de test. La prévisualisation publique 05 reste inchangée.
+
+1. En démo, Stocks → Cartouches → RL. Vérifier trois références, dont 1205RL épuisée. Ajouter 0,35 et 5 aiguilles. Mémoriser le résultat unique, ouvrir sa fiche et revenir. Essayer RS et M1 après réinitialisation.
+2. Saisir Mast Pro et 1207RS ELT. Vérifier Round Shader, 0,35 mm, 7 aiguilles et Extra Long. Corriger le nombre puis modifier la référence. Vérifier que la correction reste, puis annuler.
+3. Encres → Encre noire. Vérifier 6 physiques, 5 disponibles et 1 périmé. Ouvrir NO-17, flacon 1. Contrôler 22,5 ml sur 30, soit 75 %. Deux capsules M à 50 % donnent 1 ml et 0,47 €. Passer à 100 %, confirmer 2 ml et 0,93 €. Vérifier 20,5 ml, sans variation du nombre de flacons.
+4. Essayer le rebut avec motif sur CF-09 et contrôler les blocages. Tester clair et sombre, défilement et confirmation clavier ouvert.
+5. Hors démo, dans un profil isolé, créer un flacon fictif de 30 ml à 14 €. Consommer 29 ml, fermer et relancer en mode avion. Vérifier 1 ml puis consommer le reste. Vérifier une seule sortie. Tester la restauration sur une base isolée.
+
+Les captures Playwright 05A sont jointes aux artefacts de CI. Le viewport réduit simule la place disponible pour le clavier. Il ne valide pas le clavier natif de Safari.

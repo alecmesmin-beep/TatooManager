@@ -1,3 +1,4 @@
+import { specs, suggest } from "../domain/cartridges";
 import { civil, tracked, stockParts, type Line } from "../domain/lots";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -617,7 +618,6 @@ function defaults(icon: string) {
       conditionnement: "boîte",
       quantite: "20",
       seuil: "5",
-      diametre: "0,35",
     };
   if (icon === "Encres")
     return {
@@ -674,6 +674,14 @@ export function Editor({
   const { run, busy, feedback } = useTask();
   const cat = cats.find((c) => c.name === d.categorie);
   const icon = cat ? (cat.icon ?? "Accessoires") : d.categorie;
+  const manual = useRef(
+    new Set<string>(original ? specs.filter((k) => d[k]) : []),
+  );
+  const [checked, verify] = useState(false);
+  const proposed =
+    icon === "Cartouches" &&
+    Object.keys(suggest(d.reference ?? "", d.marque ?? "")).length > 0 &&
+    (!original || copy || d.reference !== original.reference);
   const fields = (
     key: keyof Draft,
     label: string,
@@ -682,8 +690,21 @@ export function Editor({
   ) => {
     const input = {
       value: d[key] ?? "",
-      onChange: (e: { target: { value: string } }) =>
-        set({ ...d, [key]: e.target.value }),
+      onChange: (e: { target: { value: string } }) => {
+        const next = { ...d, [key]: e.target.value };
+        if (icon === "Cartouches") {
+          if (key === "reference" || key === "marque") {
+            const values = suggest(next.reference ?? "", next.marque ?? "");
+            for (const k of specs)
+              if (!manual.current.has(k)) next[k] = values[k];
+            verify(false);
+          } else if (specs.some((k) => k === key)) {
+            manual.current.add(key);
+            verify(false);
+          }
+        }
+        set(next);
+      },
     };
     return (
       <label>
@@ -738,7 +759,13 @@ export function Editor({
   return (
     <>
       <Top
-        title={original && !copy ? "Modifier le produit" : "Nouveau produit"}
+        title={
+          original && !copy
+            ? "Modifier le produit"
+            : icon === "Cartouches"
+              ? "Nouvelle cartouche"
+              : "Nouveau produit"
+        }
         back={back}
       />
       <form
@@ -798,12 +825,20 @@ export function Editor({
             onChange={(e) => {
               const name = e.target.value;
               const c = categoryOf(source, name);
+              verify(false);
+              const values =
+                c.icon === "Cartouches"
+                  ? suggest(d.reference ?? "", d.marque ?? "")
+                  : {};
+              const adjusted = { ...d };
+              if (c.icon === "Cartouches")
+                for (const k of specs)
+                  if (!manual.current.has(k)) adjusted[k] = values[k];
               set({
-                ...d,
+                ...adjusted,
                 categorie: name,
                 ...(!original
                   ? {
-                      diametre: undefined,
                       contenance: undefined,
                       ...defaults(c.icon ?? ""),
                     }
@@ -824,13 +859,44 @@ export function Editor({
         )}
         {fields("reference", "Référence")}
         {fields("nom", "Nom")}
-        {icon === "Cartouches" &&
-          fields("diametre", "Diamètre (mm)", "decimal", [
-            "0,25",
-            "0,30",
-            "0,35",
-            "0,40",
-          ])}
+        {icon === "Cartouches" && (
+          <>
+            <h3 className="suggest-title">✧ Caractéristiques proposées</h3>
+            <p className="hint">
+              Vérifiez les valeurs avant de créer la fiche.
+            </p>
+            {fields("configuration", "Configuration", "text", [
+              "Round Liner",
+              "Round Shader",
+              "Magnum",
+              "Curved Magnum",
+            ])}
+            {fields("aiguilles", "Aiguilles", "integer")}
+            {fields("taper", "Taper", "text", [
+              "Short",
+              "Medium",
+              "Long",
+              "Extra Long",
+            ])}
+            {fields("diametre", "Diamètre (mm)", "decimal", [
+              "0,25",
+              "0,30",
+              "0,35",
+              "0,40",
+            ])}
+            {proposed && (
+              <label>
+                <input
+                  type="checkbox"
+                  required
+                  checked={checked}
+                  onChange={(e) => verify(e.target.checked)}
+                />
+                Caractéristiques vérifiées
+              </label>
+            )}
+          </>
+        )}
         {icon === "Encres" && (
           <>
             {fields("couleur", "Couleur")}
@@ -879,23 +945,6 @@ export function Editor({
         <details>
           <summary>Détails et rangement</summary>
           {fields("modele", "Modèle")}
-          {icon === "Cartouches" && (
-            <>
-              {fields("configuration", "Configuration", "text", [
-                "Round Liner",
-                "Round Shader",
-                "Magnum",
-                "Curved Magnum",
-              ])}
-              {fields("aiguilles", "Aiguilles", "integer")}
-              {fields("taper", "Taper", "text", [
-                "Short",
-                "Medium",
-                "Long",
-                "Extra Long",
-              ])}
-            </>
-          )}
           {fields("cible", "Stock cible", "integer")}
           {fields("emplacement", "Emplacement")}
           {fields("description", "Description", "area")}

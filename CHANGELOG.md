@@ -53,3 +53,9 @@
 - Réceptions et retraits par lot, étiquettes locales, régularisation, rebut et quarantaine motivée.
 - Échéance par flacon et alertes par catégorie. Réassort calculé sur le disponible.
 - Schéma Dexie 5, sauvegardes chiffrées 0.6.0, lecture des sauvegardes antérieures.
+
+## 0.6.1 — mission 05A en validation
+
+- Filtres combinés et mémorisés dans Cartouches, propositions locales à vérifier pour les références reconnues.
+- Flacons par lot, jauge et prix à réception. Consommation en ml ou capsules, correction de niveau, fin et rebut motivé.
+- Schéma Dexie 6 et sauvegardes chiffrées compatibles en lecture avec la 0.6.0. Démonstration isolée incluant NO-17. Aucun déploiement de cette mission.

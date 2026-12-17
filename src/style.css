@@ -1746,3 +1746,233 @@ dialog:has(.adjust),
 .catalog .cta.text-button:disabled {
   opacity: 0.8;
 }
+.options,
+.filter-count,
+.ink-stats,
+.gauge > div,
+.cups {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+}
+.options,
+.ink-stats {
+  flex-wrap: wrap;
+}
+.options button,
+.filter-count button,
+.cups button {
+  border: 1px solid var(--stroke);
+  border-radius: 11px;
+  min-height: 44px;
+  padding: 5px 10px;
+}
+.options button,
+.cups button,
+.ink-stats > div {
+  flex: 1;
+}
+.options button {
+  white-space: nowrap;
+}
+.chips.configurations button {
+  padding-inline: 13px;
+}
+.filter-count button {
+  color: var(--accent);
+  border-color: currentColor;
+  gap: 6px;
+}
+.facets fieldset {
+  margin-block: 15px;
+}
+.facets legend,
+.facets h3,
+.ink-groups h3,
+.suggest-title {
+  font-size: 18px;
+  font-weight: 750;
+  margin: 12px 0 7px;
+}
+.suggest-title {
+  color: var(--accent);
+}
+.catalog .product-form label:has(input[type="checkbox"]) {
+  display: flex;
+}
+.sheet:has(.facets) h2 {
+  font: 400 28px var(--serif);
+}
+.facets .options button {
+  font-size: 15px;
+}
+.ink-stats {
+  padding: 10px;
+  text-align: center;
+  margin: 15px 0;
+  font-size: 14px;
+}
+.ink-stats > div + div {
+  border-left: 1px solid var(--stroke);
+}
+.ink-stats b {
+  display: block;
+  font-size: 23px;
+}
+.ink-groups summary {
+  list-style: none;
+  color: var(--ink);
+  padding: 0;
+}
+.ink-groups summary svg {
+  float: right;
+  color: var(--accent);
+}
+.ink-groups small,
+.gauge small,
+.ink-level small,
+.bottle-row small {
+  color: var(--muted);
+  display: block;
+}
+.bottle-row {
+  border-top: 1px solid var(--stroke);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.bottle-row button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  gap: 14px;
+}
+.bottle-row button > div {
+  flex: 1;
+}
+.gauge progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 11px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-block: 7px;
+}
+.gauge progress::-webkit-progress-bar {
+  background: var(--secondary);
+}
+.gauge progress::-webkit-progress-value {
+  background: linear-gradient(100deg, #efb65d, #ffe1a3);
+}
+.ink-level .gauge progress {
+  height: 17px;
+}
+.ink-level .gauge b {
+  font: 400 32px var(--serif);
+}
+.ink-level .gauge strong {
+  font-size: 24px;
+}
+.cups button {
+  background: radial-gradient(ellipse at bottom, #604422, #100d0b 80%);
+  color: #fff6e5;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 10px;
+  height: 99px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.cups button[aria-pressed="true"] {
+  border: 2px solid #efc47c;
+}
+.cup {
+  display: block;
+  position: relative;
+  border: 2px solid #bba997;
+  border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(
+      90deg,
+      #090809,
+      #594639,
+      #090809 40%,
+      #090809 80%,
+      #51413a
+    )
+    no-repeat bottom;
+  box-shadow:
+    inset 4px 0 5px #fff5,
+    0 6px 6px #000b;
+}
+.cup:before {
+  content: "";
+  position: absolute;
+  inset: -6px -5px auto;
+  border: 2px solid #e7d9c8;
+  border-radius: 50%;
+  height: 10px;
+  background: #312520;
+}
+.dosage summary {
+  text-align: center;
+}
+.dosage summary svg {
+  display: inline;
+}
+.chips.configurations button:nth-child(n) {
+  min-width: 44px;
+  padding-inline: 9px;
+  border-radius: 12px;
+}
+.facets fieldset {
+  margin-block: 5px;
+}
+.facets legend {
+  margin: 6px 0 4px;
+  font-size: 16px;
+}
+.facets .options button {
+  padding-inline: 6px;
+}
+.facets .cta {
+  margin-top: 8px;
+}
+.ink-groups .bottle-row {
+  padding-top: 5px;
+  margin-top: 5px;
+}
+.ink-groups .bottle-row button {
+  justify-content: start;
+}
+.bottle-row .sealed .product-photo {
+  width: 34px;
+  aspect-ratio: 1;
+}
+.bottle-row button.sealed {
+  align-items: center;
+}
+.bottle-row .sealed .gauge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bottle-row .sealed .gauge progress {
+  width: 26%;
+  height: 7px;
+  margin: 2px 0;
+}
+.bottle-row .sealed .gauge strong {
+  display: none;
+}
+.product-form .photo-fields {
+  grid-template-columns: minmax(0, 1fr) 36%;
+}
+.product-form .photo-fields .photo-add {
+  order: 1;
+}

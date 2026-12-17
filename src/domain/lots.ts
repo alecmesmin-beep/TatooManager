@@ -1,3 +1,4 @@
+import { capacity } from "./ink";
 import { z } from "zod";
 import {
   type Row,
@@ -89,6 +90,7 @@ export function portions(l: Lot, n: number, c?: Category, now = new Date()) {
       key: b?.key,
       index,
       opening: b?.opened,
+      bottle: b,
       amount,
       date,
       days,
@@ -145,9 +147,21 @@ export function event(data: Source, cmd: EventCommand, at: string) {
     const i = items.findIndex(
       (b) => b.key === cmd.key && !b.spent && !b.opened,
     );
-    invariant(i >= 0 && cmd.opening.date <= civil(), "Ouverture invalide");
+    const received = data.movements.find(
+      (m) => m.lotId === l.id && m.delta > 0 && m.bottles?.includes(cmd.key),
+    )?.received;
+    invariant(
+      i >= 0 &&
+        cmd.opening.date <= civil() &&
+        (!received || cmd.opening.date >= received),
+      "Ouverture invalide",
+    );
     deadline(cmd.opening);
-    items[i] = { ...items[i], opened: cmd.opening };
+    items[i] = {
+      ...items[i],
+      opened: cmd.opening,
+      level: items[i].level ?? items[i].capacity ?? capacity(p),
+    };
     update = { bottles: items };
     action = "Ouverture flacon " + (i + 1);
     reason = cmd.opening.date;
@@ -227,12 +241,22 @@ export function allocate(
       put(data, {
         ...l,
         bottles: items.map((b) =>
-          b.key === row.key ? { ...b, spent: true } : b,
+          b.key === row.key
+            ? {
+                ...b,
+                spent: true,
+                exit: transfer
+                  ? "transfer"
+                  : cmd.discard
+                    ? "discarded"
+                    : "finished",
+              }
+            : b,
         ),
       });
     const cost = withdrawal(balance, row.amount);
     record(l, -row.amount, -cost, row.key ? [row.key] : []);
-    return { cost, opening: part.opening };
+    return { cost, bottle: part.bottle };
   }
   if (cmd.remove) {
     for (const line of lines) debit(line);
@@ -286,9 +310,18 @@ export function allocate(
     if (ink(c)) {
       invariant(line.amount <= 10000, "Vérifiez le nombre de flacons.");
       for (let i = 0; i < line.amount; i++) {
-        const key = newId();
+        const key = moved?.bottle?.key ?? newId();
         keys.push(key);
-        items.push({ key, opened: moved?.opening });
+        const size = capacity(p);
+        items.push(
+          moved?.bottle ?? {
+            key,
+            capacity: size,
+            level: size,
+            price:
+              pack.cents === undefined ? undefined : pack.cents / pack.size,
+          },
+        );
       }
     }
     put(data, {

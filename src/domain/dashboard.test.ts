@@ -10,7 +10,8 @@ it("distingue l’état vierge, le rappel et le jeu fictif", () => {
   ]);
   const d = overview(demonstration(now), now);
   expect([d.products.length, d.low, d.out]).toEqual([19, 3, 1]);
-  expect(d.notices.slice(0, 2).map((n) => n.label)).toEqual([
+  expect(d.notices.slice(0, 3).map((n) => n.label)).toEqual([
+    "Produit périmé",
     "En rupture",
     "Expire dans 12 jours",
   ]);
@@ -32,10 +33,13 @@ it("ignore les archives et les lots épuisés, distingue les échéances et une 
   d.receiptLines.push({ orderLineId: "l", quantity: 1 });
   expect(overview(d, now).notices.map((n) => n.label)).toEqual([
     "Produit périmé",
+    "Produit périmé",
     "En rupture",
     "En rupture",
     "Expire dans 12 jours",
     "Expire dans 12 jours",
+    "Expire dans 12 jours",
+    "Expire dans 14 jours",
     "Stock faible",
     "Stock faible",
     "Expire dans 31 jours",

@@ -47,7 +47,7 @@ export function preview(text: string, source: Source, demo: boolean) {
       ["reference", "nom", "categorie"].every((k) => headers.includes(k)),
     "Colonnes inconnues, répétées ou absentes. Utilisez le modèle.",
   );
-  const seen = new Set(source.products.map((p) => p.reference));
+  const seen = new Set(source.products.map((p) => p.reference.toUpperCase()));
   const errors: string[] = [],
     entries: Entry[] = [];
   rows.forEach((row, i) => {
@@ -61,9 +61,12 @@ export function preview(text: string, source: Source, demo: boolean) {
         "Fichier réservé à son mode d’origine (démo ou local).",
       );
       const entry = entryFor(source, d);
-      invariant(!seen.has(entry.product.reference), "Référence en double.");
+      invariant(
+        !seen.has(entry.product.reference.toUpperCase()),
+        "Référence en double.",
+      );
       applyCatalog(source, { kind: "save", entry, edit: false });
-      seen.add(entry.product.reference);
+      seen.add(entry.product.reference.toUpperCase());
       entries.push(entry);
     } catch (e) {
       errors.push(
