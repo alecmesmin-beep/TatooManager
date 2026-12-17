@@ -1976,3 +1976,88 @@ dialog:has(.adjust),
 .product-form .photo-fields .photo-add {
   order: 1;
 }
+
+.held {
+  color: light-dark(#75309a, #dba5ff) !important;
+}
+.unknown {
+  color: var(--muted) !important;
+}
+.catalog .journal,
+.catalog .counts {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.journal summary,
+.counts summary {
+  list-style: none;
+}
+.journal summary b,
+.counts article b {
+  display: block;
+  color: var(--ink);
+}
+.journal summary small,
+.counts article small,
+.ink-groups small {
+  display: block;
+  line-height: 1.55;
+}
+.journal .delta,
+.counts .delta {
+  float: right;
+  margin-left: 6px;
+  font-weight: 700;
+}
+.journal .batch,
+.counts .batch {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.journal h3,
+.counts h3 {
+  margin: 8px 0 0;
+}
+.catalog :is(.counts, .journal) input {
+  scroll-margin-block: 110px;
+}
+.catalog .dosage .batch {
+  margin-block: 10px;
+}
+.catalog .dosage .batch select {
+  max-width: 100%;
+}
+.catalog .counts .gold,
+.catalog .journal .gold {
+  margin: 4px 0;
+}
+.journal h3,
+.counts h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.journal details[open] summary {
+  border-bottom: 1px solid var(--stroke);
+  margin-bottom: 10px;
+}
+.journal details p {
+  line-height: 1.55;
+}
+.journal .delta {
+  max-width: 60%;
+  text-align: right;
+}
+.counts article small,
+.journal small {
+  font-size: 13px;
+}
+.catalog .counts .batch {
+  padding: 10px 12px;
+}
+.catalog .counts,
+.catalog .journal {
+  padding-bottom: 32px;
+}

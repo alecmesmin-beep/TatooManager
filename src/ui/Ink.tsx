@@ -9,7 +9,17 @@ import {
   stockParts,
   type Opening,
 } from "../domain/lots";
-import { estimate, info, ml, volume, type Dose } from "../domain/ink";
+import { tone, States, flag } from "./LotState";
+import { ink } from "../domain/lots";
+import {
+  summary,
+  planCups,
+  estimate,
+  info,
+  ml,
+  volume,
+  type Dose,
+} from "../domain/ink";
 import { Modal } from "./Navigation";
 import {
   money,
@@ -64,10 +74,25 @@ function status(b: Bottle) {
 export function Groups({
   p,
   source,
+  mask,
   show,
 }: Props & { show: (id: string) => void }) {
   const c = source.categories.find((x) => x.id === p.categoryId);
   const parts = stockParts(source, p);
+  const available = parts.filter((b) => !b.block);
+  const suggested = available.find(
+    (b) => b.bottle && info(source, p, b.lot, b.bottle).level,
+  );
+  function total(rows: typeof parts) {
+    const levels = rows
+      .filter((b) => !b.block)
+      .map((b) => info(source, p, b.lot, b.bottle!).level);
+    return (
+      ml(levels.reduce<number>((a, v) => a + (v ?? 0), 0)) +
+      " ml disponibles" +
+      (levels.includes(undefined) ? " · total partiel, niveau inconnu" : "")
+    );
+  }
   const groups = balances(source, p.id)
     .map((l) => ({ l, items: portions(l, l.quantity, c).items }))
     .filter((g) => g.items.length)
@@ -100,12 +125,31 @@ export function Groups({
           ) : null;
         })}
       </div>
+      <strong>{total(parts)}</strong>
+      {suggested && (
+        <button
+          className="text-button"
+          onClick={() => show(suggested.lot.id + "/" + suggested.key)}
+        >
+          Proposé · {suggested.lot.number} · Flacon {suggested.index} ›
+        </button>
+      )}
       <h3>Flacons par lot</h3>
       {groups.map(({ l, items }, i) => (
         <details key={l.id} className="surface batch" open={i === 0}>
           <summary>
             <ChevronDown />
-            <b>Lot {l.number ?? "À documenter"}</b>
+            <b
+              className={
+                parts.some((b) => b.lot.id === l.id)
+                  ? tone(parts.find((b) => b.lot.id === l.id)!)
+                  : "unknown"
+              }
+            >
+              Lot {l.number ?? "À documenter"}
+            </b>
+            <States parts={parts.filter((b) => b.lot.id === l.id)} />
+            <small>{total(parts.filter((b) => b.lot.id === l.id))}</small>
             <small>
               {l.quantity} {plural("flacon", l.quantity)} ·{" "}
               {date(l.monthOnly ? l.expiresOn?.slice(0, 7) : l.expiresOn)}{" "}
@@ -130,6 +174,13 @@ export function Groups({
                     {status(b)}
                   </span>
                   {!b.spent && <Gauge compact {...info(source, p, l, b)} />}
+                  {parts
+                    .filter((x) => x.key === b.key && x.lot.id === l.id)
+                    .map((x) => (
+                      <small key={x.key} className={tone(x)}>
+                        {flag(x)} · {remaining(info(source, p, l, b), mask)}
+                      </small>
+                    ))}
                 </div>
               </button>
               {b.spent &&
@@ -145,6 +196,13 @@ export function Groups({
       ))}
     </div>
   );
+}
+function remaining(s: ReturnType<typeof info>, mask: boolean) {
+  return s.level === undefined
+    ? "Niveau inconnu"
+    : s.price === undefined || !s.size
+      ? "Prix inconnu"
+      : money((s.level * s.price) / s.size, mask);
 }
 const actions = {
   ml: "Utiliser de l’encre",
@@ -163,6 +221,7 @@ export function InkDetails(props: Detail & { leave: () => void }) {
     <>
       <div className="surface batch specs ink-level">
         <Gauge {...state} />
+        <small>Valeur restante · {remaining(state, mask)}</small>
         {!state.size && <p>Contenance absente. Complétez la fiche produit.</p>}
         <dl>
           <div>
@@ -225,13 +284,20 @@ export function InkDetails(props: Detail & { leave: () => void }) {
       {b.bottle.logs?.length ? (
         <details className="batch">
           <summary>Utilisations et corrections</summary>
-          {b.bottle.logs.map((e) => (
-            <p key={e.id}>
-              {date(civil(new Date(e.at)))} · {e.reason} ·{" "}
-              {e.before === undefined ? "?" : ml(e.before)} → {ml(e.after)} ml{" "}
-              {e.cost !== undefined && money(e.cost, mask)}
-            </p>
-          ))}
+          {Array.from(new Set(b.bottle.logs.map((e) => civil(new Date(e.at)))))
+            .sort()
+            .reverse()
+            .map((day) => (
+              <section key={day}>
+                <h3>{date(day)}</h3>
+                {b
+                  .bottle!.logs!.filter((e) => civil(new Date(e.at)) === day)
+                  .reverse()
+                  .map((e) => (
+                    <p key={e.id}>{summary(e.input)}</p>
+                  ))}
+              </section>
+            ))}
         </details>
       ) : null}
     </>
@@ -251,7 +317,12 @@ function DoseSheet({
   const c = source.categories.find((c) => c.id === p.categoryId)!;
   const { run, busy, feedback } = useTask();
   const [caps, mode] = useState(false),
-    [size, select] = useState(1),
+    [size, select] = useState(sizes.indexOf(source.operations?.last ?? "M")),
+    [links, link] = useState(source.operations?.links ?? {}),
+    [skip, confirmSkip] = useState(false),
+    [extras, extra] = useState<
+      { size: number; number: number; fill: 25 | 50 | 75 | 100 }[]
+    >([]),
     [count, set] = useState(1),
     [fill, rate] = useState<25 | 50 | 75 | 100>(100);
   const [values, edit] = useState(() =>
@@ -269,20 +340,27 @@ function DoseSheet({
   let spec: Dose | undefined,
     result: ReturnType<typeof estimate> | undefined,
     error = "";
+  const lines = [{ size, number: count, fill }, ...extras];
+  const unlinked = caps && lines.some((x) => !links[sizes[x.size]]);
+  let needs: ReturnType<typeof planCups> = [];
   try {
     spec =
       action === "ml" && caps
         ? {
-            mode: "capsules",
-            number: count,
-            capacity: volume(values[size]),
-            fill,
-            size: sizes[size],
+            mode: "mix",
+            lines: lines.map((x) => ({
+              size: sizes[x.size],
+              number: x.number,
+              capacity: volume(values[x.size]),
+              fill: x.fill,
+              productId: links[sizes[x.size]] || undefined,
+            })),
           }
         : action === "adjust" || action === "ml"
           ? { mode: action, volume: volume(input) }
           : { mode: action };
     if (spec) result = estimate(state, spec);
+    if (spec) needs = planCups(source, spec);
   } catch (e) {
     if (input || caps)
       error =
@@ -366,7 +444,10 @@ function DoseSheet({
                   {sizes.map((s, i) => (
                     <button
                       key={s}
-                      onClick={() => select(i)}
+                      onClick={() => {
+                        select(i);
+                        confirmSkip(false);
+                      }}
                       aria-pressed={i === size}
                     >
                       <span
@@ -435,6 +516,126 @@ function DoseSheet({
                     </button>
                   ))}
                 </div>
+                {extras.map((line, i) => {
+                  function patch(change: Partial<typeof line>) {
+                    extra(
+                      extras.map((x, j) => (i === j ? { ...x, ...change } : x)),
+                    );
+                    confirmSkip(false);
+                  }
+                  return (
+                    <div key={i} className="surface batch">
+                      <label>
+                        Taille {i + 2}
+                        <select
+                          value={line.size}
+                          onChange={(e) =>
+                            patch({ size: Number(e.target.value) })
+                          }
+                        >
+                          {sizes.map((s, j) => (
+                            <option value={j} key={s}>
+                              {s} · {values[j]} ml
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <Stepper
+                        value={line.number}
+                        set={(number) => patch({ number })}
+                        label={"Nombre " + (i + 2)}
+                      />
+                      <label>
+                        Remplissage {i + 2}
+                        <select
+                          value={line.fill}
+                          onChange={(e) =>
+                            patch({
+                              fill: Number(e.target.value) as typeof fill,
+                            })
+                          }
+                        >
+                          {[25, 50, 75, 100].map((v) => (
+                            <option key={v} value={v}>
+                              {v} %
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        className="text-button"
+                        onClick={() => extra(extras.filter((_, j) => i !== j))}
+                      >
+                        Supprimer la ligne
+                      </button>
+                    </div>
+                  );
+                })}
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    extra([...extras, { size, number: 1, fill: 100 }]);
+                    confirmSkip(false);
+                  }}
+                >
+                  ＋ Ajouter une taille
+                </button>
+                <div className="surface batch">
+                  <h3>Capsules à retirer</h3>
+                  {sizes.map((s) => (
+                    <label key={s}>
+                      Taille {s}
+                      <select
+                        value={links[s] ?? ""}
+                        onChange={(e) => {
+                          link({ ...links, [s]: e.target.value || undefined });
+                          confirmSkip(false);
+                        }}
+                      >
+                        <option value="">Sans lien</option>
+                        {source.products
+                          .filter(
+                            (x) =>
+                              !x.archivedAt &&
+                              !ink(
+                                source.categories.find(
+                                  (c) => c.id === x.categoryId,
+                                ),
+                              ),
+                          )
+                          .map((x) => (
+                            <option value={x.id} key={x.id}>
+                              {x.name} · {x.reference}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  ))}
+                  {needs.map((n) => (
+                    <p key={n.p.id}>
+                      −{n.amount} · {n.p.name} · {money(n.cost, props.mask)}{" "}
+                      {n.lines.map((l) => (
+                        <small key={l.lotId}>
+                          {" "}
+                          ·{" "}
+                          {source.lots.find((x) => x.id === l.lotId)?.number ??
+                            "Sans numéro"}{" "}
+                          × {l.amount}
+                        </small>
+                      ))}
+                    </p>
+                  ))}
+                  {unlinked && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={skip}
+                        onChange={(e) => confirmSkip(e.target.checked)}
+                      />
+                      Continuer sans déduction des tailles non liées
+                    </label>
+                  )}
+                </div>
               </>
             ) : action === "ml" || action === "adjust" ? (
               <label>
@@ -473,7 +674,7 @@ function DoseSheet({
                         <dd>{ml(result.used)} ml</dd>
                       </div>
                       <div>
-                        <dt>Coût estimé</dt>
+                        <dt>Coût d’encre estimé</dt>
                         <dd>{money(result.cost, props.mask)}</dd>
                       </div>
                     </>
@@ -494,6 +695,8 @@ function DoseSheet({
               disabled={
                 busy ||
                 !result ||
+                !!error ||
+                (unlinked && !skip) ||
                 (required && !reason.trim()) ||
                 (first && (!opening.date || !opening.duration))
               }
@@ -508,6 +711,8 @@ function DoseSheet({
                       key: b.key!,
                       before: state.level,
                       input: spec!,
+                      skip,
+                      links: caps ? links : undefined,
                       reason: reason.trim() || actions[action],
                       opening: first ? opening : undefined,
                     },

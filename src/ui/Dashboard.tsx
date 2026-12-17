@@ -136,7 +136,14 @@ function AlertRow({ notice: n, open }: { notice: Notice; open: Open }) {
     order: ShoppingBag,
     copy: Archive,
   }[n.kind];
-  const tone = n.priority < 2 ? "red" : "warm";
+  const tone =
+    n.label === "Quarantaine"
+      ? "held"
+      : n.label === "À documenter"
+        ? "unknown"
+        : n.priority < 2
+          ? "red"
+          : "warm";
   return (
     <button
       className="row alert"
@@ -149,7 +156,7 @@ function AlertRow({ notice: n, open }: { notice: Notice; open: Open }) {
               <div className="info">
                 <Icon className={tone} />
                 <strong className={tone}>{n.label}</strong>
-                <p>{n.detail}</p>
+                <p className={tone}>{n.detail}</p>
               </div>
             ),
           });
@@ -158,7 +165,10 @@ function AlertRow({ notice: n, open }: { notice: Notice; open: Open }) {
       <Icon className={tone} />
       <div>
         <b>{n.title}</b>
-        <span className={tone}>{n.label}</span>
+        <span className={tone}>
+          {n.label}
+          {n.kind === "date" ? " · " + n.detail.split(" · ")[0] : ""}
+        </span>
       </div>
       <ChevronRight />
     </button>

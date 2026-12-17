@@ -13,6 +13,7 @@ export type Visit = {
   cost: number;
 };
 export type Source = {
+  operations?: import("./entities").Operations;
   products: Row<"products">[];
   categories: Row<"categories">[];
   brands: Row<"brands">[];

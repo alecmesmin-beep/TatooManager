@@ -86,6 +86,7 @@ for (const [version, release] of [
   ["0.3.0", "cf1fc148da59a4cb63551bdc8e0756ee3177bc9f"],
   ["0.4.0", "82bd1d5f73dfb23e8f9084d84439c8bc55336b87"],
   ["0.5.0", "057f52ee70612f1a45789cedfcfd7effccec4aaa"],
+  ["0.6.1", "057994cacdc7c2f2b627dbe1fc7354c306c52f6b"],
   ["0.6.0", "551d39630a4a5285ba71139b405b195fcf7d8d14"],
   ["0.3.1", "f16fab899848e022a51e445c5a7dc6b8acc39155"],
 ]) {
@@ -160,7 +161,13 @@ for (const [version, release] of [
         else await expect(page.getByText("v" + version)).toBeVisible();
         const before = await state(page);
         expect(before).toMatchObject({
-          version: locked ? 30 : version === "0.6.0" ? 50 : 40,
+          version: locked
+            ? 30
+            : version === "0.6.1"
+              ? 60
+              : version === "0.6.0"
+                ? 50
+                : 40,
           locked,
           events: expect.stringContaining("generated"),
           revision: 2,
@@ -185,14 +192,14 @@ for (const [version, release] of [
         );
         await context.setOffline(true);
         await page.reload();
-        await expect(page.getByText("v0.6.1")).toBeVisible();
+        await expect(page.getByText("v0.7.0")).toBeVisible();
         await expect(page.getByText("Sombre")).toHaveAttribute(
           "aria-pressed",
           "true",
         );
         expect(await state(page)).toEqual({
           ...before,
-          version: 60,
+          version: 70,
           locked: false,
         });
         await panel.click();

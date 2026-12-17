@@ -59,3 +59,10 @@
 - Filtres combinés et mémorisés dans Cartouches, propositions locales à vérifier pour les références reconnues.
 - Flacons par lot, jauge et prix à réception. Consommation en ml ou capsules, correction de niveau, fin et rebut motivé.
 - Schéma Dexie 6 et sauvegardes chiffrées compatibles en lecture avec la 0.6.0. Démonstration isolée incluant NO-17. Aucun déploiement de cette mission.
+
+## 0.7.0 — mission 06 en validation
+
+- Journal local par jour avec recherche, filtres, répartition, variations du disponible et valorisations historiques.
+- Inventaires par périmètre, brouillon, contrôle des conflits, régularisation des écarts et comptes rendus.
+- Sélection des flacons ouverts, volumes utilisables, valeurs restantes, historique simplifié et dosage de plusieurs tailles avec sorties liées.
+- Schéma Dexie 7 additif et sauvegardes chiffrées compatibles en lecture depuis 0.3.0. Cache PWA inchangé.
