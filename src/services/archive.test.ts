@@ -3,6 +3,8 @@ import { afterEach, beforeEach, it, expect } from "vitest";
 import Dexie from "dexie";
 import { createDatabase } from "../persistence/database";
 import { repositories } from "../persistence/repositories";
+import { readDashboard } from "../persistence/dashboard";
+import { overview } from "../domain/dashboard";
 import { save } from "../persistence/preferences";
 import { generate, prepareRestore, snapshot, verify } from "./archive";
 import { limit, unseal, seal } from "./crypto";
@@ -188,7 +190,7 @@ it("restitue les 17 tables, UUID, archives, coûts et pièces sur un appareil vi
   const { file } = await generate(db, secret, secret);
   expect(file.name).toMatch(/^TatooManager_\d{4}-\d\d-\d\d_\d{4}\.tmbak$/);
   const check = await verify(file, secret);
-  expect(check.source).toBe("0.3.1");
+  expect(check.source).toBe("0.4.0");
   expect(check.counts.sessions).toBe(2);
   expect(await snapshot(db)).toEqual(original);
   const plan = await prepareRestore(target, file, secret);
@@ -352,4 +354,14 @@ it("calcule le rappel mensuel en fin de mois", () => {
     new Date(2028, 1, 29).getTime(),
   );
   expect(nextReminder("Désactivée")).toBeUndefined();
+});
+
+it("projette les séances et coûts réels de la base de test et exclut le produit archivé", async () => {
+  await populate();
+  const view = overview(await readDashboard(db), new Date(at));
+  expect(view.visits.map((s) => s.type).sort()).toEqual(["TATTOO", "TRAINING"]);
+  expect(view.products).toHaveLength(0);
+  expect(view.progress.total).toBe(1);
+  expect(view.finance.income).toBe(500);
+  expect(view.finance.tattoo + view.finance.training).toBeGreaterThan(0);
 });

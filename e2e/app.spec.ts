@@ -31,7 +31,10 @@ for (const width of [375, 820, 1280]) {
       await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
       await page.getByText("Stocks", { exact: true }).click();
       await expect(page.getByText(/Produits, lots/)).toBeVisible();
-      await page.getByText("Paramètres").click();
+      await page
+        .locator("header")
+        .getByRole("link", { name: "Paramètres" })
+        .click();
       await page.getByText("Sombre").click();
       await expect
         .poll(() =>
@@ -69,7 +72,7 @@ for (const width of [375, 820, 1280]) {
       );
       await page.getByText("Accueil").click();
       await expect(
-        page.getByRole("heading", { name: "Tableau de bord" }),
+        page.getByRole("heading", { name: /Bonjour|Bonsoir/ }),
       ).toBeVisible();
       expect(unexpected).toEqual([]);
     },
@@ -135,7 +138,7 @@ test("migration 0.1.0 puis réouverture hors ligne", async ({
       }),
   );
   await page.goto("./#parametres");
-  await expect(page.getByText("v0.3.1")).toBeVisible();
+  await expect(page.getByText("v0.4.0")).toBeVisible();
   await expect(page.getByText("Sombre")).toHaveAttribute(
     "aria-pressed",
     "true",

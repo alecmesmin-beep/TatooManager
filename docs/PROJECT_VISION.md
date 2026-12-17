@@ -1,6 +1,6 @@
 # Vision
 
-Un tatoueur gère son studio depuis son iPhone, même sans réseau. Il installe la PWA depuis Safari et remplace progressivement les Raccourcis iOS après rapprochement des résultats. Tablette et ordinateur sont utilisables séparément. Aucun compte, serveur métier ou échange entre appareils. La migration sera manuelle et locale.
+Un tatoueur gère son studio depuis son iPhone, même sans réseau. Il installe la PWA depuis Safari et remplace progressivement les Raccourcis iOS. Tablette et ordinateur sont utilisables séparément. Aucun compte, serveur métier ou échange entre appareils. Les stocks fictifs de départ sont abandonnés. Un futur import CSV local permettra de préparer le catalogue.
 
 ## Parcours cibles après validation
 

@@ -12,6 +12,7 @@ import {
 } from "../services/reminders";
 import { generate, prepareRestore, verify, sizes } from "../services/archive";
 import { message, NewSecret, Secret } from "./Phrase";
+declare const __FONT_LICENSES__: string;
 const date = (n?: number) =>
   n ? new Date(n).toLocaleString("fr-FR") : "Jamais";
 const size = (n?: number) =>
@@ -73,7 +74,7 @@ function Storage() {
         <dt>Base locale</dt>
         <dd>v{schemaVersion}</dd>
         <dt>Application</dt>
-        <dd>v0.3.1</dd>
+        <dd>v0.4.0</dd>
       </dl>
       {left !== undefined &&
         left <
@@ -418,11 +419,11 @@ function Archives({ events, update, period, changes }: Status) {
     </div>
   );
 }
-export function Tools({ settings }: { settings: boolean }) {
+export function Tools({ initial = "" }: { initial?: string }) {
   const [events, update] = useState(history),
     [period, setPeriod] = useState<Frequency>("Désactivée"),
     [changes, setChanges] = useState(0);
-  const [opened, open] = useState("");
+  const [opened, open] = useState(initial);
   const [restored, setRestored] = useState(false);
   useEffect(() => {
     try {
@@ -466,46 +467,47 @@ export function Tools({ settings }: { settings: boolean }) {
           dans les paramètres.
         </p>
       )}
-      {settings && (
-        <div className="tools">
-          {(
+      <div className="tools">
+        {(
+          [
             [
-              [
-                "Sauvegardes et restauration",
-                Archive,
-                <Archives {...{ events, update, period, changes }} />,
-              ],
-              ["Stockage", Database, <Storage />],
-              [
-                "À propos",
-                Info,
-                <div className="panel">
-                  <strong>TatooManager 0.3.1</strong>
-                  <p>
-                    Application locale hors connexion. Les fichiers .tmbak sont
-                    chiffrés. La base locale reste en clair sur une origine
-                    partagée. Réservez cette prévisualisation aux essais
-                    fictifs.
-                  </p>
-                </div>,
-              ],
-            ] as const
-          ).map(([title, Icon, content]) => (
-            <article key={title}>
-              <button
-                className="heading"
-                aria-expanded={opened === title}
-                onClick={() => open(opened === title ? "" : title)}
-              >
-                <Icon size={22} />
-                {title}
-                <ChevronDown size={18} />
-              </button>
-              {opened === title && content}
-            </article>
-          ))}
-        </div>
-      )}
+              "Sauvegardes et restauration",
+              Archive,
+              <Archives {...{ events, update, period, changes }} />,
+            ],
+            ["Stockage", Database, <Storage />],
+            [
+              "À propos",
+              Info,
+              <div className="panel">
+                <strong>TatooManager 0.4.0</strong>
+                <p>
+                  Application locale hors connexion. Les fichiers .tmbak sont
+                  chiffrés. La base locale reste en clair sur une origine
+                  partagée. Réservez cette prévisualisation aux essais fictifs.
+                </p>
+                <details>
+                  <summary>Licences des polices</summary>
+                  <p>{__FONT_LICENSES__}</p>
+                </details>
+              </div>,
+            ],
+          ] as const
+        ).map(([title, Icon, content]) => (
+          <article key={title}>
+            <button
+              className="heading"
+              aria-expanded={opened === title}
+              onClick={() => open(opened === title ? "" : title)}
+            >
+              <Icon size={22} />
+              {title}
+              <ChevronDown size={18} />
+            </button>
+            {opened === title && content}
+          </article>
+        ))}
+      </div>
     </>
   );
 }

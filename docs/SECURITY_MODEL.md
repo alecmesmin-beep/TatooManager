@@ -1,4 +1,4 @@
-# Modèle de menaces de la version 0.3.1
+# Modèle de menaces de la version 0.4.0
 
 L’application vise un seul opérateur sur un appareil sous son contrôle. La confiance repose sur le système, le profil navigateur, l’origine HTTPS, le code livré et ses dépendances. Les données réelles restent exclues de la prévisualisation.
 
