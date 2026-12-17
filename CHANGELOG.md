@@ -40,3 +40,10 @@
 - Tableau de bord en lecture seule, navigation à cinq accès, recherche locale, menus et actions à venir.
 - Personnalisation dans settings et sauvegardes. Lecture maintenue des copies 0.3.0 et 0.3.1. Aucune réécriture de la base v4 au démarrage.
 - Démonstration en mémoire, tests de migration et de séparation, captures de cinq largeurs. Aucune reprise des anciens stocks fictifs.
+
+## 0.5.0 — mission 04, en validation
+
+- Direction artistique de la mission 03 et six maquettes de la mission 04 approuvées. Catalogue, fiches, illustrations locales, photos, catégories, favoris, tris et filtres.
+- Entrées et sorties avec aperçu, valorisation par conditionnement, journal et mise à jour réactive de l’accueil. Réapprovisionnement, budget, partage volontaire et CSV contrôlé.
+- Démo interactive en mémoire. Icônes euro et explications sur la persistance iOS. Copies 0.3.0, 0.3.1 et 0.4.0 lisibles. Conservation de la structure Dexie v4.
+- Tests et [procédure iPhone](docs/TESTING.md#mission-04). La mission 05 reste en attente.

@@ -6,10 +6,12 @@ import {
   BadgeEuro,
   Bell,
   Package,
+  Boxes,
+  FileSpreadsheet,
   CalendarClock,
   ChartNoAxesCombined,
   ChevronRight,
-  CircleDollarSign,
+  Euro,
   ClipboardList,
   Database,
   Droplets,
@@ -46,6 +48,9 @@ const groups: [string, Link[]][] = [
     "Gestion",
     [
       ["stocks", "Produits et stocks", Package],
+      ["categories", "Catégories", Boxes],
+      ["restock", "À réapprovisionner", ShoppingBag],
+      ["csv", "Import et export CSV", FileSpreadsheet],
       ["lots", "Lots et péremptions", CalendarClock],
       ["mouvements", "Historique des mouvements", History, 6],
       ["commandes", "Commandes", ShoppingBag, 7],
@@ -65,7 +70,7 @@ const groups: [string, Link[]][] = [
   [
     "Pilotage",
     [
-      ["finances", "Finances", CircleDollarSign],
+      ["finances", "Finances", Euro],
       ["statistiques", "Statistiques", ChartNoAxesCombined, 12],
       ["progression", "Progression", TrendingUp],
       ["alertes", "Alertes", Bell],
@@ -92,7 +97,7 @@ export const shortcuts: Record<Action, [string, LucideIcon, number]> = {
   receive: ["Réceptionner une commande", PackageCheck, 7],
   client: ["Ajouter un client", UserPlus, 8],
   expense: ["Enregistrer une dépense", BadgeEuro, 11],
-  income: ["Enregistrer une recette", CircleDollarSign, 11],
+  income: ["Enregistrer une recette", Euro, 11],
   scan: ["Scanner un produit", ScanBarcode, 13],
 };
 export type Sheet = { title: string; content: ReactNode };
@@ -110,7 +115,7 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector("input")?.focus();
+    dialog.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
     return () => dialog.close();
   }, []);
   return (
@@ -205,7 +210,9 @@ export function Quick({
             key={id}
             className="row"
             onClick={() =>
-              open({ title: label, content: <Soon mission={mission} /> })
+              mission === 4
+                ? (open(null), (location.hash = id))
+                : open({ title: label, content: <Soon mission={mission} /> })
             }
           >
             <Icon />
@@ -213,7 +220,7 @@ export function Quick({
             {!session && layout.favorites.includes(id) && (
               <Star size={15} fill="currentColor" aria-label="Favori" />
             )}
-            <small>À venir</small>
+            {mission !== 4 && <small>À venir</small>}
             <ChevronRight />
           </button>
         );
@@ -328,9 +335,11 @@ export function Header({
 export function Navigation({
   page,
   quick,
+  resetStocks,
 }: {
   page: string;
   quick: () => void;
+  resetStocks: () => void;
 }) {
   const active =
     page === "lots"
@@ -356,6 +365,7 @@ export function Navigation({
             <a
               key={id}
               href={"#" + id}
+              onClick={id === "stocks" ? resetStocks : undefined}
               aria-current={active === id ? "page" : undefined}
             >
               <Icon

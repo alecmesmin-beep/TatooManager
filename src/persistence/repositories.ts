@@ -41,6 +41,12 @@ export function repositories(db: Dexie) {
       return store.write(async () => {
         await store.active("categories", row.categoryId);
         if (row.brandId) await store.active("brands", row.brandId);
+        if (row.photoId)
+          invariant(
+            (await store.get("documents", row.photoId)).kind ===
+              "PRODUCT_PHOTO",
+            "Photo produit requise.",
+          );
         return store.add("products", row);
       });
     },

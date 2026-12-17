@@ -16,13 +16,14 @@ const descriptor = z.strictObject({
   sha256: z.string().length(64),
   original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
-const archiveVersion = { source: "0.4.0", schema: 4 } as const;
+const archiveVersion = { source: "0.5.0", schema: 4 } as const;
 const contents = z.strictObject({
   created: z.iso.datetime(),
   settings: settingsSchema,
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 const payload = z.discriminatedUnion("source", [
+  contents.extend({ source: z.literal("0.4.0"), schema: z.literal(4) }),
   contents.extend({ source: z.literal("0.3.1"), schema: z.literal(4) }),
   contents.extend({ source: z.literal("0.3.0"), schema: z.literal(3) }),
   contents.extend({
@@ -164,6 +165,13 @@ export async function verify(file: Blob, phrase: string) {
 export async function prepareRestore(db: Dexie, file: Blob, phrase: string) {
   const before = await revision(db);
   const { tables, settings, report } = await decode(file, phrase);
+  const documents = await Promise.all(
+    tables.documents.map(async (row) =>
+      row.kind === "PRODUCT_PHOTO"
+        ? { ...row, file: await row.file.arrayBuffer() }
+        : row,
+    ),
+  );
   // Les lignes vérifiées restent privées et ne sont jamais fournies par la vue.
   return {
     report,
@@ -177,7 +185,13 @@ export async function prepareRestore(db: Dexie, file: Blob, phrase: string) {
         for (const name of portable) {
           const table = db.table(name);
           await table.clear();
-          await table.bulkAdd(name === "settings" ? settings : tables[name]);
+          await table.bulkAdd(
+            name === "settings"
+              ? settings
+              : name === "documents"
+                ? documents
+                : tables[name],
+          );
         }
         await changed(db);
       });

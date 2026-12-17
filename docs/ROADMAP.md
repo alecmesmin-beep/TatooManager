@@ -1,23 +1,23 @@
 # Feuille de route
 
-| Mission   | Objectif                              | État ou exigences                                                                                                                   |
-| --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 00 et 00B | Initialisation et validation mobile   | Validées sur iPhone. PWA locale, navigation, thèmes et cache hors connexion.                                                        |
-| 01        | Base de données                       | Validée sur iPhone. Modèles, journal, relations, transactions et migrations.                                                        |
-| 02        | Sauvegardes et restauration           | Validée sur iPhone. Copies chiffrées, vérification, remplacement transactionnel, rappels et stockage.                               |
-| 02A       | Suppression du verrouillage           | Validée sur iPhone en 0.3.1. Accès direct et migration ciblée.                                                                      |
-| 03        | Interface générale et tableau de bord | 0.4.0 en attente de validation iPhone. Personnalisation, consultation et démo isolée.                                               |
-| 04        | Catalogue et gestion des stocks       | Créer et archiver les références, gérer unités, seuils et conditionnements, prévoir un import CSV contrôlé.                         |
-| 05        | Lots et péremptions                   | Gérer les lots, y compris non documentés, et valider les échéances.                                                                 |
-| 06        | Historique des mouvements             | Rapprocher soldes, corrections et inventaires.                                                                                      |
-| 07        | Commandes et réceptions groupées      | Fournisseurs, réceptions partielles, prix et frais.                                                                                 |
-| 08        | Gestion des clients                   | Coordonnées minimales, documents et consentements. Sécuriser les données avant tout usage réel.                                     |
-| 09        | Séances tatouage et entraînement      | TATTOO et TRAINING, matériel, lots, coûts, déduction, réglages, apprentissage et cicatrisation. Valider chaque protocole d’hygiène. |
-| 10        | Registre de traçabilité               | Recherches bidirectionnelles client et lot, y compris après archivage.                                                              |
-| 11        | Finances                              | Recettes, dépenses, investissements et coûts des deux types de séance.                                                              |
-| 12        | Statistiques et alertes               | Périodes, analyse de progression, seuils et priorités configurables.                                                                |
-| 13        | Scanner et optimisations              | Lecture de codes, performances et sauvegardes volumineuses.                                                                         |
-| 14        | Validation finale                     | Tests réels, hors connexion, sécurité, restauration interappareils et validation explicite avant production.                        |
+| Mission   | Objectif                              | État ou exigences                                                                                                                                                                |
+| --------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00 et 00B | Initialisation et validation mobile   | Validées sur iPhone. PWA locale, navigation, thèmes et cache hors connexion.                                                                                                     |
+| 01        | Base de données                       | Validée sur iPhone. Modèles, journal, relations, transactions et migrations.                                                                                                     |
+| 02        | Sauvegardes et restauration           | Validée sur iPhone. Copies chiffrées, vérification, remplacement transactionnel, rappels et stockage.                                                                            |
+| 02A       | Suppression du verrouillage           | Validée sur iPhone en 0.3.1. Accès direct et migration ciblée.                                                                                                                   |
+| 03        | Interface générale et tableau de bord | Direction artistique 0.4.0 validée. Personnalisation, consultation et démo isolée.                                                                                               |
+| 04        | Catalogue et gestion des stocks       | Six maquettes validées. Version 0.5.0 en attente de validation iPhone. Catalogue, photos, conditionnements, mouvements, CSV et liste de réapprovisionnement.                     |
+| 05        | Lots et péremptions                   | Gérer les lots, y compris non documentés, et valider les échéances.                                                                                                              |
+| 06        | Historique des mouvements             | Rapprocher soldes, corrections et inventaires.                                                                                                                                   |
+| 07        | Commandes et réceptions groupées      | Comparaison des tarifs fournisseurs, réceptions groupées et partielles, frais et transformation de la liste d’achat en commande.                                                 |
+| 08        | Gestion des clients                   | Coordonnées minimales, documents et consentements. Sécuriser les données avant tout usage réel.                                                                                  |
+| 09        | Séances tatouage et entraînement      | TATTOO et TRAINING, matériel, lots, coûts, déduction, réglages, apprentissage et cicatrisation. Comparaison photographique des réalisations. Valider chaque protocole d’hygiène. |
+| 10        | Registre de traçabilité               | Recherches bidirectionnelles client et lot, y compris après archivage.                                                                                                           |
+| 11        | Finances                              | Recettes, dépenses, investissements et coûts des deux types de séance. Graphiques financiers interactifs.                                                                        |
+| 12        | Statistiques et alertes               | Consommation moyenne par produit, estimation des dates de rupture, graphiques de progression artistique, seuils et priorités configurables.                                      |
+| 13        | Scanner et optimisations              | Lecture de codes, performances et sauvegardes volumineuses.                                                                                                                      |
+| 14        | Validation finale                     | Tests réels, hors connexion, sécurité, restauration interappareils et validation explicite avant production.                                                                     |
 
 Les anciens stocks des Raccourcis étaient fictifs. Leur reprise est abandonnée. L’import CSV reste une exigence future indépendante, avec aperçu, contrôles et annulation.
 

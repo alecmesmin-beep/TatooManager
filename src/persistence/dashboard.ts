@@ -4,8 +4,11 @@ import { schemas, type Store, type Row } from "../domain/entities";
 import type { Source } from "../domain/dashboard";
 import { z } from "zod";
 
-// Pas de lecture des photos ni des pièces jointes pour le tableau de bord.
+// Seuls les identifiants de photos du catalogue sont résolus.
 const tables = [
+  "categories",
+  "brands",
+  "documents",
   "products",
   "lots",
   "movements",
@@ -47,7 +50,20 @@ export function readDashboard(db = database): Promise<Source> {
       rows(db, "clients"),
       rows(db, "suppliers"),
     ]);
+    const categories = await rows(db, "categories"),
+      brands = await rows(db, "brands");
+    const keys = [
+      ...new Set(products.flatMap((p) => (p.photoId ? [p.photoId] : []))),
+    ];
+    const photos = z
+      .array(schemas.documents)
+      .parse(await db.table("documents").bulkGet(keys));
+    if (photos.some((p) => p.kind !== "PRODUCT_PHOTO"))
+      throw new Error("Image produit invalide");
     return {
+      categories,
+      brands,
+      photos,
       products,
       lots,
       movements,

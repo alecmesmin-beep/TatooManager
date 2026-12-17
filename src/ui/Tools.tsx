@@ -74,7 +74,7 @@ function Storage() {
         <dt>Base locale</dt>
         <dd>v{schemaVersion}</dd>
         <dt>Application</dt>
-        <dd>v0.4.0</dd>
+        <dd>v0.5.0</dd>
       </dl>
       {left !== undefined &&
         left <
@@ -90,6 +90,15 @@ function Storage() {
         Estimations indicatives. La persistance réduit le risque d’éviction sans
         garantir la conservation.
       </p>
+      {persistent === false && (
+        <p>
+          Sur iPhone, iOS décide selon le contexte et l’usage. « Non accordé »
+          signifie que le navigateur peut récupérer cet espace, même si les
+          données sont encore présentes. Ouvrez l’app depuis son icône, gardez
+          de l’espace libre et vérifiez régulièrement une copie dans Fichiers.
+          Ne désinstallez pas l’app.
+        </p>
+      )}
       {navigator.storage?.persist && !persistent && (
         <button
           onClick={async () => {
@@ -480,7 +489,7 @@ export function Tools({ initial = "" }: { initial?: string }) {
               "À propos",
               Info,
               <div className="panel">
-                <strong>TatooManager 0.4.0</strong>
+                <strong>TatooManager 0.5.0</strong>
                 <p>
                   Application locale hors connexion. Les fichiers .tmbak sont
                   chiffrés. La base locale reste en clair sur une origine

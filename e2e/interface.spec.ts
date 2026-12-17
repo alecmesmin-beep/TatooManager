@@ -66,8 +66,9 @@ for (const width of [375, 390, 428, 820, 1280]) {
         await expect(page.locator("dialog .row")).toHaveCount(10);
         await check("actions");
         await page.getByText("Ajouter un produit").click();
-        await expect(page.getByText(/Mission 04/)).toBeVisible();
-        await page.keyboard.press("Escape");
+        await expect(
+          page.getByRole("heading", { name: "Nouveau produit" }),
+        ).toBeVisible();
         for (const label of ["Stocks", "Séances", "Plus"]) {
           await page.locator("nav").getByText(label, { exact: true }).click();
           await expect(page.locator("nav [aria-current]")).toHaveText(label);

@@ -38,8 +38,11 @@ export function replay(rows: Row<"movements">[]): Balance {
 // Arrondi au centime le plus proche, avec reprise exacte du reliquat à épuisement.
 export function withdrawal(balance: Balance, amount: number) {
   invariant(amount > 0 && amount <= balance.quantity, "Stock insuffisant");
-  const total = BigInt(balance.quantity);
+  return proportional(balance.valueCents, amount, balance.quantity);
+}
+export function proportional(value: number, amount: number, size: number) {
+  const total = BigInt(size);
   return cents.parse(
-    Number((BigInt(balance.valueCents) * BigInt(amount) + total / 2n) / total),
+    Number((BigInt(value) * BigInt(amount) + total / 2n) / total),
   );
 }

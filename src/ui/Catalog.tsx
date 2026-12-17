@@ -1,0 +1,503 @@
+import { useState, useEffect, type ReactNode } from "react";
+import {
+  Star,
+  Search,
+  SlidersHorizontal,
+  Plus,
+  Minus,
+  Pencil,
+  ChevronRight,
+  Copy,
+  Archive,
+  Boxes,
+  FileSpreadsheet,
+  ChartNoAxesColumn,
+  SquarePlus,
+} from "lucide-react";
+import {
+  money,
+  Photo,
+  Adjust,
+  Top,
+  Editor,
+  useTask,
+  subtitle,
+  type Item,
+  type CatalogProps,
+} from "./Product";
+import { Categories, CsvView, Restock } from "./StockTools";
+import { packOf, plural, unit, normalize, ordered } from "../domain/catalog";
+import { StockStats } from "./Dashboard";
+
+type Screen =
+  | "list"
+  | "detail"
+  | "edit"
+  | "copy"
+  | "create"
+  | "categories"
+  | "restock"
+  | "csv";
+export const pages = [
+  "stocks",
+  "product",
+  "add",
+  "remove",
+  "categories",
+  "restock",
+  "csv",
+  "low",
+  "out",
+];
+export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
+  const { data, source, commit, mask } = props;
+  const [screen, navigate] = useState<Screen>(
+    page === "product"
+      ? "create"
+      : page === "categories" || page === "restock" || page === "csv"
+        ? page
+        : "list",
+  );
+  const [id, select] = useState(""),
+    [query, search] = useState(""),
+    [cat, category] = useState(""),
+    [filters, expand] = useState(false),
+    [favorite, star] = useState(false),
+    [sort, order] = useState("Initial"),
+    [brand, filterBrand] = useState("");
+  const [status, filter] = useState(
+    page === "low" ? 1 : page === "out" ? 2 : 0,
+  );
+  const [pick, choose] = useState(
+    page === "add" || page === "remove" ? page : "",
+  );
+  const [adjust, open] = useState<{ item: Item; remove: boolean }>();
+  const [limit, more] = useState(5);
+  const [history, show] = useState(false);
+  const { feedback, run, busy } = useTask();
+  const active = ordered(source);
+  const p = data.products.find((r) => r.id === id);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
+  function back() {
+    if (page !== "stocks") location.hash = "stocks";
+    navigate("list");
+    show(false);
+  }
+  function detail(id: string) {
+    select(id);
+    navigate("detail");
+    show(false);
+  }
+  const other = screen === "create" || screen === "edit" || screen === "copy";
+  const list = data.products.filter(
+    (p) =>
+      (!cat || !active.some((c) => c.id === cat) || p.categoryId === cat) &&
+      (!favorite || p.favorite) &&
+      (!brand || brand === p.brandId) &&
+      (!status ||
+        (status === 2
+          ? !p.quantity
+          : p.quantity > 0 && p.quantity <= p.alertAt)) &&
+      normalize(
+        [
+          p.reference,
+          p.name,
+          p.location,
+          p.model,
+          p.color,
+          p.configuration,
+          subtitle(source, p),
+        ].join(" "),
+      ).includes(normalize(query)),
+  );
+  if (sort === "Nom") list.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  if (sort === "Stock croissant") list.sort((a, b) => a.quantity - b.quantity);
+  if (sort === "Stock décroissant")
+    list.sort((a, b) => b.quantity - a.quantity);
+  if (sort === "Favoris")
+    list.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite));
+  function adjustItem(item: Item, remove: boolean) {
+    open({ item, remove });
+  }
+  function itemPage(p: Item) {
+    const pack = packOf(p);
+    const values: [string, ReactNode][] = [
+      [
+        "Stock disponible",
+        <span
+          className={
+            !p.quantity ? "red" : p.quantity <= p.alertAt ? "warm" : ""
+          }
+        >
+          {p.quantity} {plural(unit(p), p.quantity)}
+        </span>,
+      ],
+      ["Seuil d’alerte", p.alertAt + " " + plural(unit(p), p.alertAt)],
+      [
+        "Diamètre",
+        p.diameter && p.diameter.toFixed(2).replace(".", ",") + " mm",
+      ],
+      ["Conditionnement", pack.size + " par " + pack.name],
+      ["Prix par " + pack.name, money(pack.cents, mask)],
+      [
+        "Coût unitaire",
+        money(
+          pack.cents === undefined ? undefined : pack.cents / pack.size,
+          mask,
+          5,
+        ),
+      ],
+      ["Référence", p.reference],
+      ["Catégorie", source.categories.find((c) => c.id === p.categoryId)?.name],
+      ["Stock cible", p.target],
+      ["Emplacement", p.location],
+      ["Modèle", p.model],
+      ["Configuration", p.configuration],
+      ["Aiguilles", p.needles],
+      ["Taper", p.taper],
+      ["Couleur", p.color],
+      ["Gamme", p.range],
+      ["Contenance", p.capacity && p.capacity + " ml"],
+      ["Description", p.description],
+      ["Notes", p.notes],
+    ];
+    const rows = source.movements
+      .filter((m) =>
+        source.lots.some((l) => l.productId === id && l.id === m.lotId),
+      )
+      .sort((a, b) => b.at.localeCompare(a.at));
+    function table(info: typeof values) {
+      return (
+        <dl>
+          {info
+            .filter(([, v]) => v !== undefined && v !== "")
+            .map(([label, v]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+        </dl>
+      );
+    }
+    return (
+      <>
+        <Top title="Fiche produit" back={back}>
+          <button
+            aria-label="Modifier le produit"
+            onClick={() => navigate("edit")}
+          >
+            <Pencil />
+          </button>
+        </Top>
+        <Photo wide source={source} p={p} />
+        <div className="product-name">
+          <div>
+            <h2>{p.name}</h2>
+            <span>{subtitle(source, p, true)}</span>
+          </div>
+          <b
+            className={
+              !p.quantity ? "red" : p.quantity <= p.alertAt ? "warm" : "green"
+            }
+          >
+            {!p.quantity
+              ? "En rupture"
+              : p.quantity <= p.alertAt
+                ? "Stock faible"
+                : "En stock"}
+          </b>
+        </div>
+        <div className="surface specs">{table(values.slice(0, 6))}</div>
+        <button className="gold cta" onClick={() => adjustItem(p, false)}>
+          <Plus />
+          Ajouter du stock
+        </button>
+        <button
+          className="cancel"
+          aria-expanded={history}
+          onClick={() => show(!history)}
+        >
+          Voir les mouvements <ChevronRight />
+        </button>
+        {history && (
+          <div className="surface specs">
+            {rows.length
+              ? rows.map((m) => (
+                  <p key={m.id}>
+                    {new Date(m.at).toLocaleString("fr-FR")} ·{" "}
+                    {m.reason ?? m.kind} · {m.delta > 0 ? "+" : ""}
+                    {m.delta} {unit(p)}
+                  </p>
+                ))
+              : "Aucun mouvement"}
+          </div>
+        )}
+        <div className="line-actions">
+          <button onClick={() => adjustItem(p, true)}>
+            <Minus />
+            Retirer
+          </button>
+          <button
+            aria-pressed={!!p.favorite}
+            onClick={() => run(() => commit({ kind: "favorite", id }, source))}
+          >
+            <Star fill={p.favorite ? "currentColor" : "none"} />
+            Favori
+          </button>
+        </div>
+        <div className="surface specs">{table(values.slice(6))}</div>
+        {feedback}
+        <div className="line-actions">
+          <button onClick={() => navigate("copy")}>
+            <Copy />
+            Dupliquer
+          </button>
+          <button
+            className="red"
+            disabled={busy}
+            onClick={() => {
+              if (confirm("Archiver ce produit en conservant son historique ?"))
+                run(async () => {
+                  await commit({ kind: "archive", id }, source);
+                  back();
+                });
+            }}
+          >
+            <Archive />
+            Archiver
+          </button>
+        </div>
+      </>
+    );
+  }
+  function listing() {
+    return (
+      <>
+        <Top title="Produits et stocks">
+          <button
+            aria-label="Nouveau produit"
+            onClick={() => navigate("create")}
+          >
+            <SquarePlus />
+          </button>
+        </Top>
+        {pick && (
+          <button className="text-button" onClick={() => choose("")}>
+            {pick === "remove" ? "Retirer" : "Ajouter"} du stock · Choisir un
+            produit ×
+          </button>
+        )}
+        <div className="surface search-stock">
+          <Search />
+          <input
+            type="search"
+            aria-label="Rechercher un produit"
+            placeholder="Rechercher un produit"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <button
+            aria-label="Filtres et tri"
+            aria-expanded={filters}
+            onClick={() => expand(!filters)}
+          >
+            <SlidersHorizontal />
+          </button>
+        </div>
+        <div className="chips">
+          <button className={!cat ? "gold" : ""} onClick={() => category("")}>
+            Tous
+          </button>
+          {active.map((c) => (
+            <button
+              key={c.id}
+              className={cat === c.id ? "gold" : ""}
+              onClick={() => category(c.id)}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+        {filters && (
+          <div className="surface specs">
+            <label>
+              Trier par
+              <select value={sort} onChange={(e) => order(e.target.value)}>
+                {[
+                  "Initial",
+                  "Nom",
+                  "Stock croissant",
+                  "Stock décroissant",
+                  "Favoris",
+                ].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Marque
+              <select
+                value={brand}
+                onChange={(e) => filterBrand(e.target.value)}
+              >
+                <option value="">Toutes</option>
+                {source.brands.map((b) => (
+                  <option value={b.id} key={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="text-button"
+              aria-pressed={favorite}
+              onClick={() => star(!favorite)}
+            >
+              <Star fill={favorite ? "currentColor" : "none"} />
+              Favoris uniquement
+            </button>
+            <button
+              className="text-button"
+              onClick={() => {
+                star(false);
+                order("Initial");
+                filterBrand("");
+                category("");
+                filter(0);
+                search("");
+              }}
+            >
+              Tout réinitialiser
+            </button>
+          </div>
+        )}
+        <div className="surface">
+          <StockStats
+            data={data}
+            selected={status}
+            select={(n) => {
+              filter(n);
+              category("");
+              search("");
+              star(false);
+              filterBrand("");
+            }}
+          />
+        </div>
+        <div className="surface products">
+          {list.slice(0, limit).map((item) => (
+            <div className="stock-row" key={item.id}>
+              <button
+                className="item-head"
+                aria-label={item.name}
+                onClick={() =>
+                  pick ? adjustItem(item, pick === "remove") : detail(item.id)
+                }
+              >
+                <Photo p={item} source={source} />
+                <div>
+                  <b>
+                    {item.favorite ? "★ " : ""}
+                    {item.name === "Cartouches " + item.reference
+                      ? item.reference
+                      : item.name}
+                  </b>
+                  <span>{subtitle(source, item)}</span>
+                </div>
+              </button>
+              <button
+                aria-label={"Retirer " + item.reference}
+                onClick={() => adjustItem(item, true)}
+              >
+                <Minus />
+              </button>
+              <strong
+                className={
+                  !item.quantity
+                    ? "red"
+                    : item.quantity <= item.alertAt
+                      ? "warm"
+                      : ""
+                }
+              >
+                {item.quantity}
+              </strong>
+              <button
+                aria-label={"Ajouter " + item.reference}
+                onClick={() => adjustItem(item, false)}
+              >
+                <Plus />
+              </button>
+            </div>
+          ))}
+          {!list.length && (
+            <p className="empty">
+              {data.products.length
+                ? "Aucun résultat"
+                : "Aucune référence active"}
+            </p>
+          )}
+          <button className="restock-link" onClick={() => navigate("restock")}>
+            À réapprovisionner ({data.low + data.out}) <ChevronRight />
+          </button>
+        </div>
+        {list.length > limit && (
+          <button className="cancel" onClick={() => more(limit + 50)}>
+            Voir plus · {list.length - limit} autres références
+          </button>
+        )}
+        <div className="line-actions">
+          <button onClick={() => navigate("categories")}>
+            <Boxes />
+            Catégories
+          </button>
+          <button onClick={() => navigate("csv")}>
+            <FileSpreadsheet />
+            Import et export CSV
+          </button>
+        </div>
+        <a className="text-button" href="#lots">
+          <ChartNoAxesColumn />
+          Lots et péremptions
+        </a>
+      </>
+    );
+  }
+  return (
+    <div className="catalog">
+      {other ? (
+        <Editor
+          {...props}
+          key={screen}
+          original={screen === "create" ? undefined : p}
+          copy={screen === "copy"}
+          done={detail}
+          back={screen === "create" ? back : () => navigate("detail")}
+        />
+      ) : screen === "categories" ? (
+        <Categories {...props} back={back} />
+      ) : screen === "restock" ? (
+        <Restock {...props} back={back} />
+      ) : screen === "csv" ? (
+        <CsvView {...props} back={back} />
+      ) : screen === "detail" && p ? (
+        itemPage(p)
+      ) : (
+        listing()
+      )}
+      {adjust && (
+        <Adjust
+          {...props}
+          {...adjust}
+          close={() => {
+            open(undefined);
+            choose("");
+          }}
+        />
+      )}
+    </div>
+  );
+}

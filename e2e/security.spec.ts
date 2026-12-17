@@ -16,7 +16,7 @@ test("copie, contrôle sans écriture, annulation et restauration hors connexion
     if (
       !r.url().startsWith(baseURL!) ||
       r.method() !== "GET" ||
-      !/^($|index\.html|sw\.js|manifest\.webmanifest|icon-\d+\.png|workbox-[\w-]+\.js|emblem\.svg|(?:engraving|rose)\.webp|assets\/dm-(?:sans-latin-wght|serif-display-latin-400)-normal-[\w-]+\.woff2|assets\/index-[\w-]+\.(js|css))$/.test(
+      !/^($|index\.html|sw\.js|manifest\.webmanifest|icon-\d+\.png|workbox-[\w-]+\.js|emblem\.svg|(?:engraving|rose|catalogue)\.webp|assets\/dm-(?:sans-latin-wght|serif-display-latin-400)-normal-[\w-]+\.woff2|assets\/index-[\w-]+\.(js|css))$/.test(
         path,
       )
     )

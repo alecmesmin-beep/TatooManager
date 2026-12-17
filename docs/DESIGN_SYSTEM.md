@@ -48,3 +48,13 @@ Les [captures Playwright](TESTING.md#mission-03) du 17 décembre à 9 h 41 utili
 - La barre système et l’indicateur de geste appartiennent à iOS. Les captures navigateur ne les dessinent pas.
 - La démo est signalée. Un lien Voir tout ouvre les alertes supplémentaires. Les pluriels s’adaptent aux compteurs et les cartes suivantes apparaissent par défilement.
 - Les zones tactiles et les marges s’adaptent au support. Le thème clair décline la référence sombre sur ivoire. L’icône déjà installée peut rester en cache sur iOS.
+
+## Catalogue 0.5.0
+
+La direction artistique de la mission 03 et les six maquettes des trois planches de la mission 04 ont été validées. Les vues de référence sont reproduites par des composants React. Utiliser le mode démonstration sombre à 390 px pour les comparer.
+
+- Le catalogue associe titre en sérif, recherche, catégories défilantes, compteurs, cinq premières références et commandes circulaires. Les filtres et le chargement des références suivantes complètent la planche.
+- La fiche emploie une photographie panoramique, une pastille d’état et des détails séparés par des filets. Le formulaire ajoute le nom, les champs de rangement et un volet dépliable. Il défile pour conserver des cibles confortables.
+- Le panneau d’ajustement conserve la barre de saisie, le sélecteur d’opération, le choix du conditionnement et la comparaison avant/après. Le bouton principal reformule la quantité en unités.
+- Les catégories utilisent sept dessins vectoriels originaux or ou bronze sur grille de 56 points. Les poignées utilisent les événements de pointeur. Le réassort propose quatre exemples pour 68 € en démo, ainsi qu’une commande supplémentaire d’export.
+- Les photos d’illustration originales sont regroupées dans `public/catalogue.webp` et cadrées en CSS. Les visuels, les formes des icônes et les espacements diffèrent des planches. Le badge Démo reste visible. Aucune barre système fictive. Les images utilisateur sont affichées depuis des URL de Blob temporaires révoquées au démontage.

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { schemas, type Row, type Store, count } from "./entities";
+import { proportional } from "./ledger";
 import { invariant, replay } from "./ledger";
 
 export const stores = Object.keys(schemas) as Store[];
@@ -69,6 +70,7 @@ export function audit(raw: unknown) {
   const byReceipt = group(data.receiptLines, (l) => l.receiptId);
   for (const p of data.products) {
     get("categories", p.categoryId);
+    if (p.photoId) check(get("documents", p.photoId).kind === "PRODUCT_PHOTO");
     if (p.brandId) get("brands", p.brandId);
     let total = 0,
       value = 0;
@@ -84,7 +86,14 @@ export function audit(raw: unknown) {
   for (const lot of data.lots) get("products", lot.productId);
   for (const m of data.movements) {
     get("lots", m.lotId);
-    if (m.delta > 0) check(m.valueDeltaCents % m.delta === 0);
+    if (m.pricing)
+      check(
+        (m.kind === "OPENING" || m.kind === "CORRECTION") &&
+          m.delta > 0 &&
+          m.valueDeltaCents ===
+            proportional(m.pricing.cents ?? 0, m.delta, m.pricing.size),
+      );
+    else if (m.delta > 0) check(m.valueDeltaCents % m.delta === 0);
     if (m.kind === "SESSION") get("sessions", m.sourceId);
     if (m.kind === "RECEIPT") get("receiptLines", m.sourceId);
   }
@@ -130,7 +139,11 @@ export function audit(raw: unknown) {
   function files(ids: string[], owner: string | undefined, photo: boolean) {
     for (const id of ids) {
       const file = get("documents", id);
-      check(file.clientId === owner && (file.kind === "PHOTO") === photo);
+      check(
+        file.kind !== "PRODUCT_PHOTO" &&
+          file.clientId === owner &&
+          (file.kind === "PHOTO") === photo,
+      );
     }
   }
   for (const s of data.sessions) {

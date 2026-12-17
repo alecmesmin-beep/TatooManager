@@ -32,3 +32,13 @@ Une requête réactive Dexie regroupe les lectures du tableau de bord dans une t
 Le domaine calcule les indicateurs sur cette projection ou sur un jeu temporaire de démonstration. Le jeu fictif est construit en mémoire et ne possède aucun accès aux repositories. Les préférences de démonstration restent temporaires. Seul le thème initial est repris. Les outils de sauvegarde, de restauration et de stockage réel sont démontés en démo. Le générateur d’archives lit toujours directement la base. Quitter, réinitialiser ou recharger détruit les modifications de démo.
 
 Les styles, ressources et écarts visuels sont décrits dans [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Workbox précache également les SVG, WebP et WOFF2 locaux. Aucune ressource externe n’est requise au lancement.
+
+## Catalogue 0.5.0
+
+Les écrans Catalog, Product et StockTools utilisent une projection enrichie avec catégories, marques et photos de produits résolues par identifiant. Les pièces client restent hors de la projection. Le service photo prépare le JPEG avant la transaction. Papa Parse, intégré au paquet local, lit et produit les CSV. Les ressources d’illustration sont précachées par les règles WebP existantes.
+
+Chaque intention passe par `applyCatalog`. Le profil local utilise `commitCatalog` dans une transaction Dexie qui relit les tables, détecte les changements depuis l’aperçu, applique les règles, écrit les différences et incrémente la révision. Une intervention concurrente sur le catalogue impose de reprendre l’aperçu. Les photos sont identifiées par UUID et remplacées avec un nouvel identifiant. La démo appelle directement le domaine sur sa propre projection en mémoire. La requête réactive rafraîchit l’accueil.
+
+Le coût du contrôle est proportionnel au catalogue et au journal pour chaque opération simple. La comparaison porte sur les enregistrements et identifiants de fichiers. Les imports volumineux, les traitements par lots et le chargement à la demande des photos méritent de futures mesures sur iPhone.
+
+Pour la compatibilité avec les contextes WebKit éphémères, les nouveaux JPEG du catalogue sont enregistrés sous forme d’ArrayBuffer. La lecture Dexie les expose comme Blob, y compris à l’export. Le lecteur accepte aussi les anciens Blob. La création et la restauration préparent les octets avant la transaction. Cette adaptation ne modifie aucun document client.

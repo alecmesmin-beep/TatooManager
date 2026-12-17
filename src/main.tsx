@@ -24,12 +24,16 @@ import {
   type Sheet,
 } from "./ui/Navigation";
 import { Personalize } from "./ui/Personalize";
+import { Catalog, pages } from "./ui/Catalog";
+import { applyCatalog } from "./domain/catalog";
+import { commitCatalog } from "./persistence/catalog";
 import { Inventory, panels, SettingsView } from "./ui/Views";
 import { Content, Home, Visits } from "./ui/Dashboard";
 import "./style.css";
 
 const route = () => location.hash.slice(1) || "accueil";
 function App() {
+  const [catalogKey, restart] = useState(0);
   const [page, navigate] = useState(route);
   const [sheet, open] = useState<Sheet | null>(null);
   const [offline, ready] = useState(false);
@@ -211,8 +215,27 @@ function App() {
           {error ? "Tableau de bord indisponible." : "Lecture des données…"}
         </p>
       );
-    if (page === "stocks" || page === "lots")
-      return <Inventory data={data} lots={page === "lots"} />;
+    if (pages.includes(page))
+      return (
+        <Catalog
+          key={catalogKey}
+          page={page}
+          data={data}
+          source={source}
+          demo={!!demo}
+          mask={active!.layout.mask}
+          commit={async (cmd, expected) => {
+            if (demo) {
+              const next = applyCatalog(expected, cmd);
+              setDemo({ ...demo, source: next });
+            } else {
+              const next = await commitCatalog(db, expected, cmd);
+              setReal(next);
+            }
+          }}
+        />
+      );
+    if (page === "lots") return <Inventory data={data} />;
     if (page === "seances" || page === "entrainements")
       return (
         <>
@@ -277,10 +300,14 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.4.0</span>
+          <span>v0.5.0</span>
         </footer>
       </main>
-      <Navigation page={page} quick={quick} />
+      <Navigation
+        resetStocks={() => restart((k) => k + 1)}
+        page={pages.includes(page) ? "stocks" : page}
+        quick={quick}
+      />
       {sheet && (
         <Modal
           key={sheet.title}

@@ -30,7 +30,9 @@ for (const width of [375, 820, 1280]) {
       await expect(page.getByText("Disponible hors connexion")).toBeVisible();
       await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
       await page.getByText("Stocks", { exact: true }).click();
-      await expect(page.getByText(/Produits, lots/)).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Produits et stocks" }),
+      ).toBeVisible();
       await page
         .locator("header")
         .getByRole("link", { name: "Paramètres" })
@@ -138,7 +140,7 @@ test("migration 0.1.0 puis réouverture hors ligne", async ({
       }),
   );
   await page.goto("./#parametres");
-  await expect(page.getByText("v0.4.0")).toBeVisible();
+  await expect(page.getByText("v0.5.0")).toBeVisible();
   await expect(page.getByText("Sombre")).toHaveAttribute(
     "aria-pressed",
     "true",

@@ -12,12 +12,46 @@ const named = { id, name: label };
 const archived = { archivedAt: timestamp.optional() };
 export const directory = z.strictObject({ ...named, ...archived });
 export const supplier = directory.extend({ email: z.email().optional() });
+export const icons = [
+  "Cartouches",
+  "Encres",
+  "Hygiène",
+  "Protections",
+  "Transfert",
+  "Entraînement",
+  "Accessoires",
+] as const;
+export const category = directory.extend({
+  icon: z.enum(icons).optional(),
+  position: count.optional(),
+});
+export const packaging = z.strictObject({
+  name: label,
+  size: quantity,
+  cents: cents.optional(),
+});
 export const product = directory.extend({
   reference: label.toUpperCase(),
   categoryId: id,
   brandId: id.optional(),
   unit: z.enum(["piece", "ml", "µl", "g", "mg", "mm"]),
   alertAt: count,
+  customUnit: label.optional(),
+  pack: packaging.optional(),
+  model: label.optional(),
+  description: notes.optional(),
+  notes: notes.optional(),
+  location: label.optional(),
+  target: count.optional(),
+  favorite: z.boolean().optional(),
+  photoId: id.optional(),
+  diameter: z.number().positive().max(10).optional(),
+  configuration: label.optional(),
+  needles: quantity.optional(),
+  taper: label.optional(),
+  color: label.optional(),
+  range: label.optional(),
+  capacity: z.number().positive().optional(),
 });
 export const lot = z.strictObject({
   id,
@@ -41,12 +75,17 @@ export const documentSchema = z
   .strictObject({
     id,
     clientId: id.optional(),
-    kind: z.enum(["PHOTO", "CONSENT", "DOCUMENT"]),
+    kind: z.enum(["PHOTO", "CONSENT", "DOCUMENT", "PRODUCT_PHOTO"]),
     at: timestamp,
     file: z.instanceof(Blob).refine((b) => b.size > 0, "Fichier vide"),
   })
   .refine(
-    (row) => row.kind === "PHOTO" || row.clientId !== undefined,
+    (row) =>
+      row.kind === "PRODUCT_PHOTO"
+        ? !row.clientId &&
+          row.file.type === "image/jpeg" &&
+          row.file.size <= 512 * 1024
+        : row.kind === "PHOTO" || row.clientId !== undefined,
     "Client requis pour ce document",
   )
   .refine(
@@ -110,6 +149,8 @@ export const movement = z
     valueDeltaCents: z.int(),
     reason: label.optional(),
     counted: count.optional(),
+    pricing: packaging.optional(),
+    operationId: id.optional(),
   })
   .refine((row) => {
     switch (row.kind) {
@@ -197,7 +238,7 @@ export const finance = financeInput
   .refine((row) => !!row.sessionType === !!row.sessionId);
 
 export const schemas = {
-  categories: directory,
+  categories: category,
   brands: directory,
   suppliers: supplier,
   products: product,
