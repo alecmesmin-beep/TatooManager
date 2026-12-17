@@ -1,9 +1,26 @@
 import { z } from "zod";
-import { dose, inkLog, opened, quantity, schemas, type Row } from "./entities";
+import {
+  newId,
+  operations,
+  dose,
+  inkLog,
+  opened,
+  quantity,
+  schemas,
+  type Row,
+} from "./entities";
 import type { Source } from "./dashboard";
-import { allocate, civil, deadline, portions } from "./lots";
+import {
+  stockParts,
+  ink,
+  type Line,
+  allocate,
+  civil,
+  deadline,
+  portions,
+} from "./lots";
 import { balances, type Product } from "./catalog";
-import { invariant } from "./ledger";
+import { invariant, withdrawal } from "./ledger";
 
 // Nanolitres entiers. Une capsule au quart reste exacte à trois décimales de ml.
 export function volume(input: string) {
@@ -33,6 +50,9 @@ export type InkAction = {
   key: string;
   before?: number;
   input: Dose;
+  skip?: boolean;
+  links?: import("./entities").Operations["links"];
+  related?: string;
   reason: string;
   opening?: z.infer<typeof opened>;
   sessionId?: string;
@@ -74,7 +94,10 @@ export function estimate(
   const used =
     input.mode === "ml"
       ? input.volume
-      : input.number * input.capacity * (input.fill / 100);
+      : cups(input).reduce(
+          (n, x) => n + x.number * x.capacity * (x.fill / 100),
+          0,
+        );
   invariant(
     Number.isSafeInteger(used) && used > 0 && used <= level,
     "Volume invalide ou supérieur au niveau restant.",
@@ -112,7 +135,7 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
   const { after, cost } = estimate(state, cmd.input);
   const { mode } = cmd.input;
   const discard = mode === "discard";
-  const use = mode === "ml" || mode === "capsules";
+  const use = mode === "ml" || mode === "capsules" || mode === "mix";
   invariant(discard || mode === "adjust" || !part.block, "Flacon bloqué.");
   invariant(cmd.reason.trim(), "Motif obligatoire.");
   let opening = b.opened;
@@ -124,6 +147,45 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
         deadline(opening) >= civil(),
       "Ouverture invalide ou échéance dépassée.",
     );
+  }
+  if (mode === "mix") {
+    const links = { ...(cmd.links ?? data.operations?.links) };
+    for (const size of ["S", "M", "L"] as const)
+      if (!links[size]) delete links[size];
+    for (const x of cmd.input.lines) {
+      invariant(
+        x.productId || cmd.skip,
+        "Confirmez les tailles sans déduction.",
+      );
+      if (x.productId) links[x.size] = x.productId;
+      else delete links[x.size];
+    }
+    data.operations = operations.parse({
+      ...data.operations,
+      links,
+      last: cmd.input.lines.at(-1)!.size,
+    });
+    for (const { p: product, lines, amount } of planCups(data, cmd.input)) {
+      const start = data.movements.length;
+      allocate(
+        data,
+        product,
+        {
+          kind: "adjust",
+          productId: product.id,
+          id: newId(),
+          before: 0,
+          pack: false,
+          remove: true,
+          amount,
+          lines,
+          reason: "Utilisation de capsules",
+        },
+        amount,
+        at,
+      );
+      for (const m of data.movements.slice(start)) m.related = cmd.id;
+    }
   }
   const log = inkLog.parse({
     id: cmd.id,
@@ -139,6 +201,7 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
     price: state.price,
     cost,
     sessionId: cmd.sessionId,
+    related: cmd.related,
   });
   items[index] = {
     ...b,
@@ -171,4 +234,69 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
       1,
       at,
     );
+}
+
+export function cups(d: Dose) {
+  return d.mode === "mix" ? d.lines : d.mode === "capsules" ? [d] : [];
+}
+export function summary(d: Dose) {
+  const lines = cups(d);
+  const used =
+    d.mode === "ml"
+      ? d.volume
+      : lines.reduce((n, x) => n + x.number * x.capacity * (x.fill / 100), 0);
+  if (!used)
+    return d.mode === "adjust"
+      ? "Correction · " + ml(d.volume) + " ml"
+      : d.mode === "finish"
+        ? "Flacon terminé"
+        : "Mise au rebut";
+  return (
+    ml(used) +
+    " ml" +
+    (lines.length
+      ? " · " +
+        lines
+          .map(
+            (x) =>
+              x.number + " capsule" + (x.number > 1 ? "s" : "") + " " + x.size,
+          )
+          .join(" + ")
+      : "")
+  );
+}
+export function planCups(data: Source, d: Dose) {
+  const needs = new Map<string, number>();
+  for (const x of cups(d))
+    if (x.productId)
+      needs.set(x.productId, (needs.get(x.productId) ?? 0) + x.number);
+  return Array.from(needs, ([id, amount]) => {
+    const p = data.products.find((p) => p.id === id && !p.archivedAt);
+    invariant(
+      p && !ink(data.categories.find((c) => c.id === p.categoryId)),
+      "Référence de capsules indisponible.",
+    );
+    let remaining = amount,
+      cost = 0,
+      known = true;
+    const lines: Line[] = [];
+    for (const b of stockParts(data, p)) {
+      if (b.block || b.key || !remaining) continue;
+      const n = Math.min(remaining, b.amount);
+      lines.push({ lotId: b.lot.id, amount: n });
+      const balance = balances(data, id).find((x) => x.id === b.lot.id)!;
+      cost += withdrawal(balance, n);
+      if (
+        !balance.valueCents ||
+        data.movements.some((m) => m.lotId === b.lot.id && m.unknownPrice)
+      )
+        known = false;
+      remaining -= n;
+    }
+    invariant(
+      !remaining,
+      p.name + " · Il manque " + remaining + " capsule(s) disponible(s).",
+    );
+    return { p, amount, lines, cost: known ? cost : undefined };
+  });
 }

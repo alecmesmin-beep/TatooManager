@@ -16,13 +16,14 @@ const descriptor = z.strictObject({
   sha256: z.string().length(64),
   original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
-const archiveVersion = { source: "0.6.1", schema: 6 } as const;
+const archiveVersion = { source: "0.7.0", schema: 7 } as const;
 const contents = z.strictObject({
   created: z.iso.datetime(),
   settings: settingsSchema,
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 const payload = z.discriminatedUnion("source", [
+  contents.extend({ source: z.literal("0.6.1"), schema: z.literal(6) }),
   contents.extend({ source: z.literal("0.6.0"), schema: z.literal(5) }),
   contents.extend({ source: z.literal("0.5.0"), schema: z.literal(4) }),
   contents.extend({ source: z.literal("0.4.0"), schema: z.literal(4) }),

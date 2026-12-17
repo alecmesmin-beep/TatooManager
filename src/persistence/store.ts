@@ -55,7 +55,7 @@ export class StoreAccess {
   write<T>(fn: () => Promise<T>) {
     return this.db.transaction(
       "rw",
-      [...Object.keys(schemas), "device"],
+      [...Object.keys(schemas), "device", "settings"],
       async () => {
         const result = await fn();
         await changed(this.db);

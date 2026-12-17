@@ -250,3 +250,259 @@ it("refuse la répétition d’un dosage et garde le prix à réception malgré 
     /déjà/,
   );
 });
+
+import { linesFor, difference } from "../domain/counting";
+import { journal } from "../domain/journal";
+import { stockParts } from "../domain/lots";
+import { summary } from "../domain/ink";
+function mixed(data: Source) {
+  const [p, c] = [data.products[3], data.products[8]];
+  const l = data.lots[5],
+    b = l.bottles![0];
+  const input = {
+    mode: "mix",
+    lines: [
+      {
+        size: "L",
+        capacity: volume("2"),
+        number: 2,
+        fill: 100,
+        productId: c.id,
+      },
+    ],
+  } as const;
+  const cmd: InkAction = {
+    kind: "ink",
+    productId: p.id,
+    id: newId(),
+    lotId: l.id,
+    key: b.key,
+    before: b.level,
+    reason: "Utilisation",
+    input: { mode: "mix", lines: [...input.lines] },
+  };
+  return { cmd, p, c };
+}
+it("relie les doses et les sorties physiques sans réévaluer les anciens tarifs", () => {
+  const data = demonstration(new Date());
+  const { cmd, p, c } = mixed(data);
+  const next = applyCatalog(data, cmd);
+  expect(balances(next, c.id)[0].quantity).toBe(8);
+  const b = next.lots[5].bottles![0];
+  expect(b.level).toBe(volume("18,5"));
+  expect(b.logs![0].cost).toBeCloseTo(186.6667, 3);
+  expect(next.lots[5].bottles!.reduce((n, x) => n + x.level!, 0)).toBe(
+    volume("108,5"),
+  );
+  expect(summary(cmd.input)).toBe("4 ml · 2 capsules L");
+  expect(next.operations?.last).toBe("L");
+  const row = journal(next).find((x) => x.id === cmd.id)!;
+  expect(row.delta).toBe(0);
+  expect(journal(next).filter((x) => x.related === cmd.id)).toHaveLength(1);
+  p.pack!.cents = 2000;
+  next.categories[1].cups = [1, 2, 3];
+  expect(journal(next).find((x) => x.id === cmd.id)?.value).toBe(row.value);
+  expect(() => applyCatalog(next, cmd)).toThrow();
+});
+it("agrège S et M sur une référence et bloque en totalité si insuffisante", () => {
+  const data = demonstration(new Date());
+  const { cmd, c } = mixed(data);
+  cmd.input = {
+    mode: "mix",
+    lines: [
+      { size: "S", capacity: 500000, number: 1, fill: 100, productId: c.id },
+      { size: "M", capacity: 1000000, number: 2, fill: 50, productId: c.id },
+    ],
+  };
+  const next = applyCatalog(data, cmd);
+  expect(next.lots[5].bottles![0].level).toBe(volume("21"));
+  expect(next.lots[5].bottles![0].logs![0].cost).toBe(70);
+  expect(balances(next, c.id)[0].quantity).toBe(7);
+  expect(summary(cmd.input)).toBe("1,5 ml · 1 capsule S + 2 capsules M");
+  data.movements.find((m) => m.lotId === c.id)!.delta = 1;
+  const original = structuredClone(data);
+  expect(() => applyCatalog(data, cmd)).toThrow(/manque/);
+  expect(data).toEqual(original);
+  expect(() => applyCatalog(data, mixed(data).cmd)).toThrow(/manque/);
+  expect(summary({ mode: "ml", volume: 1500000 })).toBe("1,5 ml");
+});
+it("compte les boîtes une fois, distingue zéro, vide, annulation et conflit", () => {
+  const data = demonstration(new Date()),
+    p = data.products[1];
+  data.movements.find((m) => m.lotId === p.id)!.delta = 37;
+  const lines = linesFor(data, p),
+    x = lines[0];
+  expect(difference(x).entered).toBe(false);
+  x.units = "0";
+  expect(difference(x).delta).toBe(-37);
+  x.boxes = "1";
+  x.units = "15";
+  expect(difference(x).delta).toBe(-2);
+  const sheet = {
+    id: newId(),
+    at: new Date().toISOString(),
+    reason: "Comptage",
+    lines,
+  };
+  const draft = applyCatalog(data, { kind: "count", action: "save", sheet });
+  expect(
+    applyCatalog(draft, { kind: "count", action: "cancel", sheet }).movements,
+  ).toEqual(data.movements);
+  const cmd = { kind: "count", action: "confirm", sheet } as const;
+  const result = applyCatalog(draft, cmd);
+  expect(balances(result, p.id)[0].quantity).toBe(35);
+  expect(() => applyCatalog(result, cmd)).toThrow();
+  const held = applyCatalog(draft, {
+    kind: "event",
+    lotId: p.id,
+    hold: true,
+    reason: "Contrôle",
+  });
+  expect(() => applyCatalog(held, cmd)).toThrow();
+  const fresh = linesFor(held, p);
+  fresh[0].units = "39";
+  fresh[1].units = "2";
+  const blocked = applyCatalog(held, {
+    ...cmd,
+    sheet: { ...sheet, lines: fresh },
+  });
+  expect(stockParts(blocked, p).every((b) => b.block)).toBe(true);
+});
+it("restaure brouillon et niveaux, refuse les validations concurrentes", async () => {
+  const db = database(),
+    dest = database();
+  const current = await commitCatalog(
+    db,
+    await commitCatalog(db, empty(), save),
+    receive,
+  );
+  const lines = linesFor(current, product);
+  lines[0].level = "15,5";
+  lines[1].units = "0";
+  const sheet = {
+    id: newId(),
+    at: new Date().toISOString(),
+    reason: "Contrôle",
+    lines,
+  };
+  const draft = await commitCatalog(db, current, {
+    kind: "count",
+    action: "save",
+    sheet,
+  });
+  const secret = newId();
+  const { file } = await generate(db, secret, secret);
+  await (await prepareRestore(dest, file, secret)).replace(true);
+  expect((await readDashboard(dest)).operations).toEqual(draft.operations);
+  const cmd = { kind: "count", action: "confirm", sheet } as const;
+  const results = await Promise.allSettled([
+    commitCatalog(db, draft, cmd),
+    commitCatalog(db, draft, cmd),
+  ]);
+  expect(results.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+  const result = await readDashboard(db);
+  expect(result.operations?.reports).toHaveLength(1);
+  expect(result.lots[0].bottles![0].level).toBe(volume("15,5"));
+  expect(result.movements.at(-1)).toBeDefined();
+  const copy = await generate(db, secret, secret);
+  await (await prepareRestore(dest, copy.file, secret)).replace(true);
+  expect((await readDashboard(dest)).lots).toEqual(result.lots);
+});
+it("une opération au dernier ml avec capsules résiste au double appui et à la restauration", async () => {
+  const db = database(),
+    dest = database();
+  const current = await commitCatalog(
+    db,
+    await commitCatalog(db, empty(), save),
+    receive,
+  );
+  const cat = { id: newId(), name: "Accessoires" };
+  const cup = {
+    ...product,
+    categoryId: cat.id,
+    id: newId(),
+    name: "Capsules",
+    reference: "C",
+    capacity: undefined,
+  };
+  const added = await commitCatalog(db, current, {
+    kind: "save",
+    entry: { product: cup, category: cat },
+    edit: false,
+  });
+  const stocked = await commitCatalog(db, added, {
+    ...receive,
+    id: newId(),
+    productId: cup.id,
+  });
+  const l = stocked.lots.find((x) => x.productId === product.id)!;
+  const first = await commitCatalog(
+    db,
+    stocked,
+    use(base, {
+      lotId: l.id,
+      key: l.bottles![0].key,
+      input: { mode: "ml", volume: volume("29") },
+    }),
+  );
+  const cmd = use(base, {
+    lotId: l.id,
+    key: l.bottles![0].key,
+    before: volume("1"),
+    input: {
+      mode: "mix",
+      lines: [
+        {
+          size: "M",
+          number: 1,
+          capacity: volume("1"),
+          fill: 100,
+          productId: cup.id,
+        },
+      ],
+    },
+  });
+  const settled = await Promise.allSettled([
+    commitCatalog(db, first, cmd),
+    commitCatalog(db, first, cmd),
+  ]);
+  expect(settled.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+  const after = await readDashboard(db);
+  expect(balances(after, cup.id)[0].quantity).toBe(1);
+  expect(balances(after, product.id)[0].quantity).toBe(1);
+  expect(journal(after).filter((x) => x.delta === -1)).toHaveLength(2);
+  const secret = newId();
+  const { file } = await generate(db, secret, secret);
+  await (await prepareRestore(dest, file, secret)).replace(true);
+  const restored = await readDashboard(dest);
+  expect(restored.operations?.links?.M).toBe(cup.id);
+  expect(journal(restored)).toEqual(journal(after));
+});
+it("rejette un inventaire si une écriture échoue après le compte rendu", async () => {
+  const db = database();
+  const data = await commitCatalog(
+    db,
+    await commitCatalog(db, empty(), save),
+    receive,
+  );
+  const lines = linesFor(data, product);
+  lines[0].units = "0";
+  const sheet = {
+    id: newId(),
+    at: new Date().toISOString(),
+    reason: "Essai",
+    lines,
+  };
+  const draft = await commitCatalog(db, data, {
+    kind: "count",
+    action: "save",
+    sheet,
+  });
+  db.table("movements").hook("creating", () => {
+    throw new Error("Échec simulé");
+  });
+  await expect(
+    commitCatalog(db, draft, { kind: "count", action: "confirm", sheet }),
+  ).rejects.toThrow("Échec simulé");
+  expect(await readDashboard(db)).toEqual(draft);
+});

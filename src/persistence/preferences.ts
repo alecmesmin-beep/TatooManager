@@ -1,3 +1,4 @@
+import { operations } from "../domain/entities";
 import type Dexie from "dexie";
 import { z } from "zod";
 import { layout } from "../domain/layout";
@@ -12,6 +13,7 @@ export const frequency = z.enum([
   "Mensuelle",
 ]);
 export const preference = z.discriminatedUnion("key", [
+  z.strictObject({ key: z.literal("operations"), value: operations }),
   z.strictObject({ key: z.literal("layout"), value: layout }),
   z.strictObject({ key: z.literal("theme"), value: theme }),
   z.strictObject({ key: z.literal("frequency"), value: frequency }),

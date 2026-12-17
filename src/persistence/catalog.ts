@@ -32,12 +32,21 @@ export async function commitCatalog(
     if (entry.photo) bytes.set(entry.photo, await entry.photo.arrayBuffer());
   return new StoreAccess(db).write(async () => {
     const current = await readDashboard(db);
+    invariant(
+      JSON.stringify(current.operations) ===
+        JSON.stringify(expected.operations),
+      "Données modifiées. Rouvrez l’écran.",
+    );
     for (const key of keys)
       invariant(
         JSON.stringify(current[key]) === JSON.stringify(expected[key]),
         "Catalogue modifié. Rouvrez cet écran avant de valider.",
       );
     const next = applyCatalog(current, command);
+    if (next.operations !== current.operations)
+      await db
+        .table("settings")
+        .put({ key: "operations", value: next.operations });
     for (const name of keys) {
       const table = db.table(name === "photos" ? "documents" : name);
       const previous = new Map<string, unknown>(

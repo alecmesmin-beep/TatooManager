@@ -1,3 +1,4 @@
+import { tone, flag } from "./LotState";
 import { specs, suggest } from "../domain/cartridges";
 import { civil, tracked, stockParts, type Line } from "../domain/lots";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -370,19 +371,17 @@ export function Adjust({
                           patch(i, { lotId: b.lot.id, key: b.key })
                         }
                       >
-                        <span>
+                        <span className={tone(b)}>
                           {selected ? "✓" : "○"} {b.lot.number ?? "Sans numéro"}{" "}
                           {b.index ? "· Flacon " + b.index : ""}{" "}
-                          {j === 0 && !b.block && b.date
-                            ? "· Expire en premier"
-                            : ""}
+                          {j === 0 && !b.block && b.date ? "· Proposé" : ""}
                         </span>
                         <small>
                           {b.amount}
                           {selected ? " → " + (b.amount - r.amount) : ""} ·{" "}
                           {b.date?.split("-").reverse().join("/") ??
                             "Sans date"}{" "}
-                          {b.block}
+                          {flag(b)}
                         </small>
                       </button>
                     );

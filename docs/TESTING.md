@@ -125,3 +125,13 @@ Validation iPhone réservée à Alec après autorisation de mise à disposition 
 5. Hors démo, dans un profil isolé, créer un flacon fictif de 30 ml à 14 €. Consommer 29 ml, fermer et relancer en mode avion. Vérifier 1 ml puis consommer le reste. Vérifier une seule sortie. Tester la restauration sur une base isolée.
 
 Les captures Playwright 05A sont jointes aux artefacts de CI. Le viewport réduit simule la place disponible pour le clavier. Il ne valide pas le clavier natif de Safari.
+
+## Mission 06
+
+Recette proposée à Alec sur iPhone après autorisation de déploiement. La prévisualisation reste en 0.6.1. Utiliser uniquement des données fictives. Conserver l’installation et sauvegarder le profil de test avant la migration.
+
+1. Après mise à disposition, relancer en ligne depuis la même icône. Vérifier v0.7.0, les photos, les quantités, les préférences et la mention Disponible hors connexion. Vérifier une copie 0.6.1 sans écriture. Réserver toute restauration à une base isolée.
+2. En démo, vérifier les filtres RL et RS. Dans Encres → Encre noire, contrôler la suggestion du premier flacon NO-17 et les états des lots. Lier L à Capsules D-11, choisir deux L pleines et confirmer. Attendre 4 ml, 1,87 € d’encre, 18,5 ml restants, 62 %, 8,63 € et 108,5 ml utilisables pour NO-17. Vérifier deux capsules en moins. Le coût des capsules reste séparé.
+3. Réinitialiser la démo avant chaque cas. Essayer une S pleine et deux M à 50 % pour 1,5 ml et 0,70 €. Comparer avec 1,5 ml saisi au clavier décimal sans capsule. Vérifier les lignes simples datées et le détail via Plus → Gestion → Historique des mouvements. Chercher NO-17 puis combiner période et opération. Revenir à la fiche.
+4. Dans un profil de test hors démo, préparer un lot de 37 cartouches. Stocks → Faire un inventaire. Saisir une boîte de 20 et 15 unités. Enregistrer le brouillon, fermer, passer en mode avion et relancer. Reprendre, vérifier −2 et confirmer avec motif. Vérifier 35, un seul rapport et les mouvements. Essayer aussi le vide, le zéro, l’annulation et une modification du lot entre enregistrement et reprise.
+5. Contrôler les thèmes clair et sombre, le défilement, le clavier natif et la confirmation. Quitter la démo et vérifier que les essais fictifs ne sont pas repris dans les données personnelles.

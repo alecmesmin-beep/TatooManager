@@ -1,3 +1,4 @@
+import { applyCount, type Counting } from "./counting";
 import { applyInk, type InkAction } from "./ink";
 import {
   category,
@@ -39,6 +40,7 @@ export type Adjustment = {
   id: string;
 };
 export type Command =
+  | Counting
   | Adjustment
   | EventCommand
   | InkAction
@@ -209,6 +211,9 @@ export function applyCatalog(source: Source, cmd: Command): Source {
   };
   const at = new Date().toISOString();
   switch (cmd.kind) {
+    case "count":
+      applyCount(data, cmd, at);
+      break;
     case "ink":
       applyInk(data, cmd, at);
       break;
