@@ -61,31 +61,54 @@ function Empty({
     </div>
   );
 }
-export function StockStats({ data }: { data: Dashboard }) {
+export function StockStats({
+  data,
+  selected,
+  select,
+}: {
+  data: Dashboard;
+  selected?: number;
+  select?: (n: number) => void;
+}) {
   return (
-    <a className="stats" href="#stocks">
+    <div className="stats">
       {(
         [
           [Package, data.products.length, "Référence", ""],
           [TriangleAlert, data.low, "Stock faible", "warm"],
           [CircleSlash, data.out, "Rupture", "red"],
         ] as const
-      ).map(([Icon, n, text, tone]) => (
-        <div key={text}>
-          <strong>
-            <Icon className={tone} />
-            {n}
-          </strong>
-          <span>
-            {n > 1
-              ? text === "Stock faible"
-                ? "Stocks faibles"
-                : text + "s"
-              : text}
-          </span>
-        </div>
-      ))}
-    </a>
+      ).map(([Icon, n, text, tone], i) => {
+        const inner = (
+          <div>
+            <strong>
+              <Icon className={tone} />
+              {n}
+            </strong>
+            <span>
+              {n > 1
+                ? text === "Stock faible"
+                  ? "Stocks faibles"
+                  : text + "s"
+                : text}
+            </span>
+          </div>
+        );
+        return select ? (
+          <button
+            key={text}
+            aria-pressed={selected === i}
+            onClick={() => select(i)}
+          >
+            {inner}
+          </button>
+        ) : (
+          <a key={text} href={"#" + ["stocks", "low", "out"][i]}>
+            {inner}
+          </a>
+        );
+      })}
+    </div>
   );
 }
 function Cartridge({ className }: { className: string }) {

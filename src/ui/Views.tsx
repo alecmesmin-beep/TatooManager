@@ -86,62 +86,25 @@ export function SettingsView({
     </>
   );
 }
-export function Inventory({
-  data,
-  lots = false,
-}: {
-  data: Dashboard;
-  lots?: boolean;
-}) {
+export function Inventory({ data }: { data: Dashboard }) {
   return (
     <>
-      <h1>{lots ? "Lots et péremptions" : "Produits et stocks"}</h1>
+      <h1>Lots et péremptions</h1>
       <div className="surface">
-        {lots
-          ? data.lots.map((l) => (
-              <div className="row" key={l.id}>
-                <div>
-                  <b>{l.name}</b>
-                  <span>
-                    Lot {l.number ?? "non documenté"} ·{" "}
-                    {l.expiresOn ?? "Sans date"}
-                  </span>
-                </div>
-                <strong>{l.quantity}</strong>
-              </div>
-            ))
-          : data.products.map((p) => (
-              <div className="row" key={p.id}>
-                <div>
-                  <b>{p.name}</b>
-                  <span>{p.reference}</span>
-                </div>
-                <strong
-                  className={
-                    !p.quantity ? "red" : p.quantity <= p.alertAt ? "warm" : ""
-                  }
-                >
-                  {p.quantity} {p.unit === "piece" ? "u." : p.unit}
-                </strong>
-              </div>
-            ))}
-        {!(lots ? data.lots : data.products).length && (
-          <div className="empty">
-            {lots ? "Aucun lot" : "Aucune référence active"}
+        {data.lots.map((l) => (
+          <div className="row" key={l.id}>
+            <div>
+              <b>{l.name}</b>
+              <span>
+                Lot {l.number ?? "non documenté"} · {l.expiresOn ?? "Sans date"}
+              </span>
+            </div>
+            <strong>{l.quantity}</strong>
           </div>
-        )}
+        ))}
+        {!data.lots.length && <div className="empty">Aucun lot</div>}
       </div>
-      <p className="hint">
-        {lots
-          ? "Gestion des lots à venir · Mission 05"
-          : "Produits, lots et mouvements en consultation. Gestion des stocks à venir · Mission 04"}
-      </p>
-      {!lots && (
-        <a href="#lots" className="text-button">
-          Lots et péremptions
-          <ChevronRight />
-        </a>
-      )}
+      <p className="hint">Gestion des lots à venir · Mission 05</p>
     </>
   );
 }

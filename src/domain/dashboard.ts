@@ -12,17 +12,19 @@ export type Visit = {
   cost: number;
 };
 export type Source = {
-  products: PickRow<
-    "products",
-    "id" | "name" | "reference" | "unit" | "alertAt" | "archivedAt"
-  >[];
+  products: Row<"products">[];
+  categories: Row<"categories">[];
+  brands: Row<"brands">[];
+  photos: Row<"documents">[];
   lots: PickRow<
     "lots",
     "id" | "number" | "productId" | "expiresOn" | "archivedAt"
   >[];
   movements: Row<"movements">[];
   orders: PickRow<"orders", "id" | "reference">[];
-  orderLines: PickRow<"orderLines", "id" | "orderId" | "quantity">[];
+  orderLines: (PickRow<"orderLines", "id" | "orderId" | "quantity"> & {
+    productId?: string;
+  })[];
   receiptLines: PickRow<"receiptLines", "orderLineId" | "quantity">[];
   finances: PickRow<"finances", "at" | "amountCents" | "kind">[];
   visits: Visit[];
@@ -38,6 +40,9 @@ export type Notice = {
 };
 export const empty = (): Source => ({
   products: [],
+  categories: [],
+  brands: [],
+  photos: [],
   lots: [],
   movements: [],
   orders: [],

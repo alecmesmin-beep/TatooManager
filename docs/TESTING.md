@@ -85,3 +85,20 @@ La suite 0.4.0 compte 39 tests Vitest et 16 scénarios Playwright par moteur. El
 4. Hors démo, ouvrir Plus → Personnalisation. Utiliser un prénom fictif, changer le studio, déplacer et masquer une carte, choisir un favori et masquer les montants. Vérifier l’accueil et le panneau +.
 5. Fermer complètement, activer le mode avion, couper le Wi-Fi et relancer par l’icône. Confirmer les préférences et la présence des gravures. Tester de nouveau la démo puis la quitter.
 6. Dans Plus → Sauvegardes, vérifier une ancienne copie fictive avec sa phrase sans lancer le remplacement. Générer et vérifier une copie 0.4.0. Réactiver le réseau et noter les anomalies éventuelles. La validation sur appareil de cette version reste à recueillir.
+
+## Mission 04
+
+La suite 0.5.0 compte 46 tests Vitest et 24 parcours Playwright par moteur. Elle ajoute la transition depuis la prévisualisation 0.4.0 à la révision `82bd1d5f73dfb23e8f9084d84439c8bc55336b87`. Les contrôles historiques restent exécutés, avec la nouvelle illustration explicitement autorisée dans le test réseau. Sur une machine disposant de Chromium et WebKit, lancer `npm run check`.
+
+- Le domaine et la persistance couvrent seuils, paquets, arrondis, ancienne et nouvelle valorisation, retraits sur plusieurs lots, concurrence, réaffectation, archivage, CSV, doublons, conservation des identifiants et liaison du fichier photo après restauration.
+- Les parcours hors ligne couvrent les deux thèmes, les actions rapides, les sélections et le budget, le refus du stock négatif, l’annulation, les filtres, les catégories, la séparation entre démo et profil, la compression d’une image synthétique puis la réouverture locale.
+- Les captures Chromium de l’artefact TatooManager-0.5.0 comprennent les 80 vues générales et 76 vues du catalogue. Les fichiers contenant `-04-` couvrent sept vues dans les deux thèmes à 375, 390, 428, 820 et 1280 px et trois vues complémentaires par thème à 390 px. Contrôler le rendu et la hauteur des lignes de réapprovisionnement, la lisibilité et la barre fixe. WebKit sous Linux ne remplace pas un essai Safari sur appareil.
+
+### Validation iPhone de la 0.5.0
+
+1. Suivre la [procédure](DEPLOYMENT.md#mises-à-jour) depuis l’icône existante, sans réinstaller ni effacer les données. Vérifier la version, les préférences et la disponibilité hors connexion.
+2. Activer la démo, ouvrir Stocks et comparer les six écrans en sombre puis en clair. Vérifier les compteurs 19, 3 et 1. Contrôler la liste de quatre produits à 68 €, modifier les quantités, tester la sélection, la feuille de partage et l’export dans Fichiers.
+3. Sur 1205RL, essayer puis annuler une entrée de trois boîtes. Valider ensuite trois boîtes, retirer deux unités et vérifier 58. Tenter de retirer 59 et vérifier le refus. Contrôler le journal et l’accueil.
+4. En démo, utiliser une image d’objet sans donnée personnelle. Tester l’appareil puis la photothèque, dupliquer, modifier, rechercher, filtrer, réordonner les catégories par la poignée et vérifier le blocage de l’archivage avec un stock positif. Tester l’aperçu CSV et annuler.
+5. Quitter la démo et vérifier les données initiales. Dans Stockage, examiner l’explication de la persistance. Contrôler une copie antérieure avec Vérifier uniquement. Générer et vérifier une copie chiffrée 0.5.0 hors démo.
+6. Fermer puis relancer en mode avion avec le Wi-Fi coupé. Vérifier la navigation et les illustrations, réactiver la démo et essayer en paysage. Rétablir le réseau. Signaler le modèle, la version iOS et les anomalies éventuelles.

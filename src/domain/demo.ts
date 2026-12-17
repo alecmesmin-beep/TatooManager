@@ -1,3 +1,4 @@
+import { icons, newId } from "./entities";
 import { empty, type Source } from "./dashboard";
 const names = [
   "Cartouches 1205RL",
@@ -31,15 +32,52 @@ export function demonstration(now: Date): Source {
       12,
     ).toISOString();
   }
+  data.categories = icons
+    .slice(0, 6)
+    .map((icon, position) => ({ id: newId(), name: icon, icon, position }));
+  data.brands = [{ id: newId(), name: "Mast Pro" }];
   names.forEach((name, i) => {
     const id = crypto.randomUUID(),
-      quantity = i === 0 ? 0 : [2, 6, 11].includes(i) ? 2 : 12 + i;
+      quantity = [0, 13, 2, 15, 16, 4, 2, 8, 7, 9, 22, 10][i] ?? 12 + i;
+    const category =
+      i < 5 ? 0 : i < 10 ? 1 : [3, 2, 3, 4, 4, 2, 2, 5, 2][i - 10];
+    const reference = category === 0 ? name.slice(11) : "D-" + i;
     data.products.push({
       name,
       id,
-      reference: name.startsWith("Cartouches") ? name.slice(11) : "D-" + i,
+      reference,
+      categoryId: data.categories[category].id,
+      ...(category === 0
+        ? {
+            brandId: data.brands[0].id,
+            customUnit: "cartouche",
+            diameter: i === 2 ? 0.3 : 0.35,
+            configuration:
+              i === 3 ? "Round Shader" : i === 4 ? "Magnum" : "Round Liner",
+            needles: Number(reference.slice(2, 4)),
+            taper: "Long",
+            pack: { name: "boîte", size: 20, cents: 2400 },
+            target: 20,
+          }
+        : category === 1
+          ? {
+              customUnit: "flacon",
+              color: name.slice(6),
+              capacity: 30,
+              pack: { name: "flacon", size: 1, cents: 1400 },
+              target: 3,
+            }
+          : i === 10
+            ? {
+                customUnit: "paire",
+                model: "Taille M",
+                pack: { name: "boîte", size: 50, cents: 1200 },
+              }
+            : i === 11
+              ? { pack: { name: "sachet", size: 100, cents: 600 }, target: 100 }
+              : {}),
       unit: "piece",
-      alertAt: 3,
+      alertAt: category === 0 ? 5 : i === 11 ? 20 : 2,
     });
     data.lots.push({
       id,
@@ -59,6 +97,9 @@ export function demonstration(now: Date): Source {
         valueDeltaCents: quantity * 100,
       });
   });
+  data.products = [
+    0, 1, 2, 5, 10, 3, 4, 6, 11, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18,
+  ].map((i) => data.products[i]);
   data.visits = [
     {
       id: "rose",

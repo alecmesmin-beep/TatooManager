@@ -6,8 +6,8 @@ Le schéma Dexie v2 de l’application 0.2.0 ajoute seize tables métier à la t
 
 - Chaque enregistrement métier a un UUID v4 local, unique dans sa table. Créer les identifiants avec `newId()` une seule fois par intention et les conserver lors d’un nouvel essai. Les insertions utilisent add. Les clés des archives restent réservées. Deux intentions dotées de nouveaux identifiants et de nouvelles références peuvent représenter deux opérations distinctes.
 - Les horodatages ISO 8601 comportent un fuseau. La péremption est une date civile ISO, la durée une quantité entière de minutes. La séquence d’enregistrement par lot fait foi, même si une date métier est antidatée.
-- Les montants sont en centimes entiers dans une seule devise pour le studio. Les quantités sont des entiers sûrs dans l’unité immuable du produit, pièce, ml, µl, g, mg ou mm. Choisir la granularité à la création. Cette version ne convertit pas entre unités et suppose des prix entiers par unité. La tarification par conditionnement reste à définir pour les fractions de centime.
-- L’archivage ajoute archivedAt. Aucun repository ne supprime de ligne. Les données historiques restent consultables. Solder le lot ou le produit avant archivage. Les commandes en attente bloquent l’archivage du fournisseur et des produits restant à recevoir.
+- Les montants sont en centimes entiers dans une seule devise pour le studio. Les quantités sont des entiers sûrs dans l’unité immuable du produit, pièce, ml, µl, g, mg ou mm. Choisir la granularité à la création. Depuis 0.5.0, les entrées manuelles peuvent porter le prix du conditionnement. Les lignes de commande conservent leur prix unitaire entier.
+- L’archivage ajoute archivedAt. L’archivage conserve les lignes et les photos. Les données historiques restent consultables. Solder le lot ou le produit avant archivage. Les commandes en attente bloquent l’archivage du fournisseur et des produits restant à recevoir.
 
 ## Relations et contraintes
 
@@ -24,7 +24,7 @@ Le schéma Dexie v2 de l’application 0.2.0 ajoute seize tables métier à la t
 | receipts            | Bon daté, référence unique par fournisseur. Un bon peut couvrir plusieurs commandes du même fournisseur.                                                     |
 | receiptLines        | Bon, ligne de commande et lot du même produit, quantité reçue et copie du prix. Triplet bon, ligne, lot unique.                                              |
 | clients             | Pseudonyme requis. Téléphone et courriel facultatifs.                                                                                                        |
-| documents           | Blob local non vide, type et date. Documents et consentements rattachés au client. Une photo sans client est réservée à l’entraînement.                      |
+| documents           | Blob local non vide, type et date. Documents et consentements rattachés au client. Les photos produit sont distinctes des photos de séance.                  |
 | sessions            | Union TRAINING ou TATTOO, état DRAFT ou FINAL. Les consommables référencent des lots, donc leurs produits.                                                   |
 | healing             | Observations datées et photos du client après une séance TATTOO finalisée.                                                                                   |
 | financialCategories | Libellé unique du classement financier.                                                                                                                      |
@@ -44,7 +44,7 @@ Le solde d’un lot est la somme ordonnée de ses mouvements. Le produit agrège
 | INVENTORY  | Opération de comptage avec quantité observée, écart calculé dans la transaction, y compris si nul. |
 | SESSION    | Séance finalisée, une sortie par lot.                                                              |
 
-Une augmentation requiert un coût explicite. Une sortie reçoit la fraction de valeur restante proportionnelle à la quantité sortie, arrondie au centime le plus proche avec les demis arrondis vers le haut. Les calculs intermédiaires utilisent BigInt. Sortir la dernière unité solde la valeur. Le coût des consommables est figé au moment de la finalisation. Les frais de livraison sont conservés au niveau commande et exclus de la valorisation. Les états OPEN, PARTIAL et COMPLETE résultent des quantités reçues par ligne. `purchases.forProduct` restitue l’historique des commandes et livraisons.
+Pour les entrées manuelles sans prix, une valorisation nulle est annoncée avant confirmation. Une sortie reçoit la fraction de valeur restante proportionnelle à la quantité sortie, arrondie au centime le plus proche avec les demis arrondis vers le haut. Les calculs intermédiaires utilisent BigInt. Sortir la dernière unité solde la valeur. Le coût des consommables est figé au moment de la finalisation. Les frais de livraison sont conservés au niveau commande et exclus de la valorisation. Les états OPEN, PARTIAL et COMPLETE résultent des quantités reçues par ligne. `purchases.forProduct` restitue l’historique des commandes et livraisons.
 
 ## Séances et registre
 
@@ -74,3 +74,13 @@ La structure Dexie reste en v4. La nouvelle ligne facultative `settings.layout` 
 - L’historique présente les séances finalisées par date décroissante. Faute de titre métier, le libellé reprend la première technique ou, à défaut, un objectif, le type ou l’emplacement.
 - Les agrégats utilisent le mois civil local et l’euro pour l’affichage. Les dépenses incluent les investissements. Le solde soustrait les dépenses des recettes. Les coûts historiques des consommables sont ventilés par type sans double débit.
 - La progression recense les entraînements finalisés du mois, les minutes et les compétences distinctes. L’écart compare le nombre du mois en cours au mois précédent complet.
+
+## Catalogue 0.5.0
+
+Les extensions sont facultatives dans les tables v4. Aucune suppression, conversion globale ou nouvelle clé IndexedDB. Les anciennes fiches sans conditionnement utilisent une unité et un prix inconnu. La catégorie reçoit un pictogramme et une position. Le produit peut conserver unité personnalisée, conditionnement, modèle, cible, rangement, favori, notes, description, caractéristiques de cartouche ou d’encre et lien photo. Une unité déjà liée à un lot ou à une commande est figée.
+
+Les mouvements rapides partagent un UUID d’opération et portent leur motif et leur date. Toute entrée manuelle non documentée utilise un lot local à numéro nul avec OPENING à la première entrée, puis CORRECTION. Le motif Réception ne crée aucune réception fournisseur. Les sorties donnent une ligne par lot consommé, en ordre de péremption puis d’UUID. Le contrôle transactionnel interdit un solde négatif, un solde différent de l’aperçu et le rejeu de la même intention.
+
+Le conditionnement conserve le libellé, la quantité entière positive et le prix en centimes. Une entrée fige ce rapport dans pricing. La valeur de la ligne est arrondie une seule fois après multiplication, au centime le plus proche, demi vers le haut. Les prix absents donnent zéro avec avertissement. L’audit d’archive vérifie ces entrées et préserve le contrôle historique des anciens prix unitaires. Les sorties épuisent la valeur résiduelle au dernier prélèvement.
+
+Les photos de produit sont des documents PRODUCT_PHOTO sans client. Une duplication peut partager le fichier. Un remplacement ou retrait explicite supprime seulement l’ancienne image produit devenue sans référence. Aucun mouvement ni document de séance n’est effacé.
