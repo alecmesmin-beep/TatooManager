@@ -36,8 +36,6 @@ it("ignore les archives et les lots épuisés, distingue les échéances et une 
     "En rupture",
     "Expire dans 12 jours",
     "Expire dans 12 jours",
-    "Expire dans 12 jours",
-    "Expire dans 12 jours",
     "Stock faible",
     "Stock faible",
     "Expire dans 31 jours",

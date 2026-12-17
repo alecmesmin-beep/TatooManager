@@ -83,7 +83,7 @@ export function demonstration(now: Date): Source {
       id,
       productId: id,
       number: i === 5 ? "NO-17" : "LOT-" + (101 + i),
-      expiresOn: day(i === 5 ? 12 : 500).slice(0, 10),
+      expiresOn: day(i === 6 ? 12 : i === 5 ? 195 : 500).slice(0, 10),
     });
     if (quantity)
       data.movements.push({

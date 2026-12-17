@@ -64,6 +64,9 @@ for (const theme of ["Clair", "Sombre"])
       .filter({ hasText: "Encre noire" })
       .first()
       .click();
+    await expect(
+      page.getByText("30/06/2027", { exact: true }).first(),
+    ).toBeVisible();
     await page.getByText("Ouvrir ce flacon").click();
     await page.getByLabel("Ouvert le").fill("2026-06-29");
     await page.getByLabel("Durée fabricant").fill("6");

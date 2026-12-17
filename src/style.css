@@ -1738,3 +1738,11 @@ dialog:has(.adjust),
   flex-direction: row;
   gap: 12px;
 }
+.catalog .cta.text-button {
+  color: var(--accent);
+  border: 1px solid currentColor;
+  justify-content: center;
+}
+.catalog .cta.text-button:disabled {
+  opacity: 0.8;
+}
