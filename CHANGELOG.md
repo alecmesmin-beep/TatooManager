@@ -13,9 +13,22 @@
 - Prévisualisation statique indépendante sur la branche preview/mission-00.
 - L’utilisateur a confirmé sur iPhone réel l’installation, l’affichage, la navigation, les thèmes, le fonctionnement hors connexion et la persistance des préférences. PR nº 1 fusionnée après contrôles réussis.
 
-## 0.2.0 — mission 01 en validation
+## 0.2.0 — mission 01 validée
 
 - Migration additive vers Dexie v2 avec conservation de settings et refus des bases plus récentes.
 - Schémas Zod stricts et repositories pour le catalogue, les stocks, les achats, les dossiers, les séances et les finances.
 - Journal transactionnel, coûts historiques, inventaires et recherche bidirectionnelle après archivage.
 - Tests avec fake-indexeddb et parcours supplémentaires dans Chromium et WebKit. Interface conservée, seul le numéro de version affiché change.
+- Version 0.2.0 validée sur iPhone réel avant fusion de la PR nº 2. Thème précédent conservé, interface, navigation, hors connexion et persistance opérationnels. Aucune anomalie signalée.
+
+## 0.3.0 — mission 02
+
+- Sauvegarde chiffrée .tmbak, vérification en mémoire et restauration atomique après aperçu et confirmation.
+- Rappels, suivi des exports, surveillance de l’espace et demande de persistance.
+- Migration additive Dexie v3. Les données locales restent en clair.
+
+## 0.3.1 — mission 02A en validation
+
+- Suppression du verrouillage applicatif à la demande de l’utilisateur après les essais 0.3.0. L’accès dépend désormais de la sécurité de l’appareil.
+- Migration Dexie v4 ciblée, activation du Service Worker sans intervention sur l’ancien écran et accès direct au prochain lancement.
+- Conservation du format TMBAK v1, du chiffrement AES-256-GCM et de la lecture des sauvegardes 0.3.0. Tests de mise à jour avec la version précédemment publiée.

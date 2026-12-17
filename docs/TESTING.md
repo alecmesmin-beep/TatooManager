@@ -40,3 +40,29 @@ Le moteur WebKit de CI ne remplace pas un test de mise à jour iOS. Les quotas, 
 - [ ] Vérifier v0.2.0 en bas de page et le maintien du thème. Si v0.1.0 subsiste, attendre la mise à jour en ligne et refaire la fermeture complète. Signaler toute erreur de stockage.
 - [ ] Modifier le thème, fermer l’app, passer en mode avion avec Wi-Fi désactivé puis relancer. Vérifier la navigation et la persistance. Revenir en ligne.
 - [ ] Confirmer que les modules restent des aperçus et qu’aucun dossier ou stock n’apparaît. Les opérations métier ne disposent pas encore d’interface.
+
+## Validation réelle de la mission 01
+
+L’utilisateur a confirmé sur iPhone réel la version 0.2.0, la conservation de l’ancien thème, l’interface intacte, la navigation, le fonctionnement hors connexion et la persistance des préférences. Aucune anomalie signalée. PR nº 2 fusionnée après succès des deux contrôles GitHub.
+
+## Campagne des missions 02 et 02A
+
+La suite conserve les contrôles antérieurs et comprend 34 tests Vitest puis neuf parcours par moteur Chromium et WebKit. Les essais utilisent exclusivement des données fictives et des phrases générées à l’exécution.
+
+- Migration v2 ou v3 → v4 avec thème et table métier existants. Export et remplacement dans une base vierge, contrôle de toutes les tables et des octets restaurés.
+- Variations du sel et de l’IV, phrase erronée, version, en-tête ou corps modifiés, troncature et empreinte incorrecte malgré un chiffrement valide. Relations invalides, doublons, soldes et coûts incohérents.
+- Refus sans confirmation et après écriture concurrente. Exceptions AbortError et QuotaExceededError injectées pendant le remplacement après des écritures, puis comparaison complète de la base initiale.
+- Essai de volume avec 2 000 fiches synthétiques et un Blob de 4 Mio. Ce test ne mesure pas la capacité maximale d’un iPhone.
+- Parcours tactile de 375 × 812 px avec téléchargement, vérification, annulation et restauration hors connexion, contrôle des URL et des méthodes réseau observées. Rappels et stockage.
+
+Le scénario `e2e/upgrade.spec.ts` requiert le commit Pages `cf1fc148da59a4cb63551bdc8e0756ee3177bc9f`. La CI récupère l’historique complet. Dans un clone partiel, exécuter `git fetch origin preview/mission-00` sans limite de profondeur. Le test sert successivement les fichiers publiés en 0.3.0 et le nouveau dist sur une même origine locale temporaire. Il crée une fiche fictive et une copie 0.3.0, active l’ancien verrou puis contrôle le redémarrage bloqué. Une navigation en ligne déclenche la recherche native du worker sans appel de mise à jour injecté. Le test attend le changement de contrôleur, coupe le réseau, relance et compare le thème, le rappel, la révision, l’historique et la fiche. Il vérifie et restaure le fichier avec sa propre phrase puis contrôle une nouvelle ouverture directe.
+
+## Validation iPhone de la mission 02A
+
+1. Suivre la [procédure de mise à jour](DEPLOYMENT.md#mises-à-jour). Contrôler v0.3.1, l’accès direct sans ancienne phrase, le thème, l’historique et le rappel existants. Vérifier les trois panneaux de gestion dans Paramètres.
+2. Choisir Sombre puis un rappel hebdomadaire. Générer une [copie chiffrée](BACKUP.md) avec une phrase d’essai unique. Observer le temps d’attente. Utiliser Sur mon iPhone et vérifier la présence du fichier dans Fichiers. Signaler si le partage est indisponible.
+3. Passer en mode avion, Wi-Fi coupé. Choisir Clair et désactiver le rappel. Sélectionner la copie locale et essayer une phrase erronée, puis la bonne via Vérifier uniquement. Le thème doit rester clair. Un fichier fictif de préférences seules affiche zéro enregistrements métier.
+4. Préparer la restauration puis annuler. Vérifier que le thème reste clair. Préparer à nouveau, confirmer le remplacement et contrôler la réouverture en Sombre avec rappel hebdomadaire. Fermer puis relancer hors connexion. Vérifier les indicateurs de stockage.
+5. Confirmer l’ouverture directe au retour d’arrière-plan et après relance. Si une ancienne copie fictive 0.3.0 est disponible, choisir Vérifier uniquement et contrôler la version source avec la phrase du fichier. Ne jamais transmettre de phrase ni de copie réelle. Revenir en ligne.
+
+Restent à confirmer sur matériel réel la mémoire disponible, la latence de dérivation, le sélecteur Fichiers, la feuille de partage, les instantanés iOS, les interruptions système et la persistance effectivement accordée.

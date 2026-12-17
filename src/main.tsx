@@ -1,3 +1,4 @@
+import { Tools } from "./ui/Tools";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import {
@@ -118,12 +119,6 @@ function App() {
                 );
               })}
             </div>
-            <h2>Données locales</h2>
-            <p>
-              Le thème est enregistré sur cet appareil. Effacer les données du
-              site supprime ce réglage. La sauvegarde et la restauration seront
-              disponibles ultérieurement.
-            </p>
           </>
         ) : (
           <>
@@ -158,6 +153,7 @@ function App() {
             </div>
           </>
         )}
+        <Tools settings={settings} />
         <footer>
           {offline && (
             <>
@@ -165,7 +161,7 @@ function App() {
               Disponible hors connexion
             </>
           )}
-          <span className="ml-auto">v0.2.0</span>
+          <span className="ml-auto">v0.3.1</span>
         </footer>
       </main>
     </div>

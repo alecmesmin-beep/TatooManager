@@ -1,6 +1,8 @@
 # TatooManager
 
-PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. La version 0.2.0 prépare le stockage métier local et propose un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Les écrans métier et la sauvegarde restent à venir. N’utiliser aucune donnée réelle.
+PWA individuelle pour remplacer progressivement les Raccourcis iOS du studio. La version 0.3.1 s’ouvre directement et propose les sauvegardes chiffrées, un tableau de bord présentant les modules futurs, des paramètres de thème persistants et le démarrage hors connexion après chargement initial. Les écrans métier restent à venir. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
+
+Pour une installation 0.3.0 existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver les phrases des fichiers de sauvegarde.
 
 ## Windows PowerShell
 
@@ -27,3 +29,5 @@ Ouvrir http://localhost:4173/TatooManager/ et attendre l’indication de disponi
 - [Architecture](docs/ARCHITECTURE.md) et [modèle](docs/DATA_MODEL.md)
 - [Sécurité et sauvegarde](docs/SECURITY.md), [tests](docs/TESTING.md) et [installation](docs/DEPLOYMENT.md)
 - [Consignes de contribution](AGENTS.md) et [historique](CHANGELOG.md)
+
+- [Sauvegarder](docs/BACKUP.md), [restaurer](docs/RESTORE.md), [récupérer ses données](docs/RECOVERY.md) et [comprendre les risques](docs/SECURITY_MODEL.md)
