@@ -15,7 +15,7 @@ Depuis Stocks, utiliser le + carré ou le bouton central → Ajouter un produit.
 
 ## Entrées et sorties
 
-Les touches + et − ouvrent un aperçu avant toute écriture. Sélectionner unités ou conditionnements, quantité et motif. Une boîte de 20 à 24 € donne un coût indicatif de 1,20 € par cartouche. Trois boîtes ajoutent 60 unités et 72 €. Deux unités retirées ramènent le stock à 58. Annuler laisse le journal intact. Les sorties suivent les dates de péremption croissantes, puis les lots sans date. Contrôler les lots affichés et annuler si le prélèvement physique diffère. L’affectation manuelle des lots identifiés sera traitée en mission 05.
+Les touches + et − ouvrent un aperçu avant toute écriture. Sélectionner unités ou conditionnements, quantité et motif. Une boîte de 20 à 24 € donne un coût indicatif de 1,20 € par cartouche. Trois boîtes ajoutent 60 unités et 72 €. Deux unités retirées ramènent le stock à 58. Annuler laisse le journal intact. Le premier lot disponible par échéance est proposé. Confirmer le lot utilisé ou répartir explicitement entre lots. Voir [la procédure des lots](TESTING.md#mission-05).
 
 ## Réapprovisionnement
 

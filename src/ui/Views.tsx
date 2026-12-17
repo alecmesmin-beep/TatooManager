@@ -7,7 +7,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { theme, type Theme } from "../domain/theme";
-import { type Dashboard } from "../domain/dashboard";
 import { Tools } from "./Tools";
 export const panels: Record<string, string> = {
   sauvegardes: "Sauvegardes et restauration",
@@ -83,28 +82,6 @@ export function SettingsView({
       ) : (
         <Tools key={page} initial={panels[page]} />
       )}
-    </>
-  );
-}
-export function Inventory({ data }: { data: Dashboard }) {
-  return (
-    <>
-      <h1>Lots et péremptions</h1>
-      <div className="surface">
-        {data.lots.map((l) => (
-          <div className="row" key={l.id}>
-            <div>
-              <b>{l.name}</b>
-              <span>
-                Lot {l.number ?? "non documenté"} · {l.expiresOn ?? "Sans date"}
-              </span>
-            </div>
-            <strong>{l.quantity}</strong>
-          </div>
-        ))}
-        {!data.lots.length && <div className="empty">Aucun lot</div>}
-      </div>
-      <p className="hint">Gestion des lots à venir · Mission 05</p>
     </>
   );
 }

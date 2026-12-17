@@ -1,3 +1,4 @@
+import { portions } from "./lots";
 import type { Row, Store } from "./entities";
 import { count } from "./entities";
 import { replay } from "./ledger";
@@ -16,10 +17,7 @@ export type Source = {
   categories: Row<"categories">[];
   brands: Row<"brands">[];
   photos: Row<"documents">[];
-  lots: PickRow<
-    "lots",
-    "id" | "number" | "productId" | "expiresOn" | "archivedAt"
-  >[];
+  lots: Row<"lots">[];
   movements: Row<"movements">[];
   orders: PickRow<"orders", "id" | "reference">[];
   orderLines: (PickRow<"orderLines", "id" | "orderId" | "quantity"> & {
@@ -66,9 +64,9 @@ export function overview(data: Source, now: Date, due = false) {
   }
   const products = data.products
     .filter((p) => !p.archivedAt)
-    .map((p) => ({ ...p, quantity: 0 }));
+    .map((p) => ({ ...p, physical: 0, quantity: 0 }));
   const index = new Map(products.map((p) => [p.id, p]));
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
   const lots = data.lots
     .filter((l) => !l.archivedAt)
     .map((l) => {
@@ -77,24 +75,36 @@ export function overview(data: Source, now: Date, due = false) {
         (byLot.get(l.id) ?? []).sort((a, b) => a.sequence - b.sequence),
       );
       if (row) {
-        row.quantity = count.parse(row.quantity + quantity);
-        if (quantity && l.expiresOn) {
-          const days = (Date.parse(l.expiresOn) - today) / 86400000;
-          if (days <= 30)
+        row.physical = count.parse(row.physical + quantity);
+        for (const part of portions(
+          l,
+          quantity,
+          data.categories.find((c) => c.id === row.categoryId),
+          now,
+        ).parts) {
+          if (!part.block)
+            row.quantity = count.parse(row.quantity + part.amount);
+          if (part.block || part.watch)
             notices.push({
-              priority: days < 0 ? 0 : 2 + days / 100,
+              priority:
+                part.days < 0 ? 0 : part.urgent ? 2 + part.days / 100 : 4,
               title: row.name,
               kind: "date",
               label:
-                days < 0
+                part.days < 0
                   ? "Produit périmé"
-                  : days === 0
-                    ? "Expire aujourd’hui"
-                    : days === 1
-                      ? "Expire demain"
-                      : "Expire dans " + days + " jours",
+                  : part.block ||
+                    (part.days === 0
+                      ? "Expire aujourd’hui"
+                      : part.days === 1
+                        ? "Expire demain"
+                        : "Expire dans " + part.days + " jours"),
               detail:
-                "Lot " + (l.number ?? "non documenté") + " · " + l.expiresOn,
+                "Lot " +
+                (l.number ?? "non documenté") +
+                (part.index ? " · Flacon " + part.index : "") +
+                " · " +
+                (part.date ?? "Date absente"),
             });
         }
       }

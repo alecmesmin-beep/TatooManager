@@ -47,3 +47,9 @@
 - Entrées et sorties avec aperçu, valorisation par conditionnement, journal et mise à jour réactive de l’accueil. Réapprovisionnement, budget, partage volontaire et CSV contrôlé.
 - Démo interactive en mémoire. Icônes euro et explications sur la persistance iOS. Copies 0.3.0, 0.3.1 et 0.4.0 lisibles. Conservation de la structure Dexie v4.
 - Tests et [procédure iPhone](docs/TESTING.md#mission-04). La mission 05 reste en attente.
+
+## 0.6.0 — lots et péremptions, en validation
+
+- Réceptions et retraits par lot, étiquettes locales, régularisation, rebut et quarantaine motivée.
+- Échéance par flacon et alertes par catégorie. Réassort calculé sur le disponible.
+- Schéma Dexie 5, sauvegardes chiffrées 0.6.0, lecture des sauvegardes antérieures.

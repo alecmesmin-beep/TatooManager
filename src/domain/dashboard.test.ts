@@ -33,9 +33,12 @@ it("ignore les archives et les lots épuisés, distingue les échéances et une 
   expect(overview(d, now).notices.map((n) => n.label)).toEqual([
     "Produit périmé",
     "En rupture",
+    "En rupture",
+    "Expire dans 12 jours",
     "Expire dans 12 jours",
     "Stock faible",
     "Stock faible",
+    "Expire dans 31 jours",
     "En attente",
   ]);
   d.receiptLines.push({ orderLineId: "l", quantity: 1 });

@@ -1633,3 +1633,116 @@ dialog:has(.adjust),
     gap: 18px;
   }
 }
+.batch {
+  padding: 12px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.lot-card,
+.batch-choice {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+}
+.lot-card > div:nth-child(2) {
+  flex: 1;
+}
+.lot-card b {
+  font-size: 19px;
+}
+.lot-card p,
+.batch-choice small {
+  color: var(--muted);
+}
+.lot-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  padding: 2px 9px;
+  margin-top: 5px;
+  font-weight: bold;
+  font-size: 14px;
+}
+.batch-tabs {
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.batch-tabs button {
+  white-space: nowrap;
+  min-width: max-content;
+  padding: 0 12px;
+}
+.batch-choice {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  margin: 4px 0;
+}
+.batch-choice[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.catalog label:has(input[type="checkbox"]) {
+  display: flex;
+  gap: 10px;
+}
+.catalog input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+}
+.batch input,
+.adjust textarea {
+  scroll-margin-block: 90px;
+}
+.batch-tabs button {
+  min-width: 0;
+  padding: 0 3px;
+  text-transform: none;
+  font-size: 14px;
+}
+.batch-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.lot-head .product-photo.landscape {
+  width: 32%;
+  aspect-ratio: 1;
+}
+.lot-head .lot-state {
+  display: inline-flex !important;
+}
+.label-view .product-photo.landscape {
+  aspect-ratio: 1;
+  background-size: contain !important;
+}
+.lot-card .product-photo {
+  width: 22%;
+}
+.lot-state.held {
+  color: light-dark(#722595, #e7acff);
+}
+.adjust h3 {
+  margin-top: 14px;
+  font-size: 19px;
+  font-weight: bold;
+}
+.adjust .photo-add {
+  min-height: 48px;
+  flex-direction: row;
+  gap: 12px;
+}
+.catalog .cta.text-button {
+  color: var(--accent);
+  border: 1px solid currentColor;
+  justify-content: center;
+}
+.catalog .cta.text-button:disabled {
+  opacity: 0.8;
+}

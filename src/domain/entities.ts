@@ -24,6 +24,9 @@ export const icons = [
 export const category = directory.extend({
   icon: z.enum(icons).optional(),
   position: count.optional(),
+  tracked: z.boolean().optional(),
+  warning: count.optional(),
+  urgent: count.optional(),
 });
 export const packaging = z.strictObject({
   name: label,
@@ -53,11 +56,27 @@ export const product = directory.extend({
   range: label.optional(),
   capacity: z.number().positive().optional(),
 });
+export const opened = z.strictObject({
+  date: z.iso.date(),
+  duration: quantity.max(9999),
+  unit: z.enum(["jours", "mois", "ans"]),
+});
+export const bottle = z.strictObject({
+  key: label,
+  opened: opened.optional(),
+  spent: z.boolean().optional(),
+});
 export const lot = z.strictObject({
   id,
   productId: id,
   number: label.nullable(),
   expiresOn: z.iso.date().optional(),
+  monthOnly: z.boolean().optional(),
+  held: z.boolean().optional(),
+  events: z
+    .array(z.strictObject({ at: timestamp, reason: label, action: label }))
+    .optional(),
+  bottles: z.array(bottle).optional(),
   ...archived,
 });
 export const client = z.strictObject({
@@ -150,7 +169,14 @@ export const movement = z
     reason: label.optional(),
     counted: count.optional(),
     pricing: packaging.optional(),
+    offset: count.optional(),
     operationId: id.optional(),
+    bottles: z.array(label).optional(),
+    received: z.iso.date().optional(),
+    supplier: label.optional(),
+    photoId: id.optional(),
+    note: notes.optional(),
+    transfer: id.optional(),
   })
   .refine((row) => {
     switch (row.kind) {

@@ -1,3 +1,4 @@
+import { portions } from "../domain/lots";
 import { z } from "zod";
 import {
   cents,
@@ -33,7 +34,7 @@ export async function post(
   change: Change,
 ) {
   const batch = await store.active("lots", operation.lotId);
-  await store.active("products", batch.productId);
+  const product = await store.active("products", batch.productId);
   if (operation.kind !== "SESSION") {
     const prior = await store.list("movements", "sourceId", operation.sourceId);
     invariant(
@@ -46,6 +47,14 @@ export async function post(
   const delta =
     "counted" in change ? change.counted - balance.quantity : change.delta;
   invariant(balance.quantity + delta >= 0, "Stock insuffisant");
+  if (delta < 0) {
+    const c = await store.get("categories", product.categoryId);
+    const { parts } = portions(batch, balance.quantity, c);
+    invariant(
+      parts.every((b) => !b.block && !b.key),
+      "Lot bloqué ou sélection du flacon requise",
+    );
+  }
   count.parse(balance.quantity + delta);
   let valueDeltaCents = 0;
   if (delta > 0) {
@@ -135,10 +144,14 @@ export function stockRepository(store: StoreAccess) {
       store.read(async () => {
         const product = await store.get("products", productId);
         const batches = await store.list("lots", "productId", product.id);
+        const c = await store.get("categories", product.categoryId);
+        let available = 0;
         let quantity = 0,
           valueCents = 0;
         for (const batch of batches) {
           const current = await balance(batch.id);
+          for (const b of portions(batch, current.quantity, c).parts)
+            if (!b.block) available += b.amount;
           quantity = count.parse(quantity + current.quantity);
           valueCents = cents.parse(valueCents + current.valueCents);
         }
@@ -146,7 +159,7 @@ export function stockRepository(store: StoreAccess) {
           quantity,
           valueCents,
           unit: product.unit,
-          alert: quantity <= product.alertAt,
+          alert: available <= product.alertAt,
         };
       }),
     history: (key: string) => history(store, id.parse(key)),

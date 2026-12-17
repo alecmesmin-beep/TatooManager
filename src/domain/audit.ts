@@ -78,6 +78,21 @@ export function audit(raw: unknown) {
       const journal = byLot(l.id).sort((a, b) => a.sequence - b.sequence);
       if (l.number === null) check(journal[0]?.kind === "OPENING");
       const balance = replay(journal);
+      const bottles = l.bottles ?? [];
+      unique(bottles, (b) => b.key);
+      const ids = new Set(bottles.map((b) => b.key));
+      const spent = new Set<string>();
+      for (const m of journal) {
+        if (!m.bottles?.length) continue;
+        check(m.bottles.length === Math.abs(m.delta));
+        for (const key of m.bottles) {
+          check(ids.has(key) && !spent.has(key));
+          if (m.delta < 0) spent.add(key);
+        }
+      }
+      check(bottles.every((b) => !!b.spent === spent.has(b.key)));
+      check(bottles.length - spent.size <= balance.quantity);
+
       if (l.archivedAt || p.archivedAt) check(balance.quantity === 0);
       total = count.parse(total + balance.quantity);
       value = count.parse(value + balance.valueCents);
@@ -86,12 +101,34 @@ export function audit(raw: unknown) {
   for (const lot of data.lots) get("products", lot.productId);
   for (const m of data.movements) {
     get("lots", m.lotId);
-    if (m.pricing)
+    if (m.photoId) check(get("documents", m.photoId).kind === "PRODUCT_PHOTO");
+    if (m.transfer) {
+      const pair = data.movements.filter(
+        (x) => x.operationId === m.operationId,
+      );
+      check(
+        m.operationId &&
+          pair.length === 2 &&
+          pair.some((x) => x.lotId === m.transfer && x.delta < 0) &&
+          pair.every(
+            (x) =>
+              x.transfer === m.transfer &&
+              get("lots", x.lotId).productId === get("lots", m.lotId).productId,
+          ) &&
+          pair[0].delta === -pair[1].delta &&
+          pair[0].valueDeltaCents === -pair[1].valueDeltaCents,
+      );
+    } else if (m.pricing)
       check(
         (m.kind === "OPENING" || m.kind === "CORRECTION") &&
           m.delta > 0 &&
           m.valueDeltaCents ===
-            proportional(m.pricing.cents ?? 0, m.delta, m.pricing.size),
+            proportional(
+              m.pricing.cents ?? 0,
+              m.delta + (m.offset ?? 0),
+              m.pricing.size,
+            ) -
+              proportional(m.pricing.cents ?? 0, m.offset ?? 0, m.pricing.size),
       );
     else if (m.delta > 0) check(m.valueDeltaCents % m.delta === 0);
     if (m.kind === "SESSION") get("sessions", m.sourceId);

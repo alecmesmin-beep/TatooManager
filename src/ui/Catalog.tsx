@@ -1,3 +1,5 @@
+import { stockParts } from "../domain/lots";
+import { Inventory } from "./Inventory";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Star,
@@ -39,6 +41,7 @@ type Screen =
   | "restock"
   | "csv";
 export const pages = [
+  "lots",
   "stocks",
   "product",
   "add",
@@ -80,6 +83,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
+  if (page === "lots") return <Inventory {...props} />;
   function back() {
     if (page !== "stocks") location.hash = "stocks";
     navigate("list");
@@ -123,6 +127,9 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   }
   function itemPage(p: Item) {
     const pack = packOf(p);
+    const parts = stockParts(source, p);
+    const blocked = (state: string) =>
+      parts.reduce((sum, b) => sum + (b.block === state ? b.amount : 0), 0);
     const values: [string, ReactNode][] = [
       [
         "Stock disponible",
@@ -151,6 +158,10 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
       ],
       ["Référence", p.reference],
       ["Catégorie", source.categories.find((c) => c.id === p.categoryId)?.name],
+      ["Stock physique", p.physical],
+      ["À documenter", blocked("À documenter")],
+      ["Périmé", blocked("Périmé")],
+      ["Quarantaine", blocked("Quarantaine")],
       ["Stock cible", p.target],
       ["Emplacement", p.location],
       ["Modèle", p.model],
@@ -229,7 +240,8 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
                   <p key={m.id}>
                     {new Date(m.at).toLocaleString("fr-FR")} ·{" "}
                     {m.reason ?? m.kind} · {m.delta > 0 ? "+" : ""}
-                    {m.delta} {unit(p)}
+                    {m.delta < 0 ? "−" : ""}
+                    {Math.abs(m.delta)} {plural(unit(p), Math.abs(m.delta))}
                   </p>
                 ))
               : "Aucun mouvement"}

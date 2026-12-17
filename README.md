@@ -1,8 +1,8 @@
 # TatooManager
 
-PWA individuelle pour gérer un studio depuis un iPhone, hors connexion après le premier chargement. La version 0.5.0 conserve l’[interface Tattoo Premium](docs/DESIGN_SYSTEM.md), le tableau de bord personnalisable, la recherche locale et une démonstration facultative de 19 références dans Paramètres. Le [catalogue](docs/CATALOG.md) permet de gérer les références, catégories, conditionnements et mouvements, de préparer une liste de réapprovisionnement et de contrôler un CSV avant import. Seuls les fichiers de sauvegarde sont chiffrés. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
+PWA individuelle pour gérer un studio depuis un iPhone, hors connexion après le premier chargement. La version 0.6.0 conserve l’[interface Tattoo Premium](docs/DESIGN_SYSTEM.md), le tableau de bord personnalisable, la recherche locale et une démonstration facultative de 19 références dans Paramètres. Le [catalogue](docs/CATALOG.md) permet de gérer les références, catégories, conditionnements et mouvements, de préparer une liste de réapprovisionnement et de contrôler un CSV avant import. Seuls les fichiers de sauvegarde sont chiffrés. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
 
-Consulter le [parcours de validation sur iPhone](docs/TESTING.md#mission-04) et la [feuille de route](docs/ROADMAP.md).
+Consulter le [parcours de validation sur iPhone](docs/TESTING.md#mission-05) et la [feuille de route](docs/ROADMAP.md).
 
 Pour une installation existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver les phrases des fichiers de sauvegarde.
 
