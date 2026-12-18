@@ -1,3 +1,4 @@
+import { Cup } from "./Cup";
 import { associations, generic } from "../domain/capsules";
 import { useState } from "react";
 import { ChevronDown, Settings2 } from "lucide-react";
@@ -461,14 +462,7 @@ function DoseSheet({
                       }}
                       aria-pressed={i === size}
                     >
-                      <span
-                        className="cup"
-                        style={{
-                          width: 32 + i * 9,
-                          height: 22 + i * 6,
-                          backgroundSize: "100% " + fill + "%",
-                        }}
-                      />
+                      <Cup rank={i} fill={fill} />
                       {s} · {values[i]} ml
                     </button>
                   ))}

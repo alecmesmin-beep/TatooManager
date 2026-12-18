@@ -26,7 +26,7 @@ export function stockRows(data: Source, items: Item[], order: string) {
   const links = associations(data);
   const capacities = data.operations?.capacities ??
     data.categories.find(ink)?.cups ?? [500000, 1000000, 2000000];
-  const members: { item: Item; label: string; rank: number }[] = [];
+  const members: { item: Item; volume?: string; rank: number }[] = [];
   const rows: {
     name: string;
     reference: string;
@@ -52,9 +52,7 @@ export function stockRows(data: Source, items: Item[], order: string) {
     members.push({
       item,
       rank,
-      label: size
-        ? size + " · " + ml(capacities[rank]) + " ml"
-        : "Taille à préciser",
+      volume: size ? ml(capacities[rank]) + " ml" : undefined,
     });
     if (members.length === 1)
       rows.push({ name: "Capsules", reference: "", id: "family", quantity: 0 });

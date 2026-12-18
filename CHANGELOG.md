@@ -79,3 +79,8 @@
 - Ligne Capsules dépliable, sous-total visible et seuils individuels. Les références sans taille conservent leurs soldes.
 - Détail des coûts par utilisation et choix de la ligne à consulter ou à corriger. Les variations et les identifiants restent accessibles dans les détails techniques.
 - Regroupement visuel des flacons par produit, lot, motif et échéance avec accès individuel. Aucun changement de schéma, de sauvegarde ou de stratégie de cache.
+
+### Mission 06A — présentation des capsules
+
+- Vignette commune et pastilles d’état par taille dans les stocks. Les commandes individuelles restent accessibles en dépliant la famille.
+- Illustrations vectorielles locales communes aux stocks et au dosage, avec remplissage dans le dosage. Aucun changement de schéma, de sauvegarde ou de cache.

@@ -1,6 +1,6 @@
 import { orders, stockRows } from "../domain/stockRows";
 import { Family } from "./Family";
-import { sizes } from "../domain/capsules";
+import { CupGroup } from "./CupGroup";
 import { Journal } from "./Journal";
 import { Counts } from "./Counts";
 import { tone, flag } from "./LotState";
@@ -203,7 +203,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   const { rows: list, members } = stockRows(source, visible, sort);
   const targeted = !!normalize(query);
   const expanded = opened;
-  function renderItem(item: Item, label?: string) {
+  function renderItem(item: Item) {
     return (
       <div className="stock-row" key={item.id}>
         <button
@@ -222,11 +222,6 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
                 : item.name}
             </b>
             <span>{subtitle(source, item)}</span>
-            {label && (
-              <span>
-                {label} · {item.reference} · Seuil {item.alertAt}
-              </span>
-            )}
           </div>
         </button>
         <button
@@ -554,41 +549,25 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
           </div>
         )}
         <div className="surface products">
-          {list.slice(0, limit).map((row) =>
-            row.item ? (
-              renderItem(row.item)
-            ) : (
-              <div key={row.id} className="cup-group">
-                <button
-                  className="cup-toggle"
-                  aria-expanded={expanded}
-                  onClick={() => {
-                    toggle(!opened);
-                  }}
-                >
-                  <b>Capsules</b>
-                  <strong>{row.quantity} disponibles</strong>
-                  <ChevronRight />
-                  {targeted && <small>Résultats visibles</small>}
-                  {members.map(
-                    ({ item, rank }) =>
-                      item.quantity <= item.alertAt && (
-                        <small
-                          key={item.id}
-                          className={item.quantity ? "warm" : "red"}
-                        >
-                          {sizes[rank] ?? "Taille à préciser"} ·{" "}
-                          {item.quantity ? "⚠ Stock faible" : "⊘ Rupture"} ·{" "}
-                          {item.reference}
-                        </small>
-                      ),
-                  )}
-                </button>
-                {expanded &&
-                  members.map(({ item, label }) => renderItem(item, label))}
-              </div>
-            ),
-          )}
+          {list
+            .slice(0, limit)
+            .map((row) =>
+              row.item ? (
+                renderItem(row.item)
+              ) : (
+                <CupGroup
+                  key={row.id}
+                  members={members}
+                  source={source}
+                  total={row.quantity}
+                  expanded={expanded}
+                  targeted={targeted}
+                  toggle={() => toggle(!opened)}
+                  detail={detail}
+                  adjust={adjustItem}
+                />
+              ),
+            )}
           {!list.length && (
             <p className="empty">
               {data.products.length

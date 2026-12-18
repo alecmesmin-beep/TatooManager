@@ -156,3 +156,9 @@ Sur une démo fictive, contrôler dans les deux thèmes les points suivants.
 3. Rechercher LOT-112. Lire les deux coûts, ouvrir les détails techniques et vérifier les liens de fiches. Choisir la ligne à corriger et revenir sans confirmer. Vérifier le total inchangé. Comparer saisie directe et plusieurs tailles.
 4. Dans Plus → Alertes, ouvrir les deux flacons de LOT-107. Vérifier leurs numéros et la ligne de stock faible indépendante. Le nombre de jours dépend de la date civile.
 5. Sur iPhone physique, contrôler VoiceOver, l’annonce des états dépliés, la taille tactile des commandes, le clavier et la visibilité du dernier contrôle au-dessus de la navigation. Ces essais restent à effectuer après autorisation de mise à disposition.
+
+## Présentation des capsules
+
+Utiliser uniquement la démo. Dans Tous puis Hygiène, vérifier les pastilles S, M et L, le total de 30, puis déplier la ligne. Vérifier les trois fiches et les commandes individuelles. Retirer une M et annuler un ajout pour conserver 29 disponibles. Rechercher CAP-M et vérifier 9 disponibles. Dans le dosage, à 1 ml par M, deux M à 50 % donnent 1 ml. Annuler puis vérifier les soldes. Refaire le scénario de rupture L et contrôler le bouton de retrait désactivé.
+
+Sur iPhone physique après autorisation, contrôler VoiceOver, le texte agrandi, les cibles tactiles et le défilement dans les deux thèmes. Relancer en mode avion et contrôler le tri, les illustrations et les soldes sur un profil fictif persistant hors démo. La démo reste temporaire.

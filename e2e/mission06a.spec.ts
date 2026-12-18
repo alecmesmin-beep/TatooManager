@@ -18,6 +18,13 @@ for (const theme of ["Clair", "Sombre"])
           (document.activeElement as HTMLElement)?.blur();
           window.scrollTo(0, 0);
         });
+        if (["tri", "deplie", "etats", "ferme", "ouvert"].includes(name))
+          await page
+            .locator(".chips")
+            .first()
+            .evaluate((el) =>
+              window.scrollBy(0, el.getBoundingClientRect().top - 82),
+            );
         if (name === "detail")
           await page.locator(".operation").evaluate((el) => {
             el.scrollIntoView({ block: "start" });
@@ -52,7 +59,13 @@ for (const theme of ["Clair", "Sombre"])
       const names = page.locator(".products .item-head b,.cup-toggle b");
       const hygiene = ["Capsules", "Draps d’examen", "Savon vert", "Vaseline"];
       await expect(names).toHaveText(hygiene);
+      await expect(group.locator(".cup-pills>span")).toHaveCount(3);
       await shot("tri");
+      await group.click();
+      await expect(group.locator(".cup-pills")).toHaveCount(0);
+      await expect(page.locator(".cup-sizes b")).toHaveText(["S", "M", "L"]);
+      await shot("deplie");
+      await group.click();
       await sort.selectOption("Nom Z → A");
       await expect(names).toHaveText([...hygiene].reverse());
       await sort.selectOption("Ordre initial");
@@ -78,6 +91,8 @@ for (const theme of ["Clair", "Sombre"])
             .getByLabel("Nombre de capsules", { exact: true })
             .fill("2");
           await button("50 %").click();
+          await expect(page.locator(".cups .cup-art")).toHaveCount(3);
+          await shot("dosage");
         }
         await button("Déduire " + used + " ml").click();
         await expect(page.locator(".ink-level .gauge b")).toHaveText(
@@ -191,7 +206,15 @@ for (const theme of ["Clair", "Sombre"])
       ).toBeVisible();
       await nav("Stocks");
       await button("Hygiène").click();
-      await expect(group).toContainText("L · ⊘ Rupture");
+      await expect(group).toContainText("L · 0 · Rupture");
+      await expect(group.locator("[data-tone=green]")).toHaveCount(1);
+      await expect(group.locator("[data-tone=red]")).toHaveCount(1);
+      await expect(group.locator("[data-tone=warm]")).toHaveCount(1);
+      await shot("etats");
+      await group.click();
+      await expect(
+        page.locator(".cup-sizes button[aria-label^=Retirer]").last(),
+      ).toBeDisabled();
       await button("Capsules · S, M et L").click();
       await expect(page.locator(".family-head").first()).toContainText("86");
       await expect(page.locator(".family-head").nth(1)).toContainText("12");
@@ -267,4 +290,75 @@ test("06A tri conservé hors ligne et indépendant de la démo", async ({
   await page.getByRole("button", { name: "Quitter la démo" }).click();
   await nav("Stocks");
   await expect(sort).toHaveValue("Nom Z → A");
+});
+test("06A capsules · fiches et sortie isolée de M", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByText("Disponible hors connexion")).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByText("Explorer le mode démo").click();
+  await page.locator("nav").getByText("Stocks").click();
+  const group = page.locator(".cup-toggle");
+  const rows = page.locator(".cup-sizes");
+  const sort = page.locator(".stock-sort select");
+  await sort.selectOption("Nom A → Z");
+  await page.getByRole("button", { name: /Voir plus/ }).click();
+  await expect(group).toContainText("30 disponibles");
+  await group.click();
+  for (const size of ["S", "M", "L"]) {
+    await rows
+      .locator(".item-head")
+      .filter({ hasText: new RegExp("^" + size) })
+      .first()
+      .click();
+    await expect(page.locator("h2").first()).toHaveText("Capsules " + size);
+    await expect(
+      page.getByText("Seuil d’alerte", { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Retour", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Hygiène", exact: true }).click();
+  await sort.selectOption("Nom Z → A");
+  await expect(rows.locator("b")).toHaveText(["S", "M", "L"]);
+  await rows.getByRole("button", { name: /Retirer Capsules M/ }).click();
+  await page
+    .locator("dialog")
+    .getByRole("button", { name: /Retirer 1 / })
+    .click();
+  await expect(rows.locator("strong")).toHaveText(["10", "9", "10"]);
+  await rows.getByRole("button", { name: /Ajouter Capsules M/ }).click();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(group).toContainText("29 disponibles");
+  await page.getByLabel("Rechercher un produit").fill("CAP-M");
+  await expect(group).toContainText("9 disponibles");
+  await expect(group).toContainText("Résultats visibles");
+  await expect(rows.locator("b")).toHaveText(["M"]);
+  await page.getByLabel("Rechercher un produit").fill("");
+  await page.getByText("Faire un inventaire").click();
+  await page.getByText("Commencer le comptage").click();
+  await page
+    .locator(".counts article")
+    .filter({ hasText: "Capsules S · " })
+    .filter({ hasNotText: "Excédent" })
+    .getByLabel("Unités")
+    .fill("1234567");
+  await page.getByText("Vérifier les écarts").click();
+  await page.getByLabel("Motif").fill("Grand stock de démonstration");
+  await page.getByText("Confirmer l’inventaire").click();
+  await expect(
+    page.getByText("Inventaire validé", { exact: true }),
+  ).toBeVisible();
+  await page.locator("nav").getByText("Stocks").click();
+  await page.getByRole("button", { name: "Hygiène", exact: true }).click();
+  await expect(group).toContainText("1234586 disponibles");
+  for (const width of [375, 390, 428]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (let i = 0; i < 2; i++) {
+      await expect
+        .poll(() =>
+          page.evaluate(() => document.body.scrollWidth <= innerWidth),
+        )
+        .toBe(true);
+      await group.click();
+    }
+  }
 });
