@@ -18,6 +18,10 @@ for (const theme of ["Clair", "Sombre"])
           (document.activeElement as HTMLElement)?.blur();
           window.scrollTo(0, 0);
         });
+        if (name === "detail")
+          await page.locator(".operation").evaluate((el) => {
+            el.scrollIntoView({ block: "start" });
+          });
         await expect
           .poll(() =>
             page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -124,6 +128,16 @@ for (const theme of ["Clair", "Sombre"])
         "Rupture",
       );
       await shot("seuils");
+      await button("Retour").click();
+      await button("Nouveau produit").click();
+      await page
+        .locator("input[type=file]")
+        .setInputFiles("public/catalogue.webp");
+      await page.getByLabel("Zoom").fill("3");
+      await page.getByLabel("Horizontal").fill("33");
+      await page.getByLabel("Vertical").fill("95");
+      await expect(page.locator(".cropper img")).toHaveCount(2);
+      await shot("cadrage");
     });
 test("06A photo et cadrage hors ligne", async ({ page }) => {
   await page.goto("./");

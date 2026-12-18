@@ -2210,3 +2210,9 @@ dialog:has(.adjust),
 .journal .operation summary > div {
   line-height: 1.26;
 }
+.journal .journal-total small {
+  color: #493219;
+}
+.operation {
+  scroll-margin-top: 85px;
+}
