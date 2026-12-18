@@ -16,6 +16,10 @@ export const signed = (n: number) =>
 export type Entry = {
   id: string;
   group: string;
+  bottle?: number;
+  used?: number;
+  count?: number;
+  incomplete?: boolean;
   at: string;
   p: Product;
   l: Row<"lots">;
@@ -54,6 +58,10 @@ export function journal(data: Source) {
           p,
           l,
           id: e.id,
+          bottle: i + 1,
+          used: use && e.before !== undefined ? e.before - e.after : undefined,
+          count: cups(input).reduce((a, b) => a + b.number, 0),
+          incomplete: cups(input).some((x) => !x.productId),
           group: e.related ?? e.id,
           related: e.related
             ? data.operations?.reports?.find((r) => r.id === e.related)?.related
@@ -121,11 +129,14 @@ export function journal(data: Source) {
     const kind =
       m.inventory || m.kind === "INVENTORY"
         ? 5
-        : m.transfer
+        : m.transfer || m.split
           ? 6
           : m.reason?.startsWith("Mise au rebut")
             ? 3
-            : m.kind === "SESSION" || m.reason?.startsWith("Utilisation")
+            : m.kind === "SESSION" ||
+                (m.kind === "CORRECTION" &&
+                  m.delta < 0 &&
+                  m.reason?.startsWith("Utilisation"))
               ? 2
               : m.kind === "RECEIPT" || m.received || m.reason === "Réception"
                 ? 1
@@ -140,14 +151,17 @@ export function journal(data: Source) {
       l,
       at: m.at,
       id: m.id,
-      group: m.operationId ?? m.sourceId,
+      group: m.operationId ?? (m.kind === "SESSION" ? m.sourceId : m.id),
       related: m.related,
       delta: m.delta,
       available: m.availableDelta,
       kind: kinds[kind],
       change: signed(m.delta) + " " + plural(unit(p), Math.abs(m.delta)),
       value:
-        m.unknownPrice || (!m.valueDeltaCents && m.pricing?.cents === undefined)
+        m.unknownPrice ||
+        (!m.valueDeltaCents &&
+          m.unknownPrice !== false &&
+          m.pricing?.cents === undefined)
           ? undefined
           : Math.abs(m.valueDeltaCents),
       detail: [
@@ -164,4 +178,45 @@ export function journal(data: Source) {
   return entries.sort(
     (a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id),
   );
+}
+
+export function cards(
+  rows: Entry[],
+  match: (r: Entry) => boolean,
+  scope?: string,
+) {
+  const roots = new Set(
+    rows.filter((r) => r.bottle && r.used).map((r) => r.id),
+  );
+  const groups = new Map<string, Entry[]>();
+  for (const r of rows) {
+    const id =
+      r.related && roots.has(r.related) && r.kind === "Utilisation"
+        ? r.related
+        : r.group;
+    const batch = groups.get(id) ?? [];
+    batch.push(r);
+    groups.set(id, batch);
+  }
+  return Array.from(groups, ([id, all]) => {
+    const own = scope ? all.filter((x) => x.p.id === scope) : all;
+    const main = own.find((x) => x.bottle) ?? own[0];
+    const complete = own.every(
+      (r) => r.value !== undefined && (!r.incomplete || scope),
+    );
+    const value = own.reduce((n, r) => n + (r.value ?? 0), 0);
+    return { id, main, own, all, complete, value };
+  }).filter((c) => c.own.length && c.all.some(match));
+}
+export function periodStart(days: number, now = new Date()) {
+  const start = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - days + 1,
+  );
+  return [
+    start.getFullYear(),
+    String(start.getMonth() + 1).padStart(2, "0"),
+    String(start.getDate()).padStart(2, "0"),
+  ].join("-");
 }

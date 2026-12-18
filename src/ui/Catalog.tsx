@@ -1,3 +1,6 @@
+import { orders, stockRows } from "../domain/stockRows";
+import { Family } from "./Family";
+import { CupGroup } from "./CupGroup";
 import { Journal } from "./Journal";
 import { Counts } from "./Counts";
 import { tone, flag } from "./LotState";
@@ -39,6 +42,7 @@ import { packOf, plural, unit, normalize, ordered } from "../domain/catalog";
 import { StockStats } from "./Dashboard";
 
 type Screen =
+  | "family"
   | "list"
   | "detail"
   | "edit"
@@ -64,20 +68,41 @@ export const pages = [
 export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   const { data, source, commit, mask } = props;
   const [screen, navigate] = useState<Screen>(
-    page === "product"
-      ? "create"
-      : page === "categories" || page === "restock" || page === "csv"
-        ? page
-        : "list",
+    page.startsWith("fiche/")
+      ? "detail"
+      : page === "product"
+        ? "create"
+        : page === "categories" || page === "restock" || page === "csv"
+          ? page
+          : "list",
   );
+  const sortKey = "TatooManager.sort." + (props.demo ? "demo" : "personal");
+  const [opened, toggle] = useState(false);
   const [facets, changeFacets] = useState(fresh);
-  const [id, select] = useState(""),
+  const [id, select] = useState(page.split("/")[1] ?? ""),
     [query, search] = useState(""),
     [cat, category] = useState(""),
     [filters, expand] = useState(false),
     [favorite, star] = useState(false),
-    [sort, order] = useState("Initial"),
+    [sort, setSort] = useState(() => {
+      try {
+        const v = localStorage.getItem(sortKey);
+        if (v && orders.includes(v)) return v;
+      } catch {
+        /* stockage privé */
+      }
+      return orders[0];
+    }),
     [brand, filterBrand] = useState("");
+  function order(value: string) {
+    setSort(value);
+    more(5);
+    try {
+      localStorage.setItem(sortKey, value);
+    } catch {
+      /* garder en mémoire */
+    }
+  }
   const [status, filter] = useState(
     page === "low" ? 1 : page === "out" ? 2 : 0,
   );
@@ -116,6 +141,14 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         {...props}
         initial={bottle}
         returnToProduct={() => viewBottle("")}
+      />
+    );
+  if (page.startsWith("lots/"))
+    return (
+      <Inventory
+        {...props}
+        initial={page.slice(5)}
+        returnToProduct={() => (location.hash = "alertes")}
       />
     );
   if (page === "lots") return <Inventory {...props} />;
@@ -164,15 +197,55 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         ].join(" "),
       ).includes(normalize(query)),
   );
-  const list = cartridges
+  const visible = cartridges
     ? baseRows.filter((p) => matches(p, facets))
     : baseRows;
-  if (sort === "Nom") list.sort((a, b) => a.name.localeCompare(b.name, "fr"));
-  if (sort === "Stock croissant") list.sort((a, b) => a.quantity - b.quantity);
-  if (sort === "Stock décroissant")
-    list.sort((a, b) => b.quantity - a.quantity);
-  if (sort === "Favoris")
-    list.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite));
+  const { rows: list, members } = stockRows(source, visible, sort);
+  const targeted = !!normalize(query);
+  const expanded = opened;
+  function renderItem(item: Item) {
+    return (
+      <div className="stock-row" key={item.id}>
+        <button
+          className="item-head"
+          aria-label={item.name}
+          onClick={() =>
+            pick ? adjustItem(item, pick === "remove") : detail(item.id)
+          }
+        >
+          <Photo p={item} source={source} />
+          <div>
+            <b>
+              {item.favorite ? "★ " : ""}
+              {item.name === "Cartouches " + item.reference
+                ? item.reference
+                : item.name}
+            </b>
+            <span>{subtitle(source, item)}</span>
+          </div>
+        </button>
+        <button
+          aria-label={"Retirer " + item.reference}
+          onClick={() => adjustItem(item, true)}
+        >
+          <Minus />
+        </button>
+        <strong
+          className={
+            !item.quantity ? "red" : item.quantity <= item.alertAt ? "warm" : ""
+          }
+        >
+          {item.quantity}
+        </strong>
+        <button
+          aria-label={"Ajouter " + item.reference}
+          onClick={() => adjustItem(item, false)}
+        >
+          <Plus />
+        </button>
+      </div>
+    );
+  }
   function adjustItem(item: Item, remove: boolean) {
     open({ item, remove });
   }
@@ -369,7 +442,10 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             aria-label="Rechercher un produit"
             placeholder="Rechercher un produit"
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => {
+              search(e.target.value);
+              toggle(!!normalize(e.target.value));
+            }}
           />
           <button
             aria-label="Filtres et tri"
@@ -379,6 +455,14 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             <SlidersHorizontal />
           </button>
         </div>
+        <label className="stock-sort">
+          Trier par
+          <select value={sort} onChange={(e) => order(e.target.value)}>
+            {orders.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
         <div className="chips">
           <button
             className={!cat ? "gold" : ""}
@@ -398,7 +482,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         </div>
         {cartridges && (
           <CartridgeFilters
-            key={cat + String(filters)}
+            key={cat + String(filters) + sort}
             {...props}
             c={cartridges}
             rows={baseRows}
@@ -412,20 +496,6 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         )}
         {!cartridges && filters && (
           <div className="surface specs">
-            <label>
-              Trier par
-              <select value={sort} onChange={(e) => order(e.target.value)}>
-                {[
-                  "Initial",
-                  "Nom",
-                  "Stock croissant",
-                  "Stock décroissant",
-                  "Favoris",
-                ].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            </label>
             <label>
               Marque
               <select
@@ -452,7 +522,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
               className="text-button"
               onClick={() => {
                 star(false);
-                order("Initial");
+                order(orders[0]);
                 filterBrand("");
                 switchCategory("");
                 filter(0);
@@ -479,51 +549,25 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
           </div>
         )}
         <div className="surface products">
-          {list.slice(0, limit).map((item) => (
-            <div className="stock-row" key={item.id}>
-              <button
-                className="item-head"
-                aria-label={item.name}
-                onClick={() =>
-                  pick ? adjustItem(item, pick === "remove") : detail(item.id)
-                }
-              >
-                <Photo p={item} source={source} />
-                <div>
-                  <b>
-                    {item.favorite ? "★ " : ""}
-                    {item.name === "Cartouches " + item.reference
-                      ? item.reference
-                      : item.name}
-                  </b>
-                  <span>{subtitle(source, item)}</span>
-                </div>
-              </button>
-              <button
-                aria-label={"Retirer " + item.reference}
-                onClick={() => adjustItem(item, true)}
-              >
-                <Minus />
-              </button>
-              <strong
-                className={
-                  !item.quantity
-                    ? "red"
-                    : item.quantity <= item.alertAt
-                      ? "warm"
-                      : ""
-                }
-              >
-                {item.quantity}
-              </strong>
-              <button
-                aria-label={"Ajouter " + item.reference}
-                onClick={() => adjustItem(item, false)}
-              >
-                <Plus />
-              </button>
-            </div>
-          ))}
+          {list
+            .slice(0, limit)
+            .map((row) =>
+              row.item ? (
+                renderItem(row.item)
+              ) : (
+                <CupGroup
+                  key={row.id}
+                  members={members}
+                  source={source}
+                  total={row.quantity}
+                  expanded={expanded}
+                  targeted={targeted}
+                  toggle={() => toggle(!opened)}
+                  detail={detail}
+                  adjust={adjustItem}
+                />
+              ),
+            )}
           {!list.length && (
             <p className="empty">
               {data.products.length
@@ -537,7 +581,11 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
         </div>
         {list.length > limit && (
           <button className="cancel" onClick={() => more(limit + 50)}>
-            Voir plus · {list.length - limit} autres références
+            Voir plus ·{" "}
+            {list
+              .slice(limit)
+              .reduce((n, row) => n + (row.item ? 1 : members.length), 0)}{" "}
+            autres références
           </button>
         )}
         <div className="line-actions">
@@ -550,6 +598,9 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             Import et export CSV
           </button>
         </div>
+        <button className="text-button" onClick={() => navigate("family")}>
+          Capsules · S, M et L
+        </button>
         <a className="text-button" href="#inventaire">
           {source.operations?.draft
             ? "Reprendre l’inventaire"
@@ -564,7 +615,14 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   }
   return (
     <div className="catalog">
-      {other ? (
+      {screen === "family" ? (
+        <Family
+          {...props}
+          show={detail}
+          add={(item) => adjustItem(item, false)}
+          back={back}
+        />
+      ) : other ? (
         <Editor
           {...props}
           key={screen}

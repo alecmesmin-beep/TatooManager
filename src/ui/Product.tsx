@@ -23,7 +23,7 @@ import {
   ordered,
 } from "../domain/catalog";
 import { draft, categoryOf, entryFor, type Draft } from "../domain/productForm";
-import { compressPhoto } from "../services/photo";
+import { readPhoto, compressPhoto } from "../services/photo";
 import { Modal } from "./Navigation";
 export type CatalogProps = {
   source: Source;
@@ -120,12 +120,14 @@ export function Photo({
   p,
   icon,
   blob,
+  crop = p?.crop,
   wide = false,
 }: {
   source?: Source;
   p?: Product;
   icon?: string;
   blob?: Blob;
+  crop?: Product["crop"];
   wide?: boolean;
 }) {
   const file = blob ?? source?.photos.find((f) => f.id === p?.photoId)?.file;
@@ -163,7 +165,9 @@ export function Photo({
       style={
         src
           ? {
-              backgroundImage: "url(" + src + ")",
+              backgroundImage: "none",
+              position: "relative",
+              overflow: "hidden",
               backgroundSize: "cover",
               backgroundPosition: "center",
             }
@@ -174,7 +178,24 @@ export function Photo({
                   ((tile % 4) * 100) / 3 + "% " + (tile < 4 ? "57%" : "97%"),
               }
       }
-    />
+    >
+      {src && (
+        <img
+          alt=""
+          src={src}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: (crop?.x ?? 50) + "% " + (crop?.y ?? 50) + "%",
+            transformOrigin: (crop?.x ?? 50) + "% " + (crop?.y ?? 50) + "%",
+            transform: "scale(" + (crop?.zoom ?? 1) + ")",
+          }}
+        />
+      )}
+    </span>
   );
 }
 export function Stepper({
@@ -668,6 +689,8 @@ export function Editor({
         }
       : { categorie: first, ...defaults(categoryOf(source, first).icon ?? "") },
   );
+  const centered = { x: 50, y: 50, zoom: 1 };
+  const [crop, frame] = useState(original?.crop ?? centered);
   const [photo, attach] = useState<Blob>(),
     [clear, discard] = useState(false);
   const { run, busy, feedback } = useTask();
@@ -748,6 +771,8 @@ export function Editor({
         throw new Error("Unité, conditionnement et quantité requis.");
       const entry = entryFor(source, { ...d, icone: cat?.icon ?? icon }, id);
       if (!clear) entry.product.photoId = original?.photoId;
+      if (!clear && (photo || original?.photoId)) entry.product.crop = crop;
+      if (!copy && original?.cupSize) entry.product.cupSize = original.cupSize;
       entry.photo = photo;
       await props.commit(
         { kind: "save", entry, edit: !!original && !copy },
@@ -791,7 +816,8 @@ export function Editor({
                 e.target.value = "";
                 if (file)
                   run(async () => {
-                    attach(await compressPhoto(file));
+                    attach(await readPhoto(file, true));
+                    frame(centered);
                     discard(false);
                   });
               }}
@@ -803,8 +829,53 @@ export function Editor({
             source={source}
             p={clear ? undefined : original}
             blob={photo}
+            crop={crop}
           />
         </div>
+        {(photo || (!clear && original?.photoId)) && (
+          <fieldset className="cropper">
+            <legend>Cadrage local</legend>
+            <Photo wide source={source} p={original} blob={photo} crop={crop} />
+            <Photo source={source} p={original} blob={photo} crop={crop} />
+            {(["zoom", "x", "y"] as const).map((key) => (
+              <label key={key}>
+                {key === "zoom"
+                  ? "Zoom"
+                  : key === "x"
+                    ? "Horizontal"
+                    : "Vertical"}
+                <input
+                  type="range"
+                  min={key === "zoom" ? 1 : 0}
+                  max={key === "zoom" ? 4 : 100}
+                  step={key === "zoom" ? 0.05 : 1}
+                  value={crop[key]}
+                  onChange={(e) =>
+                    frame({ ...crop, [key]: Number(e.target.value) })
+                  }
+                />
+              </label>
+            ))}
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => frame(centered)}
+            >
+              Recentrer
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                attach(undefined);
+                discard(false);
+                frame(original?.crop ?? centered);
+              }}
+            >
+              Annuler le cadrage
+            </button>
+          </fieldset>
+        )}
         {(photo || (!clear && original?.photoId)) && (
           <button
             type="button"
@@ -965,8 +1036,8 @@ export function Editor({
           {original && !copy ? "Enregistrer" : "Créer le produit"}
         </button>
         <p className="hint">
-          Photo de 20 Mio maximum, compressée à 512 Kio sur cet appareil.
-          Sauvegarde limitée à 64 Mio.
+          Original local de 20 Mio maximum, métadonnées incluses. Sauvegarde
+          limitée à 64 Mio.
         </p>
       </form>
     </>

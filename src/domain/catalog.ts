@@ -1,3 +1,4 @@
+import { family, type Family } from "./capsules";
 import { applyCount, type Counting } from "./counting";
 import { applyInk, type InkAction } from "./ink";
 import {
@@ -40,6 +41,7 @@ export type Adjustment = {
   id: string;
 };
 export type Command =
+  | Family
   | Counting
   | Adjustment
   | EventCommand
@@ -176,6 +178,7 @@ function saveEntry(data: Source, entry: Entry, edit: boolean, at: string) {
     const photo = schemas.documents.parse({
       id: newId(),
       kind: "PRODUCT_PHOTO",
+      originalType: entry.photo.type,
       at,
       file: entry.photo,
     });
@@ -211,6 +214,9 @@ export function applyCatalog(source: Source, cmd: Command): Source {
   };
   const at = new Date().toISOString();
   switch (cmd.kind) {
+    case "family":
+      family(data, cmd, at);
+      break;
     case "count":
       applyCount(data, cmd, at);
       break;

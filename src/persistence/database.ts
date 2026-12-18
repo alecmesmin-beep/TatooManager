@@ -22,7 +22,7 @@ const v2 = {
   finances: "id,sessionId,sessionType,categoryId,at",
 } satisfies Record<Store, string>;
 
-export const schemaVersion = 7;
+export const schemaVersion = 8;
 export function createDatabase(name = "TatooManager") {
   // Après VersionError, Dexie retente sans version, puis peut corriger le
   // schéma avant l'événement ready. Refuser ce repli au niveau de la fabrique.
@@ -48,11 +48,15 @@ export function createDatabase(name = "TatooManager") {
   db.version(5).stores({ lots: v2.lots });
   db.version(6).stores({ lots: v2.lots, categories: v2.categories });
   db.version(7).stores({ settings: "key", movements: v2.movements });
+  db.version(8).stores({ products: v2.products, documents: v2.documents });
   // Certains contextes WebKit temporaires refusent les Blob dans IndexedDB.
   // Le domaine et le format portable continuent de manipuler des JPEG Blob.
   db.table("documents").hook("reading", (row) => {
     if (row?.kind === "PRODUCT_PHOTO" && row.file instanceof ArrayBuffer)
-      return { ...row, file: new Blob([row.file], { type: "image/jpeg" }) };
+      return {
+        ...row,
+        file: new Blob([row.file], { type: row.originalType ?? "image/jpeg" }),
+      };
     return row;
   });
   return db;

@@ -66,3 +66,21 @@
 - Inventaires par périmètre, brouillon, contrôle des conflits, régularisation des écarts et comptes rendus.
 - Sélection des flacons ouverts, volumes utilisables, valeurs restantes, historique simplifié et dosage de plusieurs tailles avec sorties liées.
 - Schéma Dexie 7 additif et sauvegardes chiffrées compatibles en lecture depuis 0.3.0. Cache PWA inchangé.
+
+## 0.7.1 — mission 06A en validation
+
+- Regroupement des utilisations, filtres par jours civils, coûts historiques et sous-totaux.
+- Trois références de capsules dans la nouvelle démo. Répartition volontaire des anciens lots génériques et contrôle des centimes.
+- Aperçu des deux formats de photo et cadrage non destructif. Évolution additive Dexie 8.
+
+### Finitions 06A — retour iPhone du 18 décembre 2026
+
+- Tri français des lignes du catalogue après filtrage et avant pagination. Deux préférences locales distinctes pour le profil personnel et la démo.
+- Ligne Capsules dépliable, sous-total visible et seuils individuels. Les références sans taille conservent leurs soldes.
+- Détail des coûts par utilisation et choix de la ligne à consulter ou à corriger. Les variations et les identifiants restent accessibles dans les détails techniques.
+- Regroupement visuel des flacons par produit, lot, motif et échéance avec accès individuel. Aucun changement de schéma, de sauvegarde ou de stratégie de cache.
+
+### Mission 06A — présentation des capsules
+
+- Vignette commune et pastilles d’état par taille dans les stocks. Les commandes individuelles restent accessibles en dépliant la famille.
+- Illustrations vectorielles locales communes aux stocks et au dosage, avec remplissage dans le dosage. Aucun changement de schéma, de sauvegarde ou de cache.

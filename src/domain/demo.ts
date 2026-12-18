@@ -1,3 +1,4 @@
+import { proportional } from "./ledger";
 import { civil } from "./lots";
 import { icons, newId } from "./entities";
 import { empty, type Source } from "./dashboard";
@@ -13,7 +14,7 @@ const names = [
   "Encre bleue",
   "Encre verte",
   "Gants nitrile",
-  "Capsules",
+  "Capsules L",
   "Film protecteur",
   "Papier transfert",
   "Bande de grip",
@@ -75,7 +76,11 @@ export function demonstration(now: Date): Source {
                 pack: { name: "boîte", size: 50, cents: 1200 },
               }
             : i === 11
-              ? { pack: { name: "sachet", size: 100, cents: 600 }, target: 100 }
+              ? {
+                  cupSize: "L",
+                  pack: { name: "sachet", size: 100, cents: 600 },
+                  target: 100,
+                }
               : {}),
       unit: "piece",
       alertAt: category === 0 ? 5 : i === 11 ? 20 : 2,
@@ -95,7 +100,12 @@ export function demonstration(now: Date): Source {
         sequence: 1,
         kind: "OPENING",
         delta: quantity,
-        valueDeltaCents: quantity * 100,
+        valueDeltaCents: proportional(
+          data.products[i].pack?.cents ?? 0,
+          quantity,
+          data.products[i].pack?.size ?? 1,
+        ),
+        unknownPrice: data.products[i].pack?.cents === undefined,
       });
   });
   const black = data.products[5];
@@ -108,7 +118,6 @@ export function demonstration(now: Date): Source {
     capacity: 30000000,
     opened: i ? undefined : { date: on(-171), unit: "mois", duration: 6 },
   }));
-  data.movements.find((m) => m.lotId === black.id)!.valueDeltaCents = 5600;
   for (const [number, delta] of [
     ["MP-48", 14],
     ["CF-09", -1],
@@ -137,6 +146,36 @@ export function demonstration(now: Date): Source {
   data.products = [
     0, 1, 2, 5, 10, 3, 4, 6, 11, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18,
   ].map((i) => data.products[i]);
+  const base = data.products[8];
+  const links: Record<string, string> = { L: base.id };
+  for (const size of ["S", "M"] as const) {
+    const id = newId();
+    links[size] = id;
+    data.products.push({
+      ...base,
+      id,
+      cupSize: size,
+      name: "Capsules " + size,
+      reference: "CAP-" + size,
+    });
+    data.lots.push({
+      ...data.lots[11],
+      id,
+      productId: id,
+      number: "CAP-" + size + "-01",
+    });
+    data.movements.push({
+      id,
+      lotId: id,
+      sourceId: id,
+      at: day(-40),
+      sequence: 1,
+      kind: "OPENING",
+      delta: 10,
+      valueDeltaCents: proportional(base.pack!.cents!, 10, base.pack!.size),
+    });
+  }
+  data.operations = { links };
   data.visits = [
     {
       id: "rose",

@@ -93,7 +93,6 @@ for (const theme of ["Sombre", "Clair"])
     await button("100 %").click();
     await expect(dialog).toContainText("0,93");
     await shot("6-dosage");
-    await dialog.getByRole("checkbox").check();
     await button("Déduire 2 ml").click();
     await expect(page.locator(".ink-level")).toContainText("20,5 ml");
     await button("Utiliser de l’encre").click();

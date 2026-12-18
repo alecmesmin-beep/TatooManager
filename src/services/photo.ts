@@ -1,5 +1,5 @@
 import { invariant } from "../domain/ledger";
-export async function compressPhoto(file: File) {
+export async function readPhoto(file: File, original = false) {
   invariant(
     file.size <= 20 * 1024 * 1024 &&
       /^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type),
@@ -10,6 +10,7 @@ export async function compressPhoto(file: File) {
   try {
     image.src = url;
     await image.decode();
+    if (original) return file.slice(0, file.size, file.type);
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     invariant(ctx, "Compression indisponible.");
@@ -33,3 +34,5 @@ export async function compressPhoto(file: File) {
     URL.revokeObjectURL(url);
   }
 }
+
+export const compressPhoto = (file: File) => readPhoto(file);

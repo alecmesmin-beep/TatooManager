@@ -9,7 +9,7 @@ it("distingue l’état vierge, le rappel et le jeu fictif", () => {
     "copy",
   ]);
   const d = overview(demonstration(now), now);
-  expect([d.products.length, d.low, d.out]).toEqual([19, 3, 1]);
+  expect([d.products.length, d.low, d.out]).toEqual([21, 5, 1]);
   expect(d.notices.slice(0, 3).map((n) => n.label)).toEqual([
     "Produit périmé",
     "En rupture",
@@ -40,6 +40,8 @@ it("ignore les archives et les lots épuisés, distingue les échéances et une 
     "Expire dans 12 jours",
     "Expire dans 12 jours",
     "Expire dans 14 jours",
+    "Stock faible",
+    "Stock faible",
     "Stock faible",
     "Stock faible",
     "Expire dans 31 jours",

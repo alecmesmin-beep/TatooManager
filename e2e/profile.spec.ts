@@ -41,7 +41,7 @@ test("Disposition hors ligne, favoris et copie du profil sans contamination par 
     .getByRole("link", { name: "Paramètres" });
   await settings.click();
   await page.getByText("Mode démonstration").click();
-  await expect(page.locator(".stats strong")).toHaveText(["19", "3", "1"]);
+  await expect(page.locator(".stats strong")).toHaveText(["21", "5", "1"]);
   await settings.click();
   await expect(page.getByText("Sauvegardes et restauration")).toHaveCount(0);
   await page.getByText("Personnalisation").click();
@@ -50,6 +50,7 @@ test("Disposition hors ligne, favoris et copie du profil sans contamination par 
   await page.getByText("Accueil", { exact: true }).click();
   await expect(page.locator("[data-card=finances]")).not.toContainText("€");
   await settings.click();
+  page.once("dialog", (d) => d.accept());
   await page.getByText("Réinitialiser la démo").click();
   await expect(page.locator(".hero h1")).toContainText("Alec");
   await page.locator("header").getByLabel("Quitter la démo").click();
