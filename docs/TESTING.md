@@ -146,3 +146,13 @@ Essais iPhone à effectuer par Alec après mise à disposition autorisée. Conse
 4. Sur démo réinitialisée, confirmer ensemble une S et deux M à moitié pour 1,5 ml et 0,88 €. Comparer avec le mode ml direct, puis vérifier annulation, double appui et taille indisponible. Par inventaire, préparer 86 S, 12 M et zéro L pour un seuil de 20. Vérifier les états dans les deux thèmes.
 5. Tester des photos fictives verticale et horizontale, déplacement, zoom, recentrage et annulation. Contrôler bannière et miniature, fermeture, mode avion, clavier et défilement. La démo est temporaire. Utiliser un profil isolé hors démo pour tester la persistance du cadrage et la reprise d’un brouillon d’inventaire après fermeture.
 6. Sur copie fictive 0.7.0, conserver une sauvegarde avant migration. Créer les trois références si nécessaire et répartir dix unités génériques en 2, 5 et 3. Comparer quantités, valeurs, anciens liens et absence de duplication après relance. Vérifier chaque copie chiffrée avant restauration sur une base de test isolée.
+
+## Finitions 06A
+
+Sur une démo fictive, contrôler dans les deux thèmes les points suivants.
+
+1. Stocks → Hygiène → Nom A → Z. Attendre Capsules, Draps d’examen, Savon vert, Vaseline. Inverser le tri et revenir à l’ordre initial. Comparer les filtres cartouches et les favoris. Relancer hors connexion. La préférence de tri utilise le stockage local du navigateur par profil et reste hors sauvegarde. Si le navigateur refuse ce stockage, elle reste limitée à la vue ouverte.
+2. Vérifier 30 disponibles puis 26 après les trois utilisations de la recette 06A. Rechercher Capsules M, vérifier le sous-total de 8 et effacer la recherche. Ouvrir les trois fiches et les commandes individuelles. Refaire le scénario de rupture L et contrôler l’alerte repliée.
+3. Rechercher LOT-112. Lire les deux coûts, ouvrir les détails techniques et vérifier les liens de fiches. Choisir la ligne à corriger et revenir sans confirmer. Vérifier le total inchangé. Comparer saisie directe et plusieurs tailles.
+4. Dans Plus → Alertes, ouvrir les deux flacons de LOT-107. Vérifier leurs numéros et la ligne de stock faible indépendante. Le nombre de jours dépend de la date civile.
+5. Sur iPhone physique, contrôler VoiceOver, l’annonce des états dépliés, la taille tactile des commandes, le clavier et la visibilité du dernier contrôle au-dessus de la navigation. Ces essais restent à effectuer après autorisation de mise à disposition.

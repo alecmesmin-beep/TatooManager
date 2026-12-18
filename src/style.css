@@ -2216,3 +2216,94 @@ dialog:has(.adjust),
 .operation {
   scroll-margin-top: 85px;
 }
+.stock-sort,
+.cup-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.catalog .stock-sort {
+  flex-direction: row;
+  font-weight: 600;
+}
+.stock-sort select {
+  width: auto;
+  max-width: 70%;
+}
+.cup-toggle {
+  width: 100%;
+  padding: 14px;
+  flex-wrap: wrap;
+  text-align: left;
+  min-height: 48px;
+}
+.cup-toggle strong {
+  margin-left: auto;
+  color: var(--accent);
+}
+.cup-toggle small {
+  width: 100%;
+}
+.cup-group,
+.usage tfoot,
+.tech {
+  border-top: 1px solid var(--line);
+}
+.cup-toggle[aria-expanded="true"] svg,
+.bottle-group[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.bottle-group summary,
+.tech summary {
+  cursor: pointer;
+  min-height: 46px;
+}
+.bottle-group a,
+.choice > * {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  min-height: 46px;
+  text-align: left;
+  color: var(--accent);
+}
+.usage {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.usage td,
+.usage th {
+  padding: 7px 3px;
+  overflow-wrap: anywhere;
+}
+.usage tr > :last-child {
+  text-align: right;
+  width: 30%;
+  font-variant-numeric: tabular-nums;
+}
+.usage thead {
+  color: var(--muted);
+}
+.usage tfoot {
+  color: var(--accent);
+}
+.journal .operation .tech summary {
+  display: flex;
+  color: var(--accent);
+  font-size: 14px;
+}
+.tech summary:after {
+  content: "＋";
+  margin-left: auto;
+}
+.tech[open] summary:after {
+  content: "−";
+}
+.tech,
+.choice {
+  overflow-wrap: anywhere;
+}

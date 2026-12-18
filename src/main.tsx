@@ -215,7 +215,11 @@ function App() {
           {error ? "Tableau de bord indisponible." : "Lecture des données…"}
         </p>
       );
-    if (pages.includes(page) || page.startsWith("fiche/"))
+    if (
+      pages.includes(page) ||
+      page.startsWith("lots/") ||
+      page.startsWith("fiche/")
+    )
       return (
         <Catalog
           key={page + catalogKey}

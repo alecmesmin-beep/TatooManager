@@ -41,6 +41,27 @@ for (const theme of ["Clair", "Sombre"])
       await button(theme).click();
       const nav = (name: string) => page.locator("nav").getByText(name).click();
       await nav("Stocks");
+      const sort = page.getByRole("combobox", {
+        name: "Trier par",
+        exact: true,
+      });
+      const group = page.locator(".cup-toggle");
+      await button("Hygiène").click();
+      await expect(group).toContainText("30 disponibles");
+      await sort.selectOption("Nom A → Z");
+      const names = page.locator(".products .item-head b,.cup-toggle b");
+      const hygiene = ["Capsules", "Draps d’examen", "Savon vert", "Vaseline"];
+      await expect(names).toHaveText(hygiene);
+      await shot("tri");
+      await sort.selectOption("Nom Z → A");
+      await expect(names).toHaveText([...hygiene].reverse());
+      await sort.selectOption("Ordre initial");
+      await expect(names).toHaveText([
+        "Capsules",
+        "Savon vert",
+        "Vaseline",
+        "Draps d’examen",
+      ]);
       await button("Encres").click();
       await button("Encre noire").click();
       await page.locator(".bottle-row button").first().click();
@@ -74,18 +95,66 @@ for (const theme of ["Clair", "Sombre"])
       await shot("historique");
       await page.getByPlaceholder("Produit, référence ou lot").fill("LOT-112");
       await expect(total).toContainText("0,99");
-      await page.locator(".operation summary").click();
+      await page.locator(".operation > summary").click();
       await expect(page.locator(".operation")).toContainText(
         "Nombre de flacons inchangé",
       );
       await expect(page.locator(".operation")).toContainText("0,06");
+      await expect(page.locator(".usage tbody tr")).toHaveCount(2);
+      await expect(page.locator(".usage tbody tr").first()).toContainText(
+        "Encre noire · 2 ml",
+      );
+      await expect(page.locator(".usage tbody tr").last()).toContainText(
+        "1 capsule L · LOT-112",
+      );
       await shot("detail");
+      await button("Corriger").click();
+      await expect(page.locator(".choice button")).toHaveCount(2);
+      await page.locator(".choice button").last().click();
+      await expect(
+        page.locator(".counts select").last().locator("option:checked"),
+      ).toContainText("Capsules L");
+      await button("Retour").click();
+      await expect(total).toContainText("0,99");
+      await page.locator(".operation > summary").click();
+      await button("Voir les fiches").click();
+      await expect(page.locator(".choice a")).toHaveCount(2);
       await page
         .getByPlaceholder("Produit, référence ou lot")
         .fill("introuvable");
       await expect(page.getByText("Aucun mouvement")).toBeVisible();
       await button("Réinitialiser").click();
       await nav("Stocks");
+      await button("Hygiène").click();
+      await sort.selectOption("Nom A → Z");
+      await expect(group).toContainText("26 disponibles");
+      await shot("ferme");
+      await group.click();
+      const children = page.locator(".cup-group .stock-row");
+      await expect(children.locator("strong")).toHaveText(["9", "8", "9"]);
+      await shot("ouvert");
+      const search = page.getByLabel("Rechercher un produit");
+      await search.fill("Capsules M");
+      await expect(group).toContainText("8 disponibles");
+      await expect(children).toHaveCount(1);
+      await search.fill("");
+      await expect(group).toContainText("26 disponibles");
+      await nav("Plus");
+      await page.getByText("Alertes", { exact: true }).click();
+      const white = page
+        .locator(".bottle-group")
+        .filter({ hasText: "LOT-107" });
+      await expect(white).toContainText("2 flacons");
+      await expect(white).toContainText("Expire dans 12 jours");
+      await white.locator("summary").click();
+      await expect(white.locator("a")).toHaveCount(2);
+      await shot("alertes");
+      await white.locator("a").last().click();
+      await expect(
+        page.getByText("Lot LOT-107 · Flacon 2", { exact: true }),
+      ).toBeVisible();
+      await nav("Stocks");
+      await expect(sort).toHaveValue("Nom A → Z");
       await button("Capsules · S, M et L").click();
       await expect(page.locator(".family-head")).toHaveCount(3);
       await expect(page.locator(".family-head").nth(1)).toContainText("8");
@@ -97,7 +166,7 @@ for (const theme of ["Clair", "Sombre"])
       await button("Voir les mouvements").click();
       await button("Aujourd’hui").click();
       await expect(total).toContainText("0,06");
-      await page.locator(".operation summary").click();
+      await page.locator(".operation > summary").click();
       await expect(page.locator(".operation")).toContainText("Encre noire");
       await nav("Stocks");
       await page.getByText("Faire un inventaire").click();
@@ -121,6 +190,8 @@ for (const theme of ["Clair", "Sombre"])
         page.getByText("Inventaire validé", { exact: true }),
       ).toBeVisible();
       await nav("Stocks");
+      await button("Hygiène").click();
+      await expect(group).toContainText("L · ⊘ Rupture");
       await button("Capsules · S, M et L").click();
       await expect(page.locator(".family-head").first()).toContainText("86");
       await expect(page.locator(".family-head").nth(1)).toContainText("12");
@@ -175,4 +246,25 @@ test("06A photo et cadrage hors ligne", async ({ page }) => {
   await expect(page.getByLabel("Zoom")).toHaveValue("1");
   await page.getByText("Annuler le cadrage").click();
   await expect(page.getByLabel("Zoom")).toHaveValue("2");
+});
+test("06A tri conservé hors ligne et indépendant de la démo", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.getByText("Disponible hors connexion")).toBeVisible();
+  await page.context().setOffline(true);
+  const nav = (name: string) => page.locator("nav").getByText(name).click();
+  const sort = page.locator(".stock-sort select");
+  await nav("Stocks");
+  await sort.selectOption("Nom Z → A");
+  await page.reload();
+  await expect(sort).toHaveValue("Nom Z → A");
+  await nav("Accueil");
+  await page.getByText("Explorer le mode démo").click();
+  await nav("Stocks");
+  await expect(sort).toHaveValue("Ordre initial");
+  await sort.selectOption("Nom A → Z");
+  await page.getByRole("button", { name: "Quitter la démo" }).click();
+  await nav("Stocks");
+  await expect(sort).toHaveValue("Nom Z → A");
 });

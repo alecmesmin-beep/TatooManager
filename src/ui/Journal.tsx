@@ -14,6 +14,7 @@ export function Journal(
     lot: props.lot ?? "",
   });
   const [limit, more] = useState(25);
+  const [action, chooseAction] = useState<{ id: string; edit: boolean }>();
   const [correction, correct] = useState<{
     product: string;
     related: string;
@@ -218,6 +219,13 @@ export function Journal(
           .slice(0, limit)
           .map(({ main: r, id, all, own, complete, value }, i) => {
             const date = new Date(r.at);
+            const lines = [...all].sort(
+              (a, b) => Number(!!b.bottle) - Number(!!a.bottle),
+            );
+            const isCup = (x: typeof r) =>
+              !x.bottle &&
+              x.kind === "Utilisation" &&
+              lines.some((y) => y.used && y.id === x.related);
             const known = own.some((x) => x.value !== undefined);
             const price = known ? money(value, mask) : "Coût inconnu";
             return (
@@ -255,40 +263,113 @@ export function Journal(
                       {price} ›
                     </b>
                   </summary>
-                  {all.map((x) => (
-                    <div key={x.id} className="journal-line">
+                  <table className="usage">
+                    <thead>
+                      <tr>
+                        <th>Utilisation</th>
+                        <th>Coût</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lines.map((x) => (
+                        <tr key={x.id}>
+                          <td>
+                            {x.used
+                              ? x.p.name + " · " + ml(x.used) + " ml"
+                              : isCup(x)
+                                ? Math.abs(x.delta) +
+                                  " capsule" +
+                                  (Math.abs(x.delta) > 1 ? "s" : "") +
+                                  " " +
+                                  (x.p.cupSize ?? x.p.name) +
+                                  " · " +
+                                  (x.l.number ?? "Sans numéro")
+                                : x.p.name +
+                                  " · " +
+                                  x.change +
+                                  " · " +
+                                  (x.l.number ?? "Sans numéro")}
+                          </td>
+                          <td>
+                            {x.value === undefined
+                              ? "Coût inconnu"
+                              : money(x.value, mask)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th>
+                          {!complete
+                            ? "Total partiel"
+                            : scope
+                              ? "Sous-total du produit"
+                              : "Total"}
+                        </th>
+                        <th>{price}</th>
+                      </tr>
+                    </tfoot>
+                  </table>
+                  {lines.some((x) => !x.p.archivedAt) && (
+                    <div className="line-actions">
+                      <button
+                        aria-expanded={action?.id === id && !action.edit}
+                        onClick={() =>
+                          chooseAction(
+                            action?.id === id && !action.edit
+                              ? undefined
+                              : { id, edit: false },
+                          )
+                        }
+                      >
+                        Voir les fiches
+                      </button>
+                      {lines.some(
+                        (x) => !x.p.archivedAt && x.kind !== "Disponibilité",
+                      ) && (
+                        <button
+                          disabled={!!source.operations?.draft}
+                          aria-expanded={action?.id === id && action.edit}
+                          onClick={() =>
+                            chooseAction(
+                              action?.id === id && action.edit
+                                ? undefined
+                                : { id, edit: true },
+                            )
+                          }
+                        >
+                          Corriger
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {action?.id === id && (
+                    <div className="choice">
                       <b>
-                        {x.p.name} · {x.change}
+                        {action.edit
+                          ? "Choisir la ligne à corriger"
+                          : "Choisir la fiche"}
                       </b>
-                      <p>
-                        {x.l.number ?? "Sans numéro"} · {x.detail}
-                      </p>
-                      <p>
-                        {x.bottle && x.delta === 0
-                          ? "Nombre de flacons inchangé"
-                          : "Physique " +
-                            signed(x.delta) +
-                            " " +
-                            unit(x.p)}{" "}
-                        · Disponible{" "}
-                        {x.available === undefined
-                          ? "inconnu"
-                          : signed(x.available)}
-                      </p>
-                      <strong>
-                        {x.bottle ? "Coût d’encre" : "Valeur"} ·{" "}
-                        {x.value === undefined
-                          ? "Coût inconnu"
-                          : money(x.value, mask)}
-                      </strong>
-                      {!x.p.archivedAt && (
-                        <div className="line-actions">
-                          <a className="text-button" href={"#fiche/" + x.p.id}>
-                            Voir la fiche
-                          </a>
-                          {x.kind !== "Disponibilité" && (
+                      {lines
+                        .filter(
+                          (x) =>
+                            !x.p.archivedAt &&
+                            (!action.edit || x.kind !== "Disponibilité"),
+                        )
+                        .map((x) => {
+                          const title = [
+                            x.p.name,
+                            x.p.reference,
+                            x.l.number,
+                            x.bottle ? "Flacon " + x.bottle : "",
+                            x.change,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
+                          return action.edit ? (
                             <button
-                              disabled={!!source.operations?.draft}
+                              key={x.id}
                               onClick={() =>
                                 correct({
                                   product: x.p.id,
@@ -297,21 +378,49 @@ export function Journal(
                                 })
                               }
                             >
-                              Corriger par comptage
+                              {title}
                             </button>
-                          )}
-                        </div>
-                      )}
+                          ) : (
+                            <a key={x.id} href={"#fiche/" + x.p.id}>
+                              {title}
+                            </a>
+                          );
+                        })}
                     </div>
-                  ))}
-                  <b>
-                    {!complete
-                      ? "Total partiel"
-                      : scope
-                        ? "Sous-total du produit"
-                        : "Total"}{" "}
-                    · {price}
-                  </b>
+                  )}
+                  <details className="tech">
+                    <summary>Détails techniques</summary>
+                    {lines.map((x) => (
+                      <div key={x.id} className="journal-line">
+                        <b>
+                          {x.p.name} · {x.p.reference} ·{" "}
+                          {x.l.number ?? "Sans numéro"}
+                        </b>
+                        <p>{x.detail}</p>
+                        {x.bottle && x.delta === 0 ? (
+                          <p>Nombre de flacons inchangé</p>
+                        ) : (
+                          x.delta !== 0 && (
+                            <p>
+                              Variation physique · {signed(x.delta)} {unit(x.p)}
+                            </p>
+                          )
+                        )}
+                        {x.available !== 0 && (
+                          <p>
+                            Variation du disponible ·{" "}
+                            {x.available === undefined
+                              ? "inconnue"
+                              : signed(x.available) + " " + unit(x.p)}
+                          </p>
+                        )}
+                        <small>
+                          Écriture · {x.id}
+                          {x.related && " · Liée à " + x.related}
+                        </small>
+                      </div>
+                    ))}
+                  </details>
                 </details>
               </section>
             );

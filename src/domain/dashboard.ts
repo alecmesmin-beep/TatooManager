@@ -31,6 +31,14 @@ export type Source = {
   suppliers: PickRow<"suppliers", "name">[];
 };
 export type Notice = {
+  bottle?: {
+    lot: string;
+    product: string;
+    number?: string;
+    date?: string;
+    key: string;
+    index: number;
+  };
   priority: number;
   title: string;
   label: string;
@@ -91,6 +99,16 @@ export function overview(data: Source, now: Date, due = false) {
                 part.days < 0 ? 0 : part.urgent ? 2 + part.days / 100 : 4,
               title: row.name,
               kind: "date",
+              bottle: part.key
+                ? {
+                    product: row.id,
+                    lot: l.id,
+                    number: l.number ?? undefined,
+                    key: part.key,
+                    index: part.index,
+                    date: part.date,
+                  }
+                : undefined,
               label:
                 part.days < 0
                   ? "Produit périmé"
@@ -201,3 +219,20 @@ export function overview(data: Source, now: Date, due = false) {
   };
 }
 export type Dashboard = ReturnType<typeof overview>;
+
+export function groupedNotices(notices: Notice[]) {
+  const groups = new Map<
+    string,
+    { notice: Notice; bottles: Map<string, NonNullable<Notice["bottle"]>> }
+  >();
+  notices.forEach((notice, i) => {
+    const b = notice.bottle;
+    const key = b
+      ? JSON.stringify([b.product, b.lot, notice.label, b.date])
+      : String(i);
+    const group = groups.get(key) ?? { notice, bottles: new Map() };
+    if (b) group.bottles.set(b.key, b);
+    groups.set(key, group);
+  });
+  return Array.from(groups.values());
+}
