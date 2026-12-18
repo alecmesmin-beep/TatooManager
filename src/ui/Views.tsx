@@ -63,13 +63,23 @@ export function SettingsView({
             <span>
               {demo
                 ? "Retrouver mes données locales"
-                : "Explorer 19 références fictives sans modifier mes données"}
+                : "Explorer 21 références fictives sans modifier mes données"}
             </span>
           </div>
           <ChevronRight />
         </button>
         {demo && (
-          <button className="row" onClick={reset}>
+          <button
+            className="row"
+            onClick={() => {
+              if (
+                confirm(
+                  "Remplacer uniquement la démo et perdre ses modifications temporaires ? Les données personnelles seront conservées.",
+                )
+              )
+                reset();
+            }}
+          >
             Réinitialiser la démo
           </button>
         )}

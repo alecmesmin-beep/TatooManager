@@ -53,10 +53,9 @@ for (const theme of ["Clair", "Sombre"])
         .getByRole("button", { name: "L · 2 ml", exact: true })
         .click();
       await dialog.getByLabel("Nombre de capsules", { exact: true }).fill("2");
-      await expect(button("Déduire 4 ml")).toBeDisabled();
-      await dialog
-        .getByLabel("Taille L")
-        .selectOption({ label: "Capsules · D-11" });
+      await expect(
+        dialog.getByLabel("Taille L").locator("option:checked"),
+      ).toContainText("Capsules L");
       await expect(dialog).toContainText("1,87");
       await button("Déduire 4 ml").scrollIntoViewIfNeeded();
       await shot("dosage");

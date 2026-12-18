@@ -135,3 +135,14 @@ Recette proposée à Alec sur iPhone après autorisation de déploiement. La pr�
 3. Réinitialiser la démo avant chaque cas. Essayer une S pleine et deux M à 50 % pour 1,5 ml et 0,70 €. Comparer avec 1,5 ml saisi au clavier décimal sans capsule. Vérifier les lignes simples datées et le détail via Plus → Gestion → Historique des mouvements. Chercher NO-17 puis combiner période et opération. Revenir à la fiche.
 4. Dans un profil de test hors démo, préparer un lot de 37 cartouches. Stocks → Faire un inventaire. Saisir une boîte de 20 et 15 unités. Enregistrer le brouillon, fermer, passer en mode avion et relancer. Reprendre, vérifier −2 et confirmer avec motif. Vérifier 35, un seul rapport et les mouvements. Essayer aussi le vide, le zéro, l’annulation et une modification du lot entre enregistrement et reprise.
 5. Contrôler les thèmes clair et sombre, le défilement, le clavier natif et la confirmation. Quitter la démo et vérifier que les essais fictifs ne sont pas repris dans les données personnelles.
+
+## Mission 06A
+
+Essais iPhone à effectuer par Alec après mise à disposition autorisée. Conserver l’installation et les données de Safari. Utiliser une démo et des profils de test sans données réelles.
+
+1. Paramètres → Mode démonstration. La réinitialisation demande confirmation et ne concerne que la démo. Vérifier dix capsules par taille à 0,06 € dans Stocks → Capsules · S, M et L.
+2. Encre noire → NO-17 → Flacon 1. Partir de 22,5 ml sur 30. Confirmer successivement une S pleine, deux M à moitié et une L pleine. Dans Plus → Historique des mouvements → Aujourd’hui, vérifier trois cartes, 0,29 €, 0,59 €, 0,99 €, soit 1,87 €. Contrôler 3,5 ml et quatre capsules, soldes 9, 8 et 9. Vérifier 19 ml, 63 %, 8,87 € et 109 ml pour NO-17.
+3. Rechercher LOT-112 et NO-17. Déplier la carte L, vérifier 0,93 € et 0,06 €, puis consulter les fiches. Modifier le prix du sachet et vérifier les anciens coûts. Tester les périodes inclusives, minuit, l’état vide et le retour à tout le journal.
+4. Sur démo réinitialisée, confirmer ensemble une S et deux M à moitié pour 1,5 ml et 0,88 €. Comparer avec le mode ml direct, puis vérifier annulation, double appui et taille indisponible. Par inventaire, préparer 86 S, 12 M et zéro L pour un seuil de 20. Vérifier les états dans les deux thèmes.
+5. Tester des photos fictives verticale et horizontale, déplacement, zoom, recentrage et annulation. Contrôler bannière et miniature, fermeture, mode avion, clavier et défilement. La démo est temporaire. Utiliser un profil isolé hors démo pour tester la persistance du cadrage et la reprise d’un brouillon d’inventaire après fermeture.
+6. Sur copie fictive 0.7.0, conserver une sauvegarde avant migration. Créer les trois références si nécessaire et répartir dix unités génériques en 2, 5 et 3. Comparer quantités, valeurs, anciens liens et absence de duplication après relance. Vérifier chaque copie chiffrée avant restauration sur une base de test isolée.

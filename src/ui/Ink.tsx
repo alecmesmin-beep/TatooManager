@@ -1,3 +1,4 @@
+import { associations, generic } from "../domain/capsules";
 import { useState } from "react";
 import { ChevronDown, Settings2 } from "lucide-react";
 import { newId, type Row } from "../domain/entities";
@@ -142,7 +143,15 @@ export function Groups({
             <b
               className={
                 parts.some((b) => b.lot.id === l.id)
-                  ? tone(parts.find((b) => b.lot.id === l.id)!)
+                  ? tone(
+                      parts
+                        .filter((b) => b.lot.id === l.id)
+                        .sort(
+                          (a, b) =>
+                            Number(!!b.block) - Number(!!a.block) ||
+                            a.days - b.days,
+                        )[0],
+                    )
                   : "unknown"
               }
             >
@@ -318,7 +327,7 @@ function DoseSheet({
   const { run, busy, feedback } = useTask();
   const [caps, mode] = useState(false),
     [size, select] = useState(sizes.indexOf(source.operations?.last ?? "M")),
-    [links, link] = useState(source.operations?.links ?? {}),
+    [links, link] = useState(associations(source)),
     [skip, confirmSkip] = useState(false),
     [extras, extra] = useState<
       { size: number; number: number; fill: 25 | 50 | 75 | 100 }[]
@@ -326,7 +335,9 @@ function DoseSheet({
     [count, set] = useState(1),
     [fill, rate] = useState<25 | 50 | 75 | 100>(100);
   const [values, edit] = useState(() =>
-    (c.cups ?? [500000, 1000000, 2000000]).map(ml),
+    (source.operations?.capacities ?? c.cups ?? [500000, 1000000, 2000000]).map(
+      ml,
+    ),
   );
   const [input, type] = useState(""),
     [reason, explain] = useState("");
@@ -490,8 +501,10 @@ function DoseSheet({
                         const cups = values.map(volume);
                         await props.commit(
                           {
-                            kind: "category",
-                            row: { ...c, cups: [cups[0], cups[1], cups[2]] },
+                            kind: "family",
+                            id: newId(),
+                            links,
+                            capacities: [cups[0], cups[1], cups[2]],
                           },
                           source,
                         );
@@ -597,6 +610,11 @@ function DoseSheet({
                           .filter(
                             (x) =>
                               !x.archivedAt &&
+                              x.unit === "piece" &&
+                              !generic(x) &&
+                              (!x.cupSize || x.cupSize === s) &&
+                              (!Object.values(links).includes(x.id) ||
+                                links[s] === x.id) &&
                               !ink(
                                 source.categories.find(
                                   (c) => c.id === x.categoryId,
@@ -613,7 +631,8 @@ function DoseSheet({
                   ))}
                   {needs.map((n) => (
                     <p key={n.p.id}>
-                      −{n.amount} · {n.p.name} · {money(n.cost, props.mask)}{" "}
+                      −{n.amount} {n.size} · {n.p.name} ·{" "}
+                      {money(n.cost, props.mask)}{" "}
                       {n.lines.map((l) => (
                         <small key={l.lotId}>
                           {" "}

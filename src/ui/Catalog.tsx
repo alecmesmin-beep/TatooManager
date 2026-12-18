@@ -1,3 +1,5 @@
+import { Family } from "./Family";
+import { generic } from "../domain/capsules";
 import { Journal } from "./Journal";
 import { Counts } from "./Counts";
 import { tone, flag } from "./LotState";
@@ -39,6 +41,7 @@ import { packOf, plural, unit, normalize, ordered } from "../domain/catalog";
 import { StockStats } from "./Dashboard";
 
 type Screen =
+  | "family"
   | "list"
   | "detail"
   | "edit"
@@ -64,14 +67,16 @@ export const pages = [
 export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   const { data, source, commit, mask } = props;
   const [screen, navigate] = useState<Screen>(
-    page === "product"
-      ? "create"
-      : page === "categories" || page === "restock" || page === "csv"
-        ? page
-        : "list",
+    page.startsWith("fiche/")
+      ? "detail"
+      : page === "product"
+        ? "create"
+        : page === "categories" || page === "restock" || page === "csv"
+          ? page
+          : "list",
   );
   const [facets, changeFacets] = useState(fresh);
-  const [id, select] = useState(""),
+  const [id, select] = useState(page.split("/")[1] ?? ""),
     [query, search] = useState(""),
     [cat, category] = useState(""),
     [filters, expand] = useState(false),
@@ -491,6 +496,7 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
                 <Photo p={item} source={source} />
                 <div>
                   <b>
+                    {generic(item) ? "Taille à préciser · " : ""}
                     {item.favorite ? "★ " : ""}
                     {item.name === "Cartouches " + item.reference
                       ? item.reference
@@ -550,6 +556,9 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             Import et export CSV
           </button>
         </div>
+        <button className="text-button" onClick={() => navigate("family")}>
+          Capsules · S, M et L
+        </button>
         <a className="text-button" href="#inventaire">
           {source.operations?.draft
             ? "Reprendre l’inventaire"
@@ -564,7 +573,14 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   }
   return (
     <div className="catalog">
-      {other ? (
+      {screen === "family" ? (
+        <Family
+          {...props}
+          show={detail}
+          add={(item) => adjustItem(item, false)}
+          back={back}
+        />
+      ) : other ? (
         <Editor
           {...props}
           key={screen}

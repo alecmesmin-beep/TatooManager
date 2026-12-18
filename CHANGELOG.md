@@ -66,3 +66,9 @@
 - Inventaires par périmètre, brouillon, contrôle des conflits, régularisation des écarts et comptes rendus.
 - Sélection des flacons ouverts, volumes utilisables, valeurs restantes, historique simplifié et dosage de plusieurs tailles avec sorties liées.
 - Schéma Dexie 7 additif et sauvegardes chiffrées compatibles en lecture depuis 0.3.0. Cache PWA inchangé.
+
+## 0.7.1 — mission 06A en validation
+
+- Regroupement des utilisations, filtres par jours civils, coûts historiques et sous-totaux.
+- Trois références de capsules dans la nouvelle démo. Répartition volontaire des anciens lots génériques et contrôle des centimes.
+- Aperçu des deux formats de photo et cadrage non destructif. Évolution additive Dexie 8.

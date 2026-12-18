@@ -46,6 +46,14 @@ export const packaging = z.strictObject({
   cents: cents.optional(),
 });
 export const product = directory.extend({
+  crop: z
+    .strictObject({
+      x: z.number().min(0).max(100),
+      y: z.number().min(0).max(100),
+      zoom: z.number().min(1).max(4),
+    })
+    .optional(),
+  cupSize: z.enum(["S", "M", "L"]).optional(),
   reference: label,
   categoryId: id,
   brandId: id.optional(),
@@ -153,6 +161,10 @@ export const documentSchema = z
     id,
     clientId: id.optional(),
     kind: z.enum(["PHOTO", "CONSENT", "DOCUMENT", "PRODUCT_PHOTO"]),
+    originalType: z
+      .string()
+      .regex(/^image\/(jpeg|png|webp|heic|heif|avif)$/i)
+      .optional(),
     at: timestamp,
     file: z.instanceof(Blob).refine((b) => b.size > 0, "Fichier vide"),
   })
@@ -160,8 +172,10 @@ export const documentSchema = z
     (row) =>
       row.kind === "PRODUCT_PHOTO"
         ? !row.clientId &&
-          row.file.type === "image/jpeg" &&
-          row.file.size <= 512 * 1024
+          (row.originalType
+            ? row.originalType === row.file.type &&
+              row.file.size <= 20 * 1024 * 1024
+            : row.file.type === "image/jpeg" && row.file.size <= 512 * 1024)
         : row.kind === "PHOTO" || row.clientId !== undefined,
     "Client requis pour ce document",
   )
@@ -239,6 +253,7 @@ export const movement = z
     related: id.optional(),
     inventory: z.boolean().optional(),
     unknownPrice: z.boolean().optional(),
+    split: id.optional(),
   })
   .refine((row) => {
     switch (row.kind) {
@@ -370,6 +385,7 @@ export const sheet = z.strictObject({
   related: id.optional(),
 });
 export const operations = z.strictObject({
+  capacities: z.tuple([quantity, quantity, quantity]).optional(),
   links: z.partialRecord(z.enum(["S", "M", "L"]), id).optional(),
   last: z.enum(["S", "M", "L"]).optional(),
   draft: sheet.optional(),

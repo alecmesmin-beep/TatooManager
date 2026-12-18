@@ -153,7 +153,18 @@ export function audit(raw: unknown) {
   for (const m of data.movements) {
     get("lots", m.lotId);
     if (m.photoId) check(get("documents", m.photoId).kind === "PRODUCT_PHOTO");
-    if (m.transfer) {
+    if (m.split) {
+      const group = data.movements.filter(
+        (x) => x.operationId === m.operationId && x.split === m.split,
+      );
+      check(
+        m.operationId &&
+          group.filter((x) => x.delta < 0).length === 1 &&
+          group.some((x) => x.delta < 0 && x.lotId === m.split) &&
+          group.reduce((n, x) => n + x.delta, 0) === 0 &&
+          group.reduce((n, x) => n + x.valueDeltaCents, 0) === 0,
+      );
+    } else if (m.transfer) {
       const pair = data.movements.filter(
         (x) => x.operationId === m.operationId,
       );

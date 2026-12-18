@@ -190,7 +190,7 @@ it("restitue les 17 tables, UUID, archives, coûts et pièces sur un appareil vi
   const { file } = await generate(db, secret, secret);
   expect(file.name).toMatch(/^TatooManager_\d{4}-\d\d-\d\d_\d{4}\.tmbak$/);
   const check = await verify(file, secret);
-  expect(check.source).toBe("0.7.0");
+  expect(check.source).toBe("0.7.1");
   expect(check.counts.sessions).toBe(2);
   expect(await snapshot(db)).toEqual(original);
   const plan = await prepareRestore(target, file, secret);

@@ -140,7 +140,7 @@ test("migration 0.1.0 puis réouverture hors ligne", async ({
       }),
   );
   await page.goto("./#parametres");
-  await expect(page.getByText("v0.7.0")).toBeVisible();
+  await expect(page.getByText("v0.7.1")).toBeVisible();
   await expect(page.getByText("Sombre")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -162,7 +162,7 @@ test("migration 0.1.0 puis réouverture hors ligne", async ({
       }),
   );
   expect(info).toEqual({
-    version: 70,
+    version: 80,
     tables: expect.arrayContaining([
       "settings",
       "sessions",

@@ -2061,3 +2061,152 @@ dialog:has(.adjust),
 .catalog .journal {
   padding-bottom: 32px;
 }
+.periods {
+  display: flex;
+  gap: 2px;
+  background: var(--secondary);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 2px;
+}
+.periods button {
+  flex: auto;
+  font-weight: 650;
+  font-size: clamp(12px, 3.2vw, 15px);
+  border-radius: 11px;
+  min-height: 44px;
+  padding: 0 3px;
+}
+.journal .journal-total {
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow:
+    inset 0 1px 2px #fff8,
+    0 6px 12px #0001;
+}
+.journal-total > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 20px;
+  margin-top: 3px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.journal-total b {
+  font-size: 14px;
+}
+.journal .operation summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-block: 4px;
+}
+.journal .operation summary > div {
+  color: var(--ink);
+  font-size: 14px;
+  border-left: 1px solid var(--accent);
+  padding-left: 10px;
+}
+.journal .operation summary > div > b {
+  font-size: 16px;
+}
+.journal .operation summary small {
+  color: var(--muted);
+}
+.journal .operation summary > b {
+  color: var(--accent);
+  max-width: 76px;
+  text-align: right;
+}
+.journal .operation .product-photo {
+  width: clamp(45px, 13vw, 68px);
+  aspect-ratio: 0.72;
+}
+.journal-line {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--stroke);
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.journal-line p {
+  color: var(--muted);
+}
+.family-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+}
+.family-head div {
+  flex: 1;
+}
+.family-head .product-photo {
+  width: 24%;
+  aspect-ratio: 0.9;
+}
+.family-head b,
+.family small {
+  display: block;
+  margin-top: 5px;
+}
+.family small {
+  font-size: 13px;
+}
+.family-head h2 {
+  color: var(--ink);
+  font-size: 22px;
+}
+.cropper {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.cropper .product-photo {
+  margin: 8px 0;
+}
+.cropper input {
+  accent-color: var(--accent);
+}
+.journal-search {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.journal-search > label {
+  grid-column: 1/-1;
+}
+.journal-search .batch {
+  padding: 0 12px;
+}
+.journal-search .batch[open] {
+  grid-column: 1/-1;
+  padding-bottom: 10px;
+}
+.journal-search .batch:not([open]) summary {
+  padding: 10px 0;
+}
+.journal-search .text-button {
+  margin: 0;
+  padding: 0 10px;
+}
+.journal .journal-total {
+  padding: 12px 15px;
+}
+.journal .operation {
+  padding: 7px 10px;
+}
+.catalog .journal {
+  gap: 8px;
+}
+.journal h3 {
+  margin: 5px 0 7px;
+}
+.journal .operation summary > div {
+  line-height: 1.26;
+}
