@@ -1,10 +1,10 @@
-# Mission 07 · Audit et plan de validation
+# Mission 07 · Commandes et réceptions
 
 **Phase 1 · Base 0.7.1, main 07d56aa.** Alec a validé les choix de la phase 1. Le tableau décrit les écarts relevés avant développement.
 
 **Phase 2 · 0.8.0, schéma 9.** Le domaine, la persistance et les sauvegardes sont implémentés. Alec a validé cette phase.
 
-**Phase 3 · Revue visuelle.** Les cinq vues utilisent le catalogue local et les mêmes données que les mouvements de stock. Accéder aux commandes par le panier dans la barre du bas. Toucher le titre pour passer à Réceptions, Fournisseurs ou Historique. Les compteurs de l’accueil séparent brouillons, commandes sans livraison et commandes partielles.
+**Phase 3 · Interfaces validées sur iPhone par Alec.** Les cinq vues utilisent le catalogue local et les mêmes données que les mouvements de stock. Accéder aux commandes par le panier dans la barre du bas. Toucher le titre pour passer à Réceptions, Fournisseurs ou Historique. Les compteurs de l’accueil séparent brouillons, commandes sans livraison et commandes partielles.
 
 ### Parcours
 
@@ -62,4 +62,4 @@ Les numéros renvoient à la grille du 21 décembre 2026. Tous les cas ci-dessou
 | 25    | Transaction interrompue      | Rejouer le paiement sans doublon ni statut isolé.                                                             |
 | 26    | Playwright                   | Lien entre bon et journal, recherche, tri et groupe Capsules.                                                 |
 
-Prévoir Chromium et WebKit avec les cinq vues en clair et sombre à 375, 390 et 428 px, soit 30 captures au minimum, puis les états partiels et erreurs. Réserver VoiceOver, clavier, texte agrandi et relance physique à la recette iPhone après autorisation de prévisualisation.
+La [grille de tests](TESTING.md#mission-07--phase-3) distingue les contrôles automatisés et la recette sur iPhone. Pour comparer les cinq vues, conserver les captures en clair et sombre à 375, 390 et 428 px.

@@ -211,9 +211,11 @@ Contrôles automatisés sur données fictives. Les résultats d’exécution son
 | 25  | checkout                             | Interruption d’un paiement et rejeu après restauration                                |
 | 26  | mission07, mission06a                | Bon, journal et retour commande, recherche, tri et capsules                           |
 
-### Recette iPhone après autorisation
+### Recette iPhone de la 0.8.0
 
-1. Suivre la [procédure de mise à jour](DEPLOYMENT.md#mission-07--080-en-revue-visuelle). Utiliser uniquement des données fictives en démo. Noter le modèle, la version iOS et les soldes de départ. Vérifier les six accès, les trois compteurs et les autres cartes.
+Alec a confirmé que les fonctionnalités et la présentation lui conviennent après ses essais sur iPhone. Cette validation globale ne détaille pas le résultat de chaque étape. Le protocole reste disponible pour les prochains contrôles.
+
+1. Suivre la [procédure de mise à jour](DEPLOYMENT.md#mission-07--080). Utiliser uniquement des données fictives en démo. Noter le modèle, la version iOS et les soldes de départ. Vérifier les six accès, les trois compteurs et les autres cartes.
 2. Créer Ink Studio. Ajouter au panier une encre de 30 ml à 20 €, une boîte de 20 cartouches à 24 € et 100 capsules M à 6 €. Vérifier le brouillon après fermeture et relance en mode avion. Le stock et les dépenses doivent être inchangés.
 3. Vérifier 45 € après 10 % de remise et 50 € avec 5 € de livraison. Confirmer à payer, puis régler. Retrouver la dépense unique dans Plus → Finances et revenir à la commande.
 4. Livrer le flacon et les cartouches avec des lots fictifs. Laisser le sachet à zéro. Vérifier le nouveau flacon fermé, les 20 cartouches, les deux lignes sur trois et la commande partielle. Tout réceptionner doit ensuite proposer uniquement les 100 M. Contrôler S, L, le journal, Historique et les dépenses.
