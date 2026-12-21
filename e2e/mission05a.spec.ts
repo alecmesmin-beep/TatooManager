@@ -55,6 +55,9 @@ for (const theme of ["Sombre", "Clair"])
     await button("Enregistrer ce filtre").click();
     await field("Nom du filtre").fill("Lignes fines");
     await button("Mémoriser").click();
+    // Attendre la fin de l’écriture et le repli du formulaire avant de viser la fiche.
+    await expect(button("★ Lignes fines")).toBeVisible();
+    await expect(field("Nom du filtre")).toBeHidden();
     await button("Cartouches 1205RL").click();
     await button("Retour").click();
     await expect(page.locator(".products .stock-row")).toHaveCount(1);
