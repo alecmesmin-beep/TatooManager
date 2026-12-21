@@ -49,8 +49,8 @@ for (const width of [375, 390, 428, 820, 1280]) {
         await check("vide");
         await page.getByText("Explorer le mode démo").click();
         await expect(page.locator(".stats strong")).toHaveText([
-          "19",
-          "3",
+          "21",
+          "5",
           "1",
         ]);
         await home.click();

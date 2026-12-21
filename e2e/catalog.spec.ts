@@ -40,7 +40,7 @@ for (const width of [375, 390, 428, 820, 1280]) {
       await page.locator("header").getByLabel("Paramètres").click();
       await button(theme).click();
       await page.locator("nav").getByText("Stocks").click();
-      await expect(page.locator(".stats strong")).toHaveText(["19", "3", "1"]);
+      await expect(page.locator(".stats strong")).toHaveText(["21", "5", "1"]);
       await shot("catalogue");
       await button("Cartouches 1205RL").click();
       await expect(page.getByText("Coût unitaire")).toBeVisible();
@@ -80,8 +80,8 @@ for (const width of [375, 390, 428, 820, 1280]) {
         await button("Fermer").click();
       }
       await button("Retour").click();
-      await button("À réapprovisionner (4)").click();
-      await expect(page.locator(".summary")).toContainText(/68,00/);
+      await button("À réapprovisionner (6)").click();
+      await expect(page.locator(".summary")).toContainText(/80,00/);
       await expect
         .poll(() =>
           page
@@ -93,9 +93,9 @@ for (const width of [375, 390, 428, 820, 1280]) {
         .toBeLessThan(140);
       await shot("reassort");
       await button("Augmenter 1205RL").click();
-      await expect(page.locator(".summary")).toContainText(/92,00/);
+      await expect(page.locator(".summary")).toContainText(/104,00/);
       await page.getByLabel("Sélectionner 1205RL").uncheck();
-      await expect(page.locator(".summary")).toContainText(/44,00/);
+      await expect(page.locator(".summary")).toContainText(/56,00/);
       await button("Préparer la commande").click();
       await expect(page.getByLabel("Liste à copier")).not.toHaveValue(/1205RL/);
       if (width === 390) await shot("liste");
@@ -110,7 +110,7 @@ for (const width of [375, 390, 428, 820, 1280]) {
     await page.getByLabel("Lot fabricant").fill("00-MP");
     await page.getByLabel("Péremption", { exact: true }).fill("2099-12-31");
     await button("Ajouter 60 cartouches").click();
-    await expect(page.locator(".stats strong")).toHaveText(["19", "3", "0"]);
+    await expect(page.locator(".stats strong")).toHaveText(["21", "5", "0"]);
     await button("Retirer 1205RL").click();
     await page.getByLabel("Quantité", { exact: true }).fill("61");
     await expect(button("Retirer 61 cartouches")).toBeDisabled();
@@ -120,7 +120,7 @@ for (const width of [375, 390, 428, 820, 1280]) {
       page.locator(".products .stock-row strong").first(),
     ).toHaveText("58");
     await page.locator("nav").getByText("Accueil").click();
-    await expect(page.locator(".stats strong")).toHaveText(["19", "3", "0"]);
+    await expect(page.locator(".stats strong")).toHaveText(["21", "5", "0"]);
     await button("Quitter la démo").click();
     await expect(page.locator(".stats strong")).toHaveText(["0", "0", "0"]);
   });
@@ -164,15 +164,15 @@ test("Fiche locale, photo, mouvements, duplication, import et persistance", asyn
   await expect(page.locator(".stats strong")).toHaveText(["1", "0", "0"]);
   await page.reload();
   await page.locator("nav").getByText("Stocks").click();
-  await expect(page.locator(".product-photo").first()).toHaveAttribute(
-    "style",
+  await expect(page.locator(".product-photo img").first()).toHaveAttribute(
+    "src",
     /blob:/,
   );
   await page.locator('a[href="#lots"]').first().click();
   await page.locator(".lot-card").filter({ hasText: "00-MP" }).click();
   await page.getByText("Voir l’étiquette").click();
-  await expect(page.locator(".label-view .product-photo")).toHaveAttribute(
-    "style",
+  await expect(page.locator(".label-view .product-photo img")).toHaveAttribute(
+    "src",
     /blob:/,
   );
   await page.locator("header").getByLabel("Paramètres").click();
@@ -197,8 +197,8 @@ test("Fiche locale, photo, mouvements, duplication, import et persistance", asyn
     page.getByText("Remplacer mes données").click(),
   ]);
   await page.locator("nav").getByText("Stocks").click();
-  await expect(page.locator(".product-photo").first()).toHaveAttribute(
-    "style",
+  await expect(page.locator(".product-photo img").first()).toHaveAttribute(
+    "src",
     /blob:/,
   );
   await expect(page.locator(".products .stock-row strong").first()).toHaveText(

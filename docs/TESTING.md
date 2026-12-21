@@ -128,10 +128,39 @@ Les captures Playwright 05A sont jointes aux artefacts de CI. Le viewport rédui
 
 ## Mission 06
 
-Recette proposée à Alec sur iPhone après autorisation de déploiement. La prévisualisation reste en 0.6.1. Utiliser uniquement des données fictives. Conserver l’installation et sauvegarder le profil de test avant la migration.
+Alec a validé les missions 06 et 06A après ses essais sur iPhone. Les scénarios ci-dessous servent aux contrôles de régression. Aucun résultat manuel individuel n’a été communiqué.
+
+Pour reproduire la mise à jour depuis la 0.6.1, conserver la même origine. Utiliser uniquement des données fictives. Conserver l’installation et sauvegarder le profil de test avant la migration.
 
 1. Après mise à disposition, relancer en ligne depuis la même icône. Vérifier v0.7.0, les photos, les quantités, les préférences et la mention Disponible hors connexion. Vérifier une copie 0.6.1 sans écriture. Réserver toute restauration à une base isolée.
 2. En démo, vérifier les filtres RL et RS. Dans Encres → Encre noire, contrôler la suggestion du premier flacon NO-17 et les états des lots. Lier L à Capsules D-11, choisir deux L pleines et confirmer. Attendre 4 ml, 1,87 € d’encre, 18,5 ml restants, 62 %, 8,63 € et 108,5 ml utilisables pour NO-17. Vérifier deux capsules en moins. Le coût des capsules reste séparé.
 3. Réinitialiser la démo avant chaque cas. Essayer une S pleine et deux M à 50 % pour 1,5 ml et 0,70 €. Comparer avec 1,5 ml saisi au clavier décimal sans capsule. Vérifier les lignes simples datées et le détail via Plus → Gestion → Historique des mouvements. Chercher NO-17 puis combiner période et opération. Revenir à la fiche.
 4. Dans un profil de test hors démo, préparer un lot de 37 cartouches. Stocks → Faire un inventaire. Saisir une boîte de 20 et 15 unités. Enregistrer le brouillon, fermer, passer en mode avion et relancer. Reprendre, vérifier −2 et confirmer avec motif. Vérifier 35, un seul rapport et les mouvements. Essayer aussi le vide, le zéro, l’annulation et une modification du lot entre enregistrement et reprise.
 5. Contrôler les thèmes clair et sombre, le défilement, le clavier natif et la confirmation. Quitter la démo et vérifier que les essais fictifs ne sont pas repris dans les données personnelles.
+
+## Mission 06A
+
+La prévisualisation validée correspond au code 6d72ee2, publié sur Pages en 87b3ec5. Conserver l’installation et les données de Safari. Utiliser une démo et des profils de test sans données réelles.
+
+1. Paramètres → Mode démonstration. La réinitialisation demande confirmation et ne concerne que la démo. Vérifier dix capsules par taille à 0,06 € dans Stocks → Capsules · S, M et L.
+2. Encre noire → NO-17 → Flacon 1. Partir de 22,5 ml sur 30. Confirmer successivement une S pleine, deux M à moitié et une L pleine. Dans Plus → Historique des mouvements → Aujourd’hui, vérifier trois cartes, 0,29 €, 0,59 €, 0,99 €, soit 1,87 €. Contrôler 3,5 ml et quatre capsules, soldes 9, 8 et 9. Vérifier 19 ml, 63 %, 8,87 € et 109 ml pour NO-17.
+3. Rechercher LOT-112 et NO-17. Déplier la carte L, vérifier 0,93 € et 0,06 €, puis consulter les fiches. Modifier le prix du sachet et vérifier les anciens coûts. Tester les périodes inclusives, minuit, l’état vide et le retour à tout le journal.
+4. Sur démo réinitialisée, confirmer ensemble une S et deux M à moitié pour 1,5 ml et 0,88 €. Comparer avec le mode ml direct, puis vérifier annulation, double appui et taille indisponible. Par inventaire, préparer 86 S, 12 M et zéro L pour un seuil de 20. Vérifier les états dans les deux thèmes.
+5. Tester des photos fictives verticale et horizontale, déplacement, zoom, recentrage et annulation. Contrôler bannière et miniature, fermeture, mode avion, clavier et défilement. La démo est temporaire. Utiliser un profil isolé hors démo pour tester la persistance du cadrage et la reprise d’un brouillon d’inventaire après fermeture.
+6. Sur copie fictive 0.7.0, conserver une sauvegarde avant migration. Créer les trois références si nécessaire et répartir dix unités génériques en 2, 5 et 3. Comparer quantités, valeurs, anciens liens et absence de duplication après relance. Vérifier chaque copie chiffrée avant restauration sur une base de test isolée.
+
+## Finitions 06A
+
+Sur une démo fictive, contrôler dans les deux thèmes les points suivants.
+
+1. Stocks → Hygiène → Nom A → Z. Attendre Capsules, Draps d’examen, Savon vert, Vaseline. Inverser le tri et revenir à l’ordre initial. Comparer les filtres cartouches et les favoris. Relancer hors connexion. La préférence de tri utilise le stockage local du navigateur par profil et reste hors sauvegarde. Si le navigateur refuse ce stockage, elle reste limitée à la vue ouverte.
+2. Vérifier 30 disponibles puis 26 après les trois utilisations de la recette 06A. Rechercher Capsules M, vérifier le sous-total de 8 et effacer la recherche. Ouvrir les trois fiches et les commandes individuelles. Refaire le scénario de rupture L et contrôler l’alerte repliée.
+3. Rechercher LOT-112. Lire les deux coûts, ouvrir les détails techniques et vérifier les liens de fiches. Choisir la ligne à corriger et revenir sans confirmer. Vérifier le total inchangé. Comparer saisie directe et plusieurs tailles.
+4. Dans Plus → Alertes, ouvrir les deux flacons de LOT-107. Vérifier leurs numéros et la ligne de stock faible indépendante. Le nombre de jours dépend de la date civile.
+5. Sur iPhone physique, contrôler VoiceOver, l’annonce des états dépliés, la taille tactile des commandes, le clavier et la visibilité du dernier contrôle au-dessus de la navigation.
+
+## Présentation des capsules
+
+Utiliser uniquement la démo. Dans Tous puis Hygiène, vérifier les pastilles S, M et L, le total de 30, puis déplier la ligne. Vérifier les trois fiches et les commandes individuelles. Retirer une M et annuler un ajout pour conserver 29 disponibles. Rechercher CAP-M et vérifier 9 disponibles. Dans le dosage, à 1 ml par M, deux M à 50 % donnent 1 ml. Annuler puis vérifier les soldes. Refaire le scénario de rupture L et contrôler le bouton de retrait désactivé.
+
+Sur iPhone physique, contrôler VoiceOver, le texte agrandi, les cibles tactiles et le défilement dans les deux thèmes. Relancer en mode avion et contrôler le tri, les illustrations et les soldes sur un profil fictif persistant hors démo. La démo reste temporaire.

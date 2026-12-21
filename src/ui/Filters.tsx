@@ -1,3 +1,4 @@
+import { orders } from "../domain/stockRows";
 import { useState } from "react";
 import { Star, SlidersHorizontal } from "lucide-react";
 import {
@@ -159,13 +160,7 @@ export function CartridgeFilters({
                     value={sortBy}
                     onChange={(e) => sortDraft(e.target.value)}
                   >
-                    {[
-                      "Initial",
-                      "Nom",
-                      "Stock croissant",
-                      "Stock décroissant",
-                      "Favoris",
-                    ].map((v) => (
+                    {orders.map((v) => (
                       <option key={v}>{v}</option>
                     ))}
                   </select>
@@ -184,7 +179,7 @@ export function CartridgeFilters({
                   <button
                     onClick={() => {
                       edit(fresh());
-                      sortDraft("Initial");
+                      sortDraft(orders[0]);
                     }}
                   >
                     Réinitialiser

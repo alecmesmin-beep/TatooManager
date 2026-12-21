@@ -14,7 +14,12 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { type Dashboard, type Notice, type Visit } from "../domain/dashboard";
+import {
+  groupedNotices,
+  type Dashboard,
+  type Notice,
+  type Visit,
+} from "../domain/dashboard";
 import { titles, type Layout, type Card } from "../domain/layout";
 import { Quick, type Open } from "./Navigation";
 import { type ReactNode } from "react";
@@ -184,9 +189,42 @@ export function Alerts({
   limit?: number;
 }) {
   return data.notices.length ? (
-    data.notices
+    groupedNotices(data.notices)
       .slice(0, limit)
-      .map((n, i) => <AlertRow key={i} notice={n} open={open} />)
+      .map(({ notice: n, bottles }, i) =>
+        !n.bottle ? (
+          <AlertRow key={i} notice={n} open={open} />
+        ) : (
+          <details
+            className="bottle-group"
+            key={n.bottle.lot + n.bottle.key + n.label}
+          >
+            <summary className="row alert">
+              <CalendarDays className={n.priority < 2 ? "red" : "warm"} />
+              <div>
+                <b>
+                  {n.title} · {n.bottle.number ?? "Lot non documenté"} ·{" "}
+                  {bottles.size} flacon{bottles.size > 1 ? "s" : ""}
+                </b>
+                <span className={n.priority < 2 ? "red" : "warm"}>
+                  {n.label}
+                </span>
+              </div>
+              <ChevronRight />
+            </summary>
+            {Array.from(bottles.values(), (b) => (
+              <a
+                className="text-button"
+                key={b.key}
+                href={"#lots/" + b.lot + "/" + b.key}
+              >
+                Flacon {b.index} ·{" "}
+                {b.date?.split("-").reverse().join("/") ?? "Date absente"} ›
+              </a>
+            ))}
+          </details>
+        ),
+      )
   ) : (
     <Empty
       icon={CheckCircle2}
@@ -466,7 +504,8 @@ export function Home(props: PanelProps & { startDemo: () => void }) {
               <div className="section-title">
                 <h2>{titles[card]}</h2>
                 {!(
-                  (card === "alertes" && data.notices.length <= 2) ||
+                  (card === "alertes" &&
+                    groupedNotices(data.notices).length <= 2) ||
                   (card === "sauvegardes" && demo)
                 ) && (
                   <a href={"#" + card}>

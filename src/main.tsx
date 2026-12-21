@@ -215,7 +215,11 @@ function App() {
           {error ? "Tableau de bord indisponible." : "Lecture des données…"}
         </p>
       );
-    if (pages.includes(page))
+    if (
+      pages.includes(page) ||
+      page.startsWith("lots/") ||
+      page.startsWith("fiche/")
+    )
       return (
         <Catalog
           key={page + catalogKey}
@@ -299,7 +303,7 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.7.0</span>
+          <span>v0.7.1</span>
         </footer>
       </main>
       <Navigation

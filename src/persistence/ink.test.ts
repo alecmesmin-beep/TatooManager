@@ -304,20 +304,23 @@ it("relie les doses et les sorties physiques sans réévaluer les anciens tarifs
   expect(journal(next).find((x) => x.id === cmd.id)?.value).toBe(row.value);
   expect(() => applyCatalog(next, cmd)).toThrow();
 });
-it("agrège S et M sur une référence et bloque en totalité si insuffisante", () => {
+it("distingue les références S et M et bloque en totalité si insuffisante", () => {
   const data = demonstration(new Date());
   const { cmd, c } = mixed(data);
+  const ids = data.operations!.links!;
   cmd.input = {
     mode: "mix",
     lines: [
-      { size: "S", capacity: 500000, number: 1, fill: 100, productId: c.id },
-      { size: "M", capacity: 1000000, number: 2, fill: 50, productId: c.id },
+      { size: "S", capacity: 500000, number: 1, fill: 100, productId: ids.S },
+      { size: "M", capacity: 1000000, number: 2, fill: 50, productId: ids.M },
     ],
   };
   const next = applyCatalog(data, cmd);
   expect(next.lots[5].bottles![0].level).toBe(volume("21"));
   expect(next.lots[5].bottles![0].logs![0].cost).toBe(70);
-  expect(balances(next, c.id)[0].quantity).toBe(7);
+  expect(balances(next, ids.S!)[0].quantity).toBe(9);
+  expect(balances(next, ids.M!)[0].quantity).toBe(8);
+  data.movements.find((m) => m.lotId === ids.M)!.delta = 1;
   expect(summary(cmd.input)).toBe("1,5 ml · 1 capsule S + 2 capsules M");
   data.movements.find((m) => m.lotId === c.id)!.delta = 1;
   const original = structuredClone(data);
@@ -421,7 +424,7 @@ it("une opération au dernier ml avec capsules résiste au double appui et à la
     ...product,
     categoryId: cat.id,
     id: newId(),
-    name: "Capsules",
+    name: "Capsules M",
     reference: "C",
     capacity: undefined,
   };
@@ -505,4 +508,124 @@ it("rejette un inventaire si une écriture échoue après le compte rendu", asyn
     commitCatalog(db, draft, { kind: "count", action: "confirm", sheet }),
   ).rejects.toThrow("Échec simulé");
   expect(await readDashboard(db)).toEqual(draft);
+});
+import { cards, periodStart } from "../domain/journal";
+import { associations } from "../domain/capsules";
+import { audit } from "../domain/audit";
+import { snapshot } from "../services/archive";
+it("regroupe par confirmation, conserve les liens et la précision des coûts", () => {
+  let data = demonstration(new Date());
+  const links = associations(data);
+  const lines = [
+    { size: "S", fill: 100, capacity: 500000, number: 1, productId: links.S },
+    { size: "M", fill: 50, capacity: 1000000, number: 2, productId: links.M },
+    { size: "L", fill: 100, capacity: 2000000, number: 1, productId: links.L },
+  ] as const;
+  function dose(group: (typeof lines)[number][]) {
+    const { cmd } = mixed(data);
+    return applyCatalog(data, { ...cmd, input: { mode: "mix", lines: group } });
+  }
+  const multi = dose([lines[0], lines[1]]);
+  const one = cards(journal(multi), (r) => r.kind === "Utilisation");
+  expect(one).toHaveLength(1);
+  expect(one[0].value).toBe(88);
+  for (const line of lines) data = dose([line]);
+  const rows = journal(data).map((x) => ({ ...x, at: "2026-12-17T10:00:00Z" }));
+  const result = cards(rows, (r) => r.kind === "Utilisation");
+  expect(result).toHaveLength(3);
+  expect(result.map((r) => Math.round(r.value)).sort()).toEqual([29, 59, 99]);
+  expect(Math.round(result.reduce((n, r) => n + r.value, 0))).toBe(187);
+  expect(result.reduce((n, r) => n + r.main.used!, 0)).toBe(volume("3,5"));
+  expect(result.reduce((n, r) => n + r.main.count!, 0)).toBe(4);
+  expect(
+    cards(rows, (r) => r.l.number === "LOT-112" && r.kind === "Utilisation")[0]
+      .all,
+  ).toHaveLength(2);
+  expect(cards(rows, (r) => r.kind === "Utilisation", links.L)[0].value).toBe(
+    6,
+  );
+  expect(
+    ["S", "M", "L"].map(
+      (s) => balances(data, links[s as keyof typeof links]!)[0].quantity,
+    ),
+  ).toEqual([9, 8, 9]);
+  expect(data.lots[5].bottles![0].level).toBe(volume("19"));
+  expect(periodStart(7, new Date(2026, 0, 1, 0, 0))).toBe("2025-12-26");
+  expect(periodStart(30, new Date(2024, 2, 1))).toBe("2024-02-01");
+});
+it("répartit un ancien lot une seule fois et restaure le cadrage et les centimes résiduels", async () => {
+  const db = database(),
+    dest = database(),
+    cat = { id: newId(), name: "Accessoires" };
+  const p = {
+    id: newId(),
+    categoryId: cat.id,
+    name: "Capsules",
+    unit: "piece" as const,
+    reference: "GEN",
+    alertAt: 20,
+    pack: { size: 10, name: "lot", cents: 61 },
+    crop: { x: 21, y: 70, zoom: 2 },
+  };
+  const photo = new Blob([new Uint8Array([5, 4, 3])], { type: "image/png" });
+  const saved = await commitCatalog(db, empty(), {
+    kind: "save",
+    entry: { product: p, category: cat, photo },
+    edit: false,
+  });
+  const stocked = await commitCatalog(db, saved, {
+    ...receive,
+    id: newId(),
+    productId: p.id,
+    amount: 10,
+    lines: [{ number: "000-A", date: "2099-12-31", amount: 10 }],
+  });
+  const cmd = {
+    kind: "family" as const,
+    id: newId(),
+    links: {},
+    split: { lotId: stocked.lots[0].id, counts: [2, 5, 3] },
+  };
+  await expect(
+    commitCatalog(db, stocked, {
+      ...cmd,
+      split: { ...cmd.split, counts: [2, 5, 2] },
+    }),
+  ).rejects.toThrow();
+  const next = await commitCatalog(db, stocked, cmd);
+  expect(next.movements).toContainEqual(stocked.movements[0]);
+  const sums = next.products.flatMap((x) => balances(next, x.id));
+  expect(sums.map((x) => x.quantity).sort()).toEqual([0, 2, 3, 5]);
+  expect(sums.reduce((n, x) => n + x.valueCents, 0)).toBe(61);
+  await expect(commitCatalog(db, next, cmd)).rejects.toThrow();
+  audit((await snapshot(db)).tables);
+  const secret = newId(),
+    copy = await generate(db, secret, secret);
+  await (await prepareRestore(dest, copy.file, secret)).replace(true);
+  const restored = await readDashboard(dest);
+  expect(restored.products).toEqual(next.products);
+  expect(restored.movements).toEqual(next.movements);
+  expect(restored.photos[0].file.type).toBe("image/png");
+  expect(new Uint8Array(await restored.photos[0].file.arrayBuffer())).toEqual(
+    new Uint8Array([5, 4, 3]),
+  );
+});
+it("distingue gratuité, prix manquant et retrait bloqué sur une taille", () => {
+  const data = demonstration(new Date());
+  const { cmd, c } = mixed(data);
+  const m = data.movements.find((m) => m.lotId === c.id)!;
+  m.valueDeltaCents = 0;
+  m.unknownPrice = true;
+  const visible = (d: Source) =>
+    cards(journal(d), (x) => x.kind === "Utilisation")[0];
+  expect(visible(applyCatalog(data, cmd)).complete).toBe(false);
+  m.unknownPrice = false;
+  m.pricing = { name: "sachet", size: 100, cents: 0 };
+  expect(visible(applyCatalog(data, cmd)).complete).toBe(true);
+  const l = data.lots.find((l) => l.id === c.id)!;
+  l.held = true;
+  expect(() => applyCatalog(data, cmd)).toThrow(/Taille L.*2/);
+  l.held = false;
+  l.expiresOn = "2000-01-01";
+  expect(() => applyCatalog(data, cmd)).toThrow(/Taille L.*2/);
 });

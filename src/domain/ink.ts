@@ -1,3 +1,4 @@
+import { associations, family } from "./capsules";
 import { z } from "zod";
 import {
   newId,
@@ -149,7 +150,7 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
     );
   }
   if (mode === "mix") {
-    const links = { ...(cmd.links ?? data.operations?.links) };
+    const links = { ...(cmd.links ?? associations(data)) };
     for (const size of ["S", "M", "L"] as const)
       if (!links[size]) delete links[size];
     for (const x of cmd.input.lines) {
@@ -160,6 +161,7 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
       if (x.productId) links[x.size] = x.productId;
       else delete links[x.size];
     }
+    family(data, { kind: "family", id: cmd.id, links }, at);
     data.operations = operations.parse({
       ...data.operations,
       links,
@@ -184,7 +186,15 @@ export function applyInk(data: Source, cmd: InkAction, at: string) {
         amount,
         at,
       );
-      for (const m of data.movements.slice(start)) m.related = cmd.id;
+      for (const m of data.movements.slice(start)) {
+        m.related = cmd.id;
+        m.unknownPrice =
+          data.movements.some((x) => x.lotId === m.lotId && x.unknownPrice) ||
+          (!m.valueDeltaCents &&
+            !data.movements.some(
+              (x) => x.lotId === m.lotId && x.pricing?.cents !== undefined,
+            ));
+      }
     }
   }
   const log = inkLog.parse({
@@ -287,7 +297,10 @@ export function planCups(data: Source, d: Dose) {
       const balance = balances(data, id).find((x) => x.id === b.lot.id)!;
       cost += withdrawal(balance, n);
       if (
-        !balance.valueCents ||
+        (!balance.valueCents &&
+          !data.movements.some(
+            (m) => m.lotId === b.lot.id && m.pricing?.cents === 0,
+          )) ||
         data.movements.some((m) => m.lotId === b.lot.id && m.unknownPrice)
       )
         known = false;
@@ -295,8 +308,19 @@ export function planCups(data: Source, d: Dose) {
     }
     invariant(
       !remaining,
-      p.name + " · Il manque " + remaining + " capsule(s) disponible(s).",
+      p.name +
+        " · Taille " +
+        cups(d).find((x) => x.productId === id)?.size +
+        " · Il manque " +
+        remaining +
+        " capsule(s) disponible(s).",
     );
-    return { p, amount, lines, cost: known ? cost : undefined };
+    return {
+      p,
+      size: cups(d).find((x) => x.productId === id)?.size,
+      amount,
+      lines,
+      cost: known ? cost : undefined,
+    };
   });
 }
