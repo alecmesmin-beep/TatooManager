@@ -1,3 +1,6 @@
+import { Journal } from "./Journal";
+import { Counts } from "./Counts";
+import { tone, flag } from "./LotState";
 import { Groups } from "./Ink";
 import { ink } from "../domain/lots";
 import { fresh, matches } from "../domain/cartridges";
@@ -45,6 +48,8 @@ type Screen =
   | "restock"
   | "csv";
 export const pages = [
+  "mouvements",
+  "inventaire",
   "lots",
   "stocks",
   "product",
@@ -82,13 +87,29 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   const [adjust, open] = useState<{ item: Item; remove: boolean }>();
   const [limit, more] = useState(5);
   const [bottle, viewBottle] = useState("");
-  const [history, show] = useState(false);
+  const [history, show] = useState<number>();
   const { feedback, run, busy } = useTask();
   const active = ordered(source);
   const p = data.products.find((r) => r.id === id);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
+  if (page === "inventaire")
+    return <Counts {...props} back={() => (location.hash = "stocks")} />;
+  if (page === "mouvements" || history !== undefined)
+    return (
+      <Journal
+        {...props}
+        product={id}
+        back={() => {
+          if (history === undefined) location.hash = "plus";
+          else {
+            show(undefined);
+            requestAnimationFrame(() => window.scrollTo(0, history));
+          }
+        }}
+      />
+    );
   if (bottle)
     return (
       <Inventory
@@ -101,12 +122,12 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
   function back() {
     if (page !== "stocks") location.hash = "stocks";
     navigate("list");
-    show(false);
+    show(undefined);
   }
   function detail(id: string) {
     select(id);
     navigate("detail");
-    show(false);
+    show(undefined);
   }
   const other = screen === "create" || screen === "edit" || screen === "copy";
   const cartridges = active.find(
@@ -205,11 +226,6 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
       ["Description", p.description],
       ["Notes", p.notes],
     ];
-    const rows = source.movements
-      .filter((m) =>
-        source.lots.some((l) => l.productId === id && l.id === m.lotId),
-      )
-      .sort((a, b) => b.at.localeCompare(a.at));
     function table(info: typeof values) {
       return (
         <dl>
@@ -276,29 +292,19 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
           <Plus />
           Ajouter du stock
         </button>
-        <button
-          className="cancel"
-          aria-expanded={history}
-          onClick={() => show(!history)}
-        >
+        {!isInk &&
+          stockParts(source, p).map((b, i) => (
+            <button
+              className={"text-button " + tone(b)}
+              key={i}
+              onClick={() => viewBottle(b.lot.id + "/" + (b.key ?? ""))}
+            >
+              Lot {b.lot.number ?? "Sans numéro"} · {b.amount} · {flag(b)}
+            </button>
+          ))}
+        <button className="cancel" onClick={() => show(window.scrollY)}>
           Voir les mouvements <ChevronRight />
         </button>
-        {history && (
-          <div className="surface specs">
-            {rows.length
-              ? rows.map((m) => (
-                  <p key={m.id}>
-                    {new Date(m.at).toLocaleString("fr-FR")} ·{" "}
-                    {m.reason ??
-                      (m.kind === "OPENING" ? "Stock initial" : m.kind)}{" "}
-                    · {m.delta > 0 ? "+" : ""}
-                    {m.delta < 0 ? "−" : ""}
-                    {Math.abs(m.delta)} {plural(unit(p), Math.abs(m.delta))}
-                  </p>
-                ))
-              : "Aucun mouvement"}
-          </div>
-        )}
         <div className="line-actions">
           <button onClick={() => adjustItem(p, true)}>
             <Minus />
@@ -544,6 +550,11 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
             Import et export CSV
           </button>
         </div>
+        <a className="text-button" href="#inventaire">
+          {source.operations?.draft
+            ? "Reprendre l’inventaire"
+            : "Faire un inventaire"}
+        </a>
         <a className="text-button" href="#lots">
           <ChartNoAxesColumn />
           Lots et péremptions

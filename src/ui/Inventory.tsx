@@ -1,3 +1,5 @@
+import { Journal } from "./Journal";
+import { tone } from "./LotState";
 import { InkDetails } from "./Ink";
 import { useState } from "react";
 import {
@@ -27,18 +29,7 @@ const format = (s?: string) =>
 function Status({ part: b }: { part: Portion }) {
   const Icon = b.block ? ShieldBan : b.watch ? CalendarClock : CircleCheck;
   return (
-    <span
-      className={
-        "lot-state " +
-        (b.block === "Quarantaine"
-          ? "held"
-          : b.block
-            ? "red"
-            : b.watch
-              ? "warm"
-              : "green")
-      }
-    >
+    <span className={"lot-state " + tone(b)}>
       <Icon size={16} />
       {b.block || (b.watch ? b.days + " jours restants" : "Disponible")}
     </span>
@@ -103,10 +94,23 @@ export function Inventory(
       id: b.lot.id + "/" + (b.key ?? ""),
     })),
   );
+  const [scroll, show] = useState<number>();
   const selected = rows.find((r) => r.id === selection);
   if (selected) {
     const { p, b } = selected,
       l = b.lot;
+    if (scroll !== undefined)
+      return (
+        <Journal
+          {...props}
+          product={p.id}
+          lot={l.id}
+          back={() => {
+            show(undefined);
+            requestAnimationFrame(() => window.scrollTo(0, scroll));
+          }}
+        />
+      );
     const history = source.movements.filter((m) => m.lotId === l.id);
     const labels = source.movements.filter(
       (m) =>
@@ -126,7 +130,7 @@ export function Inventory(
           <Photo source={source} p={p} wide />
           <div>
             <b>{p.name}</b>
-            <p>
+            <p className={tone(b)}>
               Lot {l.number ?? "À documenter"}{" "}
               {b.index ? " · Flacon " + b.index : ""}
             </p>
@@ -272,23 +276,9 @@ export function Inventory(
               )
             : "Aucune photo"}
         </details>
-        <details className="batch">
-          <summary>Historique du lot</summary>
-          {l.events?.map((e, i) => (
-            <p key={i}>
-              {format(civil(new Date(e.at)))} · {e.action} · {e.reason}
-            </p>
-          ))}
-          {history.map((m) => (
-            <p key={m.id}>
-              {format(m.received ?? civil(new Date(m.at)))} ·{" "}
-              {m.reason ?? (m.kind === "OPENING" ? "Stock initial" : m.kind)} ·{" "}
-              {m.delta < 0 ? "−" : "+"}
-              {Math.abs(m.delta)} {plural(unit(p), Math.abs(m.delta))}{" "}
-              {m.supplier} {m.note}
-            </p>
-          ))}
-        </details>
+        <button className="text-button" onClick={() => show(window.scrollY)}>
+          Historique du lot
+        </button>
         <label>
           Motif
           <input value={reason} onChange={(e) => set(e.target.value)} />
@@ -379,7 +369,7 @@ export function Inventory(
             <Photo source={source} p={p} />
             <div>
               <b>{p.name}</b>
-              <p>
+              <p className={tone(b)}>
                 {b.lot.number ?? "Sans numéro"} ·{" "}
                 {b.index
                   ? "Flacon " + b.index

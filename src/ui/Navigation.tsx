@@ -52,7 +52,7 @@ const groups: [string, Link[]][] = [
       ["restock", "À réapprovisionner", ShoppingBag],
       ["csv", "Import et export CSV", FileSpreadsheet],
       ["lots", "Lots et péremptions", CalendarClock],
-      ["mouvements", "Historique des mouvements", History, 6],
+      ["mouvements", "Historique des mouvements", History],
       ["commandes", "Commandes", ShoppingBag, 7],
       ["fournisseurs", "Fournisseurs", Truck, 7],
     ],

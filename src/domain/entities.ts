@@ -73,25 +73,26 @@ export const opened = z.strictObject({
   duration: quantity.max(9999),
   unit: z.enum(["jours", "mois", "ans"]),
 });
+export const cup = z.strictObject({
+  productId: id.optional(),
+  size: z.enum(["S", "M", "L"]),
+  capacity: quantity,
+  number: quantity,
+  fill: z.union([z.literal(25), z.literal(50), z.literal(75), z.literal(100)]),
+});
 export const dose = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("ml"), volume: quantity }),
+  cup.extend({ mode: z.literal("capsules") }),
   z.strictObject({
-    mode: z.literal("capsules"),
-    size: z.enum(["S", "M", "L"]),
-    capacity: quantity,
-    number: quantity,
-    fill: z.union([
-      z.literal(25),
-      z.literal(50),
-      z.literal(75),
-      z.literal(100),
-    ]),
+    mode: z.literal("mix"),
+    lines: z.array(cup).min(1).max(50),
   }),
   z.strictObject({ mode: z.literal("adjust"), volume: quantity }),
   z.strictObject({ mode: z.literal("finish") }),
   z.strictObject({ mode: z.literal("discard") }),
 ]);
 export const inkLog = z.strictObject({
+  related: id.optional(),
   id,
   productId: id,
   lotId: id,
@@ -124,7 +125,14 @@ export const lot = z.strictObject({
   monthOnly: z.boolean().optional(),
   held: z.boolean().optional(),
   events: z
-    .array(z.strictObject({ at: timestamp, reason: label, action: label }))
+    .array(
+      z.strictObject({
+        at: timestamp,
+        reason: label,
+        action: label,
+        availableDelta: z.int().optional(),
+      }),
+    )
     .optional(),
   bottles: z.array(bottle).optional(),
   ...archived,
@@ -227,6 +235,10 @@ export const movement = z
     photoId: id.optional(),
     note: notes.optional(),
     transfer: id.optional(),
+    availableDelta: z.int().optional(),
+    related: id.optional(),
+    inventory: z.boolean().optional(),
+    unknownPrice: z.boolean().optional(),
   })
   .refine((row) => {
     switch (row.kind) {
@@ -334,3 +346,35 @@ export const schemas = {
 export type Store = keyof typeof schemas;
 export type Row<K extends Store> = z.infer<(typeof schemas)[K]>;
 export type SessionInput = z.infer<typeof sessionInput>;
+
+export const countLine = z.strictObject({
+  productId: id,
+  lotId: id.optional(),
+  key: label.optional(),
+  title: z.string(),
+  expected: count,
+  pack: quantity,
+  stamp: z.string(),
+  units: z.string(),
+  boxes: z.string(),
+  level: z.string(),
+  prior: count.optional(),
+  price: z.number().nonnegative().optional(),
+  size: quantity.optional(),
+});
+export const sheet = z.strictObject({
+  id,
+  at: timestamp,
+  reason: z.string().max(180),
+  lines: z.array(countLine),
+  related: id.optional(),
+});
+export const operations = z.strictObject({
+  links: z.partialRecord(z.enum(["S", "M", "L"]), id).optional(),
+  last: z.enum(["S", "M", "L"]).optional(),
+  draft: sheet.optional(),
+  reports: z.array(sheet).optional(),
+});
+export type Sheet = z.infer<typeof sheet>;
+export type CountLine = z.infer<typeof countLine>;
+export type Operations = z.infer<typeof operations>;

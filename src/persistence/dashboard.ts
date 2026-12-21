@@ -1,3 +1,4 @@
+import { operations } from "../domain/entities";
 import type Dexie from "dexie";
 import { database } from "./database";
 import { schemas, type Store, type Row } from "../domain/entities";
@@ -6,6 +7,7 @@ import { z } from "zod";
 
 // Seuls les identifiants de photos du catalogue sont résolus.
 const tables = [
+  "settings",
   "categories",
   "brands",
   "documents",
@@ -65,6 +67,9 @@ export function readDashboard(db = database): Promise<Source> {
     if (photos.some((p) => p.kind !== "PRODUCT_PHOTO"))
       throw new Error("Image produit invalide");
     return {
+      operations: operations
+        .optional()
+        .parse((await db.table("settings").get("operations"))?.value),
       categories,
       brands,
       photos,

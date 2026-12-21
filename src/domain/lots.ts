@@ -119,7 +119,12 @@ export function stockParts(data: Source, p: Product) {
           c,
         ).parts,
     )
-    .sort((a, b) => Number(!!a.block) - Number(!!b.block) || a.days - b.days);
+    .sort(
+      (a, b) =>
+        Number(!!a.block) - Number(!!b.block) ||
+        Number(!!b.opening) - Number(!!a.opening) ||
+        a.days - b.days,
+    );
 }
 function put(data: Source, l: Lot) {
   const i = data.lots.findIndex((x) => x.id === l.id);
@@ -166,10 +171,17 @@ export function event(data: Source, cmd: EventCommand, at: string) {
     action = "Ouverture flacon " + (i + 1);
     reason = cmd.opening.date;
   }
+  const qty = balances(data, p.id).find((x) => x.id === l.id)!.quantity;
+  const available = (row: Lot) =>
+    portions(row, qty, c).parts.reduce(
+      (n, b) => n + (b.block ? 0 : b.amount),
+      0,
+    );
+  const availableDelta = available({ ...l, ...update }) - available(l);
   put(data, {
     ...l,
     ...update,
-    events: [...(l.events ?? []), { at, reason, action }],
+    events: [...(l.events ?? []), { at, reason, action, availableDelta }],
   });
 }
 export function allocate(
@@ -255,7 +267,9 @@ export function allocate(
         ),
       });
     const cost = withdrawal(balance, row.amount);
-    record(l, -row.amount, -cost, row.key ? [row.key] : []);
+    record(l, -row.amount, -cost, row.key ? [row.key] : [], {
+      availableDelta: part.block ? 0 : -row.amount,
+    });
     return { cost, bottle: part.bottle };
   }
   if (cmd.remove) {
@@ -346,6 +360,18 @@ export function allocate(
     allocated += line.amount;
     record(l, line.amount, moved?.cost ?? value, keys, {
       pricing: moved ? undefined : pack,
+      availableDelta:
+        portions(
+          data.lots.find((x) => x.id === l.id)!,
+          n + line.amount,
+          c,
+        )
+          .parts.filter((b) => !b.block)
+          .reduce((a, b) => a + b.amount, 0) -
+        portions(l, n, c)
+          .parts.filter((b) => !b.block)
+          .reduce((a, b) => a + b.amount, 0),
+      unknownPrice: !moved && pack.cents === undefined,
       received: cmd.received,
       supplier: cmd.supplier,
       note: cmd.note,

@@ -96,6 +96,24 @@ export function audit(raw: unknown) {
               result.cost === log.cost &&
               (!i || logs[i - 1].after === log.before),
           );
+          if (log.input.mode === "mix") {
+            const expected = new Map<string, number>();
+            for (const line of log.input.lines)
+              if (line.productId)
+                expected.set(
+                  line.productId,
+                  (expected.get(line.productId) ?? 0) + line.number,
+                );
+            for (const m of data.movements.filter(
+              (m) =>
+                m.related === log.id && m.reason === "Utilisation de capsules",
+            )) {
+              const product = get("lots", m.lotId).productId;
+              check(m.delta < 0 && m.at === log.at && expected.has(product));
+              expected.set(product, expected.get(product)! + m.delta);
+            }
+            check([...expected.values()].every((n) => n === 0));
+          }
           if (!log.after)
             check(
               b.spent &&
