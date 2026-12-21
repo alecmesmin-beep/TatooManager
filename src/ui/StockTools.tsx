@@ -1,3 +1,5 @@
+import { Split } from "./Cart";
+import { Coverage } from "./Buying";
 import { CategoryIcon } from "./CategoryIcon";
 import { useState, useRef } from "react";
 import { icons, newId } from "../domain/entities";
@@ -328,6 +330,7 @@ export function Restock({ back, source, data, mask, demo }: Props) {
                 <Photo source={source} p={p} />
                 <div>
                   <b>{p.configuration ? p.reference : p.name}</b>
+                  <Coverage p={p} compact />
                   <small className={p.quantity ? "warm" : "red"}>
                     {p.quantity ? p.quantity + " restants" : "Rupture"} · Seuil{" "}
                     {p.alertAt}
@@ -425,6 +428,7 @@ export function Restock({ back, source, data, mask, demo }: Props) {
                 <button className="text-button" onClick={() => prepare(false)}>
                   Retour à la liste
                 </button>
+                <Split rows={chosen} />
               </>
             ),
           }}

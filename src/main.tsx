@@ -29,6 +29,9 @@ import { Catalog, pages } from "./ui/Catalog";
 import { commitCatalog } from "./persistence/catalog";
 import { panels, SettingsView } from "./ui/Views";
 import { Content, Home, Visits } from "./ui/Dashboard";
+import { Buying } from "./ui/Buying";
+import { Orders, orderRoutes, Expenses } from "./ui/Orders";
+import { repositories } from "./persistence/repositories";
 import "./style.css";
 
 const route = () => location.hash.slice(1) || "accueil";
@@ -196,6 +199,7 @@ function App() {
     verified: events.verified,
     persistent,
   };
+  const buying = orderRoutes.includes(page.split("/")[0]);
   const link = links.find(([id]) => id === page);
   const quick = () =>
     open({
@@ -242,6 +246,7 @@ function App() {
           {error ? "Tableau de bord indisponible." : "Lecture des données…"}
         </p>
       );
+    if (buying) return <Orders page={page} />;
     if (
       pages.includes(page) ||
       page.startsWith("lots/") ||
@@ -298,6 +303,7 @@ function App() {
           <div className="surface">
             <Content {...props} data={data} card={page} full />
           </div>
+          {page === "finances" && <Expenses />}
         </>
       );
     return <Home {...props} data={data} startDemo={() => void toggle()} />;
@@ -319,10 +325,44 @@ function App() {
       />
       <main
         className={page === "accueil" || page === "plus" ? "wide" : ""}
-        key={page}
+        key={buying ? "achats" : page}
       >
         {error && <p role="alert">{error}</p>}
-        {view()}
+        {source && data ? (
+          <Buying.Provider
+            value={{
+              demo: !!demo,
+              source,
+              data,
+              mask: active.layout.mask,
+              repo: repositories(demo ? demoDB : db),
+              refresh: async () => {
+                const next = await readDashboard(demo ? demoDB : db);
+                if (demo)
+                  setDemo((current) =>
+                    current ? { ...current, source: next } : current,
+                  );
+                else setReal(next);
+              },
+              commit: async (cmd, expected) => {
+                const next = await commitCatalog(
+                  demo ? demoDB : db,
+                  expected,
+                  cmd,
+                );
+                if (demo)
+                  setDemo((current) =>
+                    current ? { ...current, source: next } : current,
+                  );
+                else setReal(next);
+              },
+            }}
+          >
+            {view()}
+          </Buying.Provider>
+        ) : (
+          view()
+        )}
         <footer>
           {offline && (
             <span>
@@ -335,7 +375,7 @@ function App() {
       </main>
       <Navigation
         resetStocks={() => restart((k) => k + 1)}
-        page={pages.includes(page) ? "stocks" : page}
+        page={buying ? "commandes" : pages.includes(page) ? "stocks" : page}
         quick={quick}
       />
       {sheet && (

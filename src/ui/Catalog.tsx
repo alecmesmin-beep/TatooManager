@@ -37,6 +37,7 @@ import {
   type Item,
   type CatalogProps,
 } from "./Product";
+import { Coverage } from "./Buying";
 import { Categories, CsvView, Restock } from "./StockTools";
 import { packOf, plural, unit, normalize, ordered } from "../domain/catalog";
 import { StockStats } from "./Dashboard";
@@ -375,6 +376,13 @@ export function Catalog({ page, ...props }: CatalogProps & { page: string }) {
               Lot {b.lot.number ?? "Sans numéro"} · {b.amount} · {flag(b)}
             </button>
           ))}
+        <div className="surface buy-block">
+          <Coverage p={p} />
+          <div className="line-actions">
+            <a href={"#nouvelle/" + p.id}>Commander</a>
+            <a href={"#tarifs/" + p.id}>Comparer les tarifs</a>
+          </div>
+        </div>
         <button className="cancel" onClick={() => show(window.scrollY)}>
           Voir les mouvements <ChevronRight />
         </button>

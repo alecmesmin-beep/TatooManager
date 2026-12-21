@@ -98,3 +98,10 @@ Alec a validé les deux missions après ses essais sur iPhone. La [PR nº 8](htt
 - Réceptions partielles ou groupées, clôture des reliquats, paiement unique et remboursements datés.
 - Schéma 9 additif et sauvegardes compatibles avec les huit versions antérieures. Conservation des valeurs historiques.
 - Démo locale persistante, isolée et réinitialisable. Écrans d’achat en attente de la phase 3.
+
+## 0.8.0 — mission 07, phase 3 en revue visuelle
+
+- Barre à six accès, raccourcis et compteurs de commandes distincts des alertes.
+- Fournisseurs, comparateur, reprise du panier hors ligne, répartition de la liste d’achat et aperçu détaillé des coûts.
+- Réceptions par conditionnement ou par unité, lots multiples et lien entre le bon et le journal.
+- Achats et remboursements accessibles depuis Finances. Clôture sans crédit automatique.

@@ -584,3 +584,92 @@ it("06 · quantités réelles et séparation des trois tailles de capsules", asy
   expect(bottles.map((b) => b.level)).toEqual([30000000, 30000000]);
   await valid();
 });
+
+it("17 · achat en décembre, livraison et consommation en janvier sans nouvelle dépense", async () => {
+  const { l } = await order(line(1000, 10), 0, 1000);
+  await api.receive(receipt(part(l.id, 10)));
+  const lotId = (await repo.list("lots"))[0].id;
+  const session = {
+    id: uid(),
+    type: "TRAINING" as const,
+    at: jan,
+    durationMinutes: 30,
+    equipment: ["Test"],
+    consumables: [{ lotId, quantity: 1 }],
+    machine: {
+      name: "Modèle fictif",
+      voltage: 5,
+      strokeMm: 2,
+      needleProtrusionMm: 1,
+    },
+    techniques: [],
+    photoIds: [],
+    hygiene: [{ item: "Exemple", checked: true }],
+    goals: [],
+    skills: ["Test"],
+    recommendedExercises: [],
+  };
+  await repo.sessions.createDraft(session);
+  expect(await repo.sessions.finalize(session)).toBe(100);
+  const src = await readDashboard(db);
+  expect(overview(src, new Date(at)).finance.expense).toBe(1000);
+  expect(overview(src, new Date(jan)).finance).toMatchObject({
+    expense: 0,
+    training: 100,
+  });
+  expect(await repo.list("finances")).toHaveLength(1);
+  await valid();
+});
+it("09/20 · transfert du panier, changement de tarif et ordre des centimes après restauration", async () => {
+  const offer = {
+    id: uid(),
+    productId,
+    price: 200,
+    size: 1,
+    reference: "A",
+    pack: "paquet",
+    at,
+  };
+  await api.addOffer(supplierId, offer);
+  const b = await api.saveDraft(
+    basket([{ ...line(100), offerId: offer.id }, line(100), line(100)], 500),
+  );
+  await api.addOffer(supplierId, { ...offer, id: uid(), price: 400 }, offer.id);
+  const other = await api.saveSupplier({ id: uid(), name: "Second" });
+  await api.changeSupplier(b.id, 1, other);
+  await expect(api.changeSupplier(b.id, 1, supplierId)).rejects.toThrow();
+  await api.confirm({
+    id: b.id,
+    revision: 2,
+    reference: "test",
+    intent: uid(),
+    at,
+  });
+  const { file } = await generate(db, secret, secret);
+  await (await prepareRestore(target, file, secret)).replace(true);
+  const result = await repositories(target).purchases.status(b.id);
+  expect(result.header.supplierId).toBe(other);
+  expect(result.lines.map((l) => l.frozen?.cost.shipping)).toEqual([
+    167, 167, 166,
+  ]);
+  expect(result.lines[0].frozen?.price).toBe(100);
+  expect(result.lines[0].frozen?.offerId).toBeUndefined();
+});
+
+it("13 · refuser le lot d’un autre produit sans conserver la première ligne du bon", async () => {
+  const p = await product("Autre");
+  const lotId = await repo.stock.createLot({
+    id: uid(),
+    productId: p,
+    number: "X",
+  });
+  const { l } = await order(line(100, 2));
+  const before = await snapshot(db);
+  await expect(
+    api.receive({
+      ...receipt(),
+      lines: [part(l.id, 1), { ...part(l.id, 1, 0, "X"), lotId }],
+    }),
+  ).rejects.toThrow(/incompatible/);
+  expect((await snapshot(db)).tables).toEqual(before.tables);
+});

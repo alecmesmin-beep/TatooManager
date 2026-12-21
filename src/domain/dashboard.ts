@@ -1,3 +1,4 @@
+import { progress } from "./purchasing";
 import { z } from "zod";
 import { portions } from "./lots";
 import type { Row, Store } from "./entities";
@@ -21,21 +22,20 @@ export type Source = {
   photos: Row<"documents">[];
   lots: Row<"lots">[];
   movements: Row<"movements">[];
-  orders: PickRow<"orders", "id" | "reference" | "draft">[];
-  orderLines: (PickRow<"orderLines", "id" | "orderId" | "quantity"> & {
-    productId?: string;
-    cancelled?: number;
-  })[];
-  receiptLines: PickRow<"receiptLines", "orderLineId" | "quantity">[];
+  orders: Row<"orders">[];
+  orderLines: Row<"orderLines">[];
+  receipts: Row<"receipts">[];
+  receiptLines: Row<"receiptLines">[];
   finances: PickRow<
     "finances",
     "at" | "amountCents" | "kind" | "refundOrderId"
   >[];
   visits: Visit[];
   clients: PickRow<"clients", "alias">[];
-  suppliers: PickRow<"suppliers", "name">[];
+  suppliers: Row<"suppliers">[];
 };
 export type Notice = {
+  productId?: string;
   bottle?: {
     lot: string;
     product: string;
@@ -58,6 +58,7 @@ export const empty = (): Source => ({
   lots: [],
   movements: [],
   orders: [],
+  receipts: [],
   orderLines: [],
   receiptLines: [],
   finances: [],
@@ -141,6 +142,7 @@ export function overview(data: Source, now: Date, due = false) {
     if (p.quantity) low++;
     else out++;
     notices.push({
+      productId: p.id,
       priority: p.quantity ? 3 : 1,
       title: p.name,
       label: p.quantity ? "Stock faible" : "En rupture",
@@ -153,28 +155,12 @@ export function overview(data: Source, now: Date, due = false) {
         p.alertAt,
     });
   }
-  const received = new Map<string, number>();
-  for (const r of data.receiptLines)
-    received.set(
-      r.orderLineId,
-      (received.get(r.orderLineId) ?? 0) + r.quantity,
-    );
-  const pending = new Set(
-    data.orderLines
-      .filter(
-        (l) => (received.get(l.id) ?? 0) < l.quantity - (l.cancelled ?? 0),
-      )
-      .map((l) => l.orderId),
-  );
-  for (const o of data.orders)
-    if (!o.draft && pending.has(o.id))
-      notices.push({
-        priority: 4,
-        title: "Commande " + o.reference,
-        kind: "order",
-        label: "En attente",
-        detail: "Réception partielle ou en attente de livraison.",
-      });
+  const counts = { DRAFT: 0, OPEN: 0, PARTIAL: 0 };
+  for (const order of data.orders) {
+    const { status } = progress(order, data.orderLines, data.receiptLines);
+    if (status === "DRAFT" || status === "OPEN" || status === "PARTIAL")
+      counts[status]++;
+  }
   if (due)
     notices.push({
       priority: 2,
@@ -208,6 +194,7 @@ export function overview(data: Source, now: Date, due = false) {
     lots,
     low,
     out,
+    counts,
     notices,
     visits,
     finance: {

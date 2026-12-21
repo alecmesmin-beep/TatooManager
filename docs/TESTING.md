@@ -177,3 +177,45 @@ Sur des données fictives, les 19 tests ajoutés dans `src/domain/purchasing.tes
 - 21–23. Comparaison des tables v8 avant et après migration, réception du reliquat historique, sauvegarde chiffrée avec brouillon, paiement, remboursement et offre archivée. La suite archive teste aussi les erreurs de lecture.
 
 Les parcours Playwright `upgrade.spec.ts` et `purchase-storage.spec.ts` couvrent respectivement les versions antérieures et la fermeture puis réouverture d’une page de démo sans réseau. Ils ne simulent pas la fermeture physique de Safari. Les entrées mobiles des cas 03–04, la navigation 24, le lien journal-bon 26 et la recette visuelle attendent la phase suivante. Aucun essai iPhone de cette version n’est déclaré.
+
+## Mission 07 · Phase 3
+
+Contrôles automatisés sur données fictives. Les résultats d’exécution sont associés au commit dans la PR nº 10. Les fichiers Vitest se trouvent dans src/domain, src/persistence et src/services. Les scénarios Playwright sont dans e2e. Le scénario mobile coupe le réseau après mise en cache et crée les fournisseurs depuis l’interface.
+
+| N°  | Couverture                           | Vérification                                                                          |
+| --- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| 01  | checkout, mission07                  | Enregistrement, deux offres, réouverture et favori                                    |
+| 02  | purchasing, mission07                | 1,20 / 1,10 / 1,30 €, égalité et prix inconnu                                         |
+| 03  | mission07, catalog                   | Création et duplication à zéro, références distinctes et panier après rechargement    |
+| 04  | mission07                            | Alerte de rupture, réassort, fusion des doublons et compteurs                         |
+| 05  | checkout                             | 4 + 10 puis 7 + 7, brouillon exclu                                                    |
+| 06  | checkout, mission06a                 | 40 cartouches, 300 M, S et L inchangées, deux flacons de 30 ml                        |
+| 07  | purchasing, checkout, mission07      | 20 / 24 / 6 €, paiement et livraison en deux fois                                     |
+| 08  | purchasing                           | 24,30 et 18 € nets, port de 2,43 et 1,80 €                                            |
+| 09  | purchasing, checkout                 | 167 / 167 / 166 centimes, ordre après restauration, port nul                          |
+| 10  | purchasing, checkout                 | Cumul de 333 / 334 / 333 centimes                                                     |
+| 11  | purchasing, checkout                 | Gratuité, prix manquant, port négatif, remise excessive                               |
+| 12  | checkout, repositories               | Deux commandes, deux lots et fournisseur incompatible                                 |
+| 13  | checkout, mission07                  | Péremption, lot incompatible, références uniques, dépassement et retour arrière       |
+| 14  | checkout                             | Deux connexions, double validation, interruption des mouvements                       |
+| 15  | checkout, mission07                  | Paiement de 100 €, livraison de 80 €                                                  |
+| 16  | checkout, mission07                  | Clôture sans crédit, remboursement de 20 €, mois distinct                             |
+| 17  | checkout                             | Réception puis séance en janvier après débit en décembre                              |
+| 18  | checkout                             | Livraison avant paiement, reprise et copie chiffrée                                   |
+| 19  | checkout, mission07                  | Annulation, rejeu, dépassement et date du remboursement                               |
+| 20  | checkout                             | Modification et archivage d’une offre, blocage sur reliquat et conservation du prix   |
+| 21  | checkout, upgrade                    | Migration depuis la 0.7.1, reliquat au prix historique                                |
+| 22  | upgrade, archive, checkout, security | Huit anciennes versions hors ligne, restauration chiffrée 0.8.0, contrôles des tables |
+| 23  | archive, security                    | Mot de passe erroné, copie altérée, vérification sans écriture                        |
+| 24  | dashboard, mission07                 | Six accès, trois compteurs, filtre et recherche au retour, aucun rappel de commande   |
+| 25  | checkout                             | Interruption d’un paiement et rejeu après restauration                                |
+| 26  | mission07, mission06a                | Bon, journal et retour commande, recherche, tri et capsules                           |
+
+### Recette iPhone après autorisation
+
+1. Suivre la [procédure de mise à jour](DEPLOYMENT.md#mission-07--080-en-revue-visuelle). Utiliser uniquement des données fictives en démo. Noter le modèle, la version iOS et les soldes de départ. Vérifier les six accès, les trois compteurs et les autres cartes.
+2. Créer Ink Studio. Ajouter au panier une encre de 30 ml à 20 €, une boîte de 20 cartouches à 24 € et 100 capsules M à 6 €. Vérifier le brouillon après fermeture et relance en mode avion. Le stock et les dépenses doivent être inchangés.
+3. Vérifier 45 € après 10 % de remise et 50 € avec 5 € de livraison. Confirmer à payer, puis régler. Retrouver la dépense unique dans Plus → Finances et revenir à la commande.
+4. Livrer le flacon et les cartouches avec des lots fictifs. Laisser le sachet à zéro. Vérifier le nouveau flacon fermé, les 20 cartouches, les deux lignes sur trois et la commande partielle. Tout réceptionner doit ensuite proposer uniquement les 100 M. Contrôler S, L, le journal, Historique et les dépenses.
+5. Rejouer les cas 15 et 16, contrôler la différence entre clôture et remboursement. Comparer trois offres et changer le favori. Contrôler les deux thèmes, VoiceOver, le texte agrandi, les claviers, la saisie décimale et le défilement. Noter les écarts et l’avis visuel séparément.
+6. Quitter la démo, vérifier les soldes initiaux. Réserver toute restauration à une base de test isolée. Aucun résultat de test physique n’est présumé.

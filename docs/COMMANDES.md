@@ -2,7 +2,20 @@
 
 **Phase 1 · Base 0.7.1, main 07d56aa.** Alec a validé les choix de la phase 1. Le tableau décrit les écarts relevés avant développement.
 
-**Phase 2 · 0.8.0, schéma 9.** Le domaine, la persistance et les sauvegardes sont implémentés. Les parcours mobiles de commande et les liaisons visuelles avec Stocks et Finances attendent la validation de cette phase.
+**Phase 2 · 0.8.0, schéma 9.** Le domaine, la persistance et les sauvegardes sont implémentés. Alec a validé cette phase.
+
+**Phase 3 · Revue visuelle.** Les cinq vues utilisent le catalogue local et les mêmes données que les mouvements de stock. Accéder aux commandes par le panier dans la barre du bas. Toucher le titre pour passer à Réceptions, Fournisseurs ou Historique. Les compteurs de l’accueil séparent brouillons, commandes sans livraison et commandes partielles.
+
+### Parcours
+
+1. Dans Fournisseurs, enregistrer un nom puis les offres. L’étoile indique le favori du produit. Le meilleur prix est déterminé avant arrondi, sans port ni promotion.
+2. Choisir Nouvelle commande. Reprendre un brouillon ou créer un panier. Chaque modification de ligne ou de frais validée est enregistrée localement. Un formulaire encore ouvert doit être validé avant de quitter. Toucher le fournisseur pour en créer un ou en changer. Ce changement détache les offres et conserve les montants à vérifier.
+3. Vérifier la répartition des frais dans le récapitulatif. Confirmer uniquement un achat déjà passé chez le fournisseur. Le paiement peut attendre la livraison. Plus → Finances donne accès aux achats liés.
+4. Dans Réceptions, cocher une ou plusieurs commandes du même fournisseur. Les compteurs utilisent le conditionnement affiché. Déplier les quantités pour passer aux unités ou répartir entre lots. La barre représente la moyenne des fractions livrées. Le lien du bon dans le détail ouvre son groupe de mouvements.
+5. Pour un manque définitif, clôturer le reliquat. Saisir séparément le remboursement à la date effective. La dépense d’origine et les coûts reçus demeurent consultables.
+6. Depuis Stocks → À réapprovisionner, préparer la liste puis affecter chaque ligne à un fournisseur. La confirmation crée ou complète les paniers ensemble. Le besoin réel reste visible jusqu’à livraison utilisable.
+
+Voir la [grille de vérification](TESTING.md#mission-07--phase-3) et les limites de la simulation mobile.
 
 ## Écarts observés
 

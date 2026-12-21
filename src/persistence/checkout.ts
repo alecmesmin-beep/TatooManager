@@ -178,10 +178,25 @@ export function checkout(store: StoreAccess) {
         invariant(!old?.archivedAt && !row.archivedAt, "Fournisseur archivé.");
         return store.put("suppliers", { ...old, ...row });
       }),
-    addOffer: (supplierId: string, input: z.infer<typeof offer>) =>
+    addOffer: (
+      supplierId: string,
+      input: z.infer<typeof offer>,
+      replaceId?: string,
+    ) =>
       store.write(async () => {
         const s = await store.active("suppliers", supplierId);
         const row = offer.parse(input);
+        if (replaceId) {
+          const old = s.offers?.find(
+            (x) => x.id === replaceId && !x.archivedAt,
+          );
+          invariant(
+            old && old.productId === row.productId,
+            "Offre à modifier indisponible.",
+          );
+          await archiveOffer(supplierId, replaceId);
+          s.offers = (await store.get("suppliers", supplierId)).offers;
+        }
         await store.active("products", row.productId);
         invariant(
           !row.archivedAt && !s.offers?.some((x) => x.id === row.id),
@@ -216,6 +231,23 @@ export function checkout(store: StoreAccess) {
         const saved = [];
         for (const input of inputs) saved.push(await saveDraft(input));
         return saved;
+      }),
+    changeSupplier: (key: string, revision: number, supplierId: string) =>
+      store.write(async () => {
+        const o = await store.get("orders", key);
+        invariant(
+          o.draft && o.revision === revision,
+          "Brouillon modifié ou confirmé. Rechargez-le.",
+        );
+        await store.active("suppliers", supplierId);
+        const lines = o.draft.lines.map((l) => ({ ...l, offerId: undefined }));
+        await store.put("orders", {
+          ...o,
+          revision: revision + 1,
+          supplierId,
+          at: new Date().toISOString(),
+          draft: { ...o.draft, lines },
+        });
       }),
     abandon: (key: string, revision: number) =>
       store.write(async () => {

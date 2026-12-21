@@ -17,6 +17,7 @@ const tables = [
   "movements",
   "orders",
   "orderLines",
+  "receipts",
   "receiptLines",
   "finances",
   "sessions",
@@ -36,6 +37,7 @@ export function readDashboard(db = database): Promise<Source> {
       movements,
       orders,
       orderLines,
+      receipts,
       receiptLines,
       finances,
       sessions,
@@ -47,6 +49,7 @@ export function readDashboard(db = database): Promise<Source> {
       rows(db, "movements"),
       rows(db, "orders"),
       rows(db, "orderLines"),
+      rows(db, "receipts"),
       rows(db, "receiptLines"),
       rows(db, "finances"),
       rows(db, "sessions"),
@@ -101,14 +104,13 @@ export function readDashboard(db = database): Promise<Source> {
       movements,
       orders,
       orderLines,
+      receipts,
       receiptLines,
       finances: [...finances, ...(fixture?.finances ?? [])],
       clients: clients
         .filter((c) => !c.archivedAt)
         .map(({ alias }) => ({ alias })),
-      suppliers: suppliers
-        .filter((s) => !s.archivedAt)
-        .map(({ name }) => ({ name })),
+      suppliers,
       visits:
         fixture?.visits ??
         sessions.flatMap((s) =>

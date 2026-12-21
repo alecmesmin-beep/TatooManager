@@ -128,3 +128,7 @@ Un brouillon porte ses lignes dans orders.draft et sa révision protège des mod
 Les [règles de calcul](COMMANDES.md) utilisent des centimes et des points de base. Le bon conserve son identifiant et sa demande. Chaque fraction garde son rang de départ et sa valeur. Les lots, flacons et mouvements sont écrits avec le bon. Le paiement unique et chaque remboursement ont pour clé l’identifiant de leur écriture. Les remboursements réduisent les dépenses du mois où ils sont reçus.
 
 La base TatooManager-Demo contient ses propres réglages et données fictives. Seul un marqueur local indique si elle doit être rouverte. Quitter la démo conserve son contenu. La réinitialiser remplace uniquement cette base. La stratégie de cache de la PWA est inchangée.
+
+### Interfaces de la phase 3
+
+Le schéma 9 reste inchangé. Le tableau de bord lit les commandes, les fournisseurs, les bons et les mouvements du profil actif dans une même transaction. Changer le fournisseur d’un brouillon contrôle sa révision et retire les références aux offres du fournisseur précédent. Une modification de tarif archive l’ancienne offre et crée la nouvelle dans une même transaction. Un reliquat interdit l’archivage de son offre. Le journal regroupe les lignes du bon par identifiant d’opération.
