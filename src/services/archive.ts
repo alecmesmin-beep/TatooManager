@@ -1,3 +1,4 @@
+import { demoName } from "../persistence/database";
 import type Dexie from "dexie";
 import { z } from "zod";
 import { audit, stores, type RecordsByTable } from "../domain/audit";
@@ -16,13 +17,14 @@ const descriptor = z.strictObject({
   sha256: z.string().length(64),
   original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
-const archiveVersion = { source: "0.7.1", schema: 8 } as const;
+const archiveVersion = { source: "0.8.0", schema: 9 } as const;
 const contents = z.strictObject({
   created: z.iso.datetime(),
   settings: settingsSchema,
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 const payload = z.discriminatedUnion("source", [
+  contents.extend({ source: z.literal("0.7.1"), schema: z.literal(8) }),
   contents.extend({ source: z.literal("0.7.0"), schema: z.literal(7) }),
   contents.extend({ source: z.literal("0.6.1"), schema: z.literal(6) }),
   contents.extend({ source: z.literal("0.6.0"), schema: z.literal(5) }),
@@ -69,6 +71,7 @@ export async function generate(
   phrase: string,
   confirmation: string,
 ) {
+  invariant(db.name !== demoName, "Export de démonstration interdit.");
   validatePhrase(phrase, confirmation);
   const current = await snapshot(db);
   const created = new Date();
@@ -167,6 +170,7 @@ export async function verify(file: Blob, phrase: string) {
   return (await decode(file, phrase)).report;
 }
 export async function prepareRestore(db: Dexie, file: Blob, phrase: string) {
+  invariant(db.name !== demoName, "Restauration en démonstration interdite.");
   const before = await revision(db);
   const { tables, settings, report } = await decode(file, phrase);
   const documents = await Promise.all(

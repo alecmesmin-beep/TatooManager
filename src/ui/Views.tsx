@@ -74,7 +74,7 @@ export function SettingsView({
             onClick={() => {
               if (
                 confirm(
-                  "Remplacer uniquement la démo et perdre ses modifications temporaires ? Les données personnelles seront conservées.",
+                  "Remplacer uniquement la démo et perdre ses modifications ? Les données personnelles seront conservées.",
                 )
               )
                 reset();
@@ -86,8 +86,8 @@ export function SettingsView({
       </div>
       {demo ? (
         <p className="reminder">
-          Mode démo · Les réglages sont temporaires. Quittez la démo pour gérer
-          les sauvegardes et le stockage.
+          Mode démo · Les réglages sont séparés. Quittez la démo pour gérer les
+          sauvegardes et le stockage.
         </p>
       ) : (
         <Tools key={page} initial={panels[page]} />

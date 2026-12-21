@@ -1,6 +1,8 @@
 # Mission 07 · Audit et plan de validation
 
-**Phase 1 · Base 0.7.1, main 07d56aa.** Les propositions de ce document attendent validation. La branche ne modifie encore ni le modèle ni l’application.
+**Phase 1 · Base 0.7.1, main 07d56aa.** Alec a validé les choix de la phase 1. Le tableau décrit les écarts relevés avant développement.
+
+**Phase 2 · 0.8.0, schéma 9.** Le domaine, la persistance et les sauvegardes sont implémentés. Les parcours mobiles de commande et les liaisons visuelles avec Stocks et Finances attendent la validation de cette phase.
 
 ## Écarts observés
 
@@ -13,7 +15,7 @@
 | La liste de réapprovisionnement génère une liste provisoire. La navigation réserve les commandes à une phase future.                                                                          | Conserver la liste et ses actions. Ajouter l’affectation par fournisseur avec confirmation. Employer les six accès de la cinquième maquette sur les cinq vues.                                                                                |
 | La démo de `src/main.tsx` est en mémoire. La recette demande de retrouver le panier démo après fermeture complète.                                                                            | Utiliser une base locale de démonstration isolée et réinitialisable, exclue des copies personnelles. Reprendre le profil démo après relance tant que l’utilisateur ne l’a pas quitté. Ne jamais initialiser une démo sur la base personnelle. |
 
-## Migration proposée
+## Migration retenue
 
 - Passer de Dexie 8 à 9 par ajout de champs facultatifs et d’index. Conserver les mêmes tables pour les commandes, les bons, leurs lignes et les finances. Conserver les versions des offres dans des données fournisseur validées. Préserver les références uniques par fournisseur et le triplet bon, ligne, lot. Laisser la référence commerciale absente sur un brouillon.
 - Les commandes sans règle de calcul versionnée restent historiques, y compris leurs reliquats. Aucun paiement déduit des anciennes dépenses. Aucune conversion des coûts, photos, cadrages, lots, flacons ou préférences. Tester interruption, reprise, relance et lecture avant écriture. Si la migration échoue, interrompre l’ouverture et expliquer comment réessayer sans réinitialiser.

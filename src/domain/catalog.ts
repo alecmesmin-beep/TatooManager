@@ -138,6 +138,8 @@ function adjust(data: Source, change: Adjustment, at: string) {
 function saveEntry(data: Source, entry: Entry, edit: boolean, at: string) {
   let p = product.parse(entry.product);
   const old = data.products.find((r) => r.id === p.id);
+  if (old?.preferredSupplier) p.preferredSupplier = old.preferredSupplier;
+  else delete p.preferredSupplier;
   invariant(
     edit ? !!old && !old.archivedAt : !old,
     "Produit absent, archivé ou déjà enregistré.",
@@ -255,7 +257,8 @@ export function applyCatalog(source: Source, cmd: Command): Source {
               o.productId === p.id &&
               data.receiptLines
                 .filter((r) => r.orderLineId === o.id)
-                .reduce((a, r) => a + r.quantity, 0) < o.quantity,
+                .reduce((a, r) => a + r.quantity, 0) <
+                o.quantity - (o.cancelled ?? 0),
           ),
           "Commande ouverte.",
         );

@@ -399,7 +399,7 @@ function Copies({ verified, next, now, persistent, demo }: PanelProps) {
       <Empty
         icon={Archive}
         title="Sauvegardes désactivées"
-        subtitle="Les données de démo restent en mémoire."
+        subtitle="La démo reste dans une base locale séparée."
       />
     );
   return (

@@ -19,7 +19,7 @@ type Operation = Omit<
   "sequence" | "valueDeltaCents" | "delta" | "id"
 >;
 type Change =
-  | { delta: number; unitCostCents?: number }
+  | { delta: number; unitCostCents?: number; deliveredCents?: number }
   | { counted: number; unitCostCents?: number };
 
 async function history(store: StoreAccess, lotId: string) {
@@ -58,8 +58,11 @@ export async function post(
   count.parse(balance.quantity + delta);
   let valueDeltaCents = 0;
   if (delta > 0) {
-    const price = cents.parse(change.unitCostCents);
-    valueDeltaCents = cents.parse(price * delta);
+    valueDeltaCents = cents.parse(
+      "deliveredCents" in change && operation.kind === "RECEIPT"
+        ? change.deliveredCents
+        : cents.parse(change.unitCostCents) * delta,
+    );
     cents.parse(balance.valueCents + valueDeltaCents);
   } else if (delta < 0) {
     valueDeltaCents = -withdrawal(balance, -delta);

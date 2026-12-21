@@ -164,3 +164,16 @@ Sur une démo fictive, contrôler dans les deux thèmes les points suivants.
 Utiliser uniquement la démo. Dans Tous puis Hygiène, vérifier les pastilles S, M et L, le total de 30, puis déplier la ligne. Vérifier les trois fiches et les commandes individuelles. Retirer une M et annuler un ajout pour conserver 29 disponibles. Rechercher CAP-M et vérifier 9 disponibles. Dans le dosage, à 1 ml par M, deux M à 50 % donnent 1 ml. Annuler puis vérifier les soldes. Refaire le scénario de rupture L et contrôler le bouton de retrait désactivé.
 
 Sur iPhone physique, contrôler VoiceOver, le texte agrandi, les cibles tactiles et le défilement dans les deux thèmes. Relancer en mode avion et contrôler le tri, les illustrations et les soldes sur un profil fictif persistant hors démo. La démo reste temporaire.
+
+## Mission 07 · Phase 2
+
+Sur des données fictives, les 19 tests ajoutés dans `src/domain/purchasing.test.ts` et `src/persistence/checkout.test.ts` ont réussi. Les identifiants suivent le [plan de recette](COMMANDES.md).
+
+- 01–02 et 20. Comparaison exacte, égalités, favoris, prix promotionnel séparé, historique intact et offre archivée lors de la reprise.
+- 04–06. Révision du panier, prévisionnel, conversions en 40 pièces et 300 capsules M avec S et L inchangées, deux flacons de 30 ml.
+- 07–11. Total de 46,53 €, coût livré de 50 €, partage de 5 € puis de zéro, gratuité, montants invalides et cumul 333/334/333 centimes.
+- 12–14. Bons groupés, deux lots, péremption, dépassement, références en double, concurrence et interruption de transaction.
+- 15–19 et 25. Paiement unique avant ou après livraison, clôture, annulation et remboursement réel le mois suivant. Rejeu après échec et restauration. La vérification visuelle de la séance et du détail financier reste à faire.
+- 21–23. Comparaison des tables v8 avant et après migration, réception du reliquat historique, sauvegarde chiffrée avec brouillon, paiement, remboursement et offre archivée. La suite archive teste aussi les erreurs de lecture.
+
+Les parcours Playwright `upgrade.spec.ts` et `purchase-storage.spec.ts` couvrent respectivement les versions antérieures et la fermeture puis réouverture d’une page de démo sans réseau. Ils ne simulent pas la fermeture physique de Safari. Les entrées mobiles des cas 03–04, la navigation 24, le lien journal-bon 26 et la recette visuelle attendent la phase suivante. Aucun essai iPhone de cette version n’est déclaré.

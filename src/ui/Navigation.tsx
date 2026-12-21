@@ -258,7 +258,7 @@ export function Finder({
           "Séance · " + new Date(v.at).toLocaleDateString("fr-FR"),
         ]),
         ...source.clients.map((c) => [c.alias, "Client"]),
-        ...source.orders.map((o) => [o.reference, "Commande"]),
+        ...source.orders.map((o) => [o.reference ?? "Brouillon", "Commande"]),
         ...source.suppliers.map((s) => [s.name, "Fournisseur"]),
       ].filter((pair) => normalize(pair.join(" ")).includes(q))
     : [];

@@ -9,7 +9,7 @@ import { readDashboard } from "./persistence/dashboard";
 import { type Theme } from "./domain/theme";
 import { layout, defaults, type Layout } from "./domain/layout";
 import { empty, overview, type Source } from "./domain/dashboard";
-import { demonstration } from "./domain/demo";
+import { demoDB, openDemo } from "./persistence/demo";
 import { prepareOffline } from "./services/offline";
 import { history, nextReminder, type Frequency } from "./services/reminders";
 import {
@@ -25,7 +25,7 @@ import {
 } from "./ui/Navigation";
 import { Personalize } from "./ui/Personalize";
 import { Catalog, pages } from "./ui/Catalog";
-import { applyCatalog } from "./domain/catalog";
+
 import { commitCatalog } from "./persistence/catalog";
 import { panels, SettingsView } from "./ui/Views";
 import { Content, Home, Visits } from "./ui/Dashboard";
@@ -45,6 +45,8 @@ function App() {
     layout: Layout;
     source: Source;
   }>();
+  const [switching, switchProfile] = useState(false);
+  const [started, start] = useState(false);
   const [real, setReal] = useState<Source>();
   const [period, setPeriod] = useState<Frequency>("Désactivée");
   const [persistent, setPersistent] = useState<boolean>();
@@ -63,6 +65,17 @@ function App() {
     prepareOffline()
       .then(ready)
       .catch(() => ready(false));
+    Promise.resolve()
+      .then(async () => {
+        if (localStorage.getItem("TatooManager.demo") === "active")
+          setDemo(await openDemo(new Date(), "Système"));
+        start(true);
+      })
+      .catch(() =>
+        warn(
+          "Profil indisponible. Vérifiez le stockage local avant de relancer.",
+        ),
+      );
     Promise.all([loadTheme(), db.table("settings").get("layout")])
       .then(([mode, row]) =>
         setProfile({
@@ -127,10 +140,18 @@ function App() {
       return null;
     }
   }, [source, now, next]);
-  if (!active) return <main aria-busy="true">Chargement…</main>;
+  if (!started && error) return <main role="alert">{error}</main>;
+  if (switching || !active || !started)
+    return <main aria-busy="true">Chargement…</main>;
   function write(change: { mode: Theme } | { layout: Layout }) {
     if (demo) {
       setDemo({ ...demo, ...change });
+      save(
+        demoDB,
+        "layout" in change
+          ? { key: "layout", value: change.layout }
+          : { key: "theme", value: change.mode },
+      ).catch(() => warn("Préférence de démonstration non enregistrée."));
       return;
     }
     if (!profile) return;
@@ -145,10 +166,23 @@ function App() {
       warn("Préférence non enregistrée. Vérifiez le stockage disponible.");
     });
   }
-  function toggle() {
-    setDemo(
-      demo ? undefined : { mode, layout: defaults, source: demonstration(now) },
-    );
+  async function toggle(reset = false) {
+    switchProfile(true);
+    try {
+      if (demo && !reset) {
+        localStorage.removeItem("TatooManager.demo");
+        setDemo(undefined);
+      } else {
+        const state = await openDemo(now, profile?.mode ?? "Système", reset);
+        localStorage.setItem("TatooManager.demo", "active");
+        setDemo(state);
+      }
+    } catch {
+      warn("Changement de profil impossible. Vérifiez le stockage local.");
+      return;
+    } finally {
+      switchProfile(false);
+    }
     open(null);
     location.hash = "accueil";
     window.scrollTo(0, 0);
@@ -177,15 +211,8 @@ function App() {
           page={page}
           mode={mode}
           apply={(mode) => write({ mode })}
-          toggle={toggle}
-          reset={() => {
-            setDemo({
-              mode: profile?.mode ?? "Système",
-              layout: defaults,
-              source: demonstration(now),
-            });
-            location.hash = "accueil";
-          }}
+          toggle={() => void toggle()}
+          reset={() => void toggle(true)}
         />
       );
     if (page === "personnalisation")
@@ -230,7 +257,7 @@ function App() {
           mask={active!.layout.mask}
           commit={async (cmd, expected) => {
             if (demo) {
-              const next = applyCatalog(expected, cmd);
+              const next = await commitCatalog(demoDB, expected, cmd);
               setDemo({ ...demo, source: next });
             } else {
               const next = await commitCatalog(db, expected, cmd);
@@ -273,13 +300,13 @@ function App() {
           </div>
         </>
       );
-    return <Home {...props} data={data} startDemo={toggle} />;
+    return <Home {...props} data={data} startDemo={() => void toggle()} />;
   }
   return (
     <>
       <Header
         demo={!!demo}
-        toggle={toggle}
+        toggle={() => void toggle()}
         search={() =>
           data &&
           open({
@@ -303,7 +330,7 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.7.1</span>
+          <span>v0.8.0</span>
         </footer>
       </main>
       <Navigation

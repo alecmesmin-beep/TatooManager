@@ -1,6 +1,6 @@
 import { operations } from "../domain/entities";
 import type Dexie from "dexie";
-import { database } from "./database";
+import { database, demoName } from "./database";
 import { schemas, type Store, type Row } from "../domain/entities";
 import type { Source } from "../domain/dashboard";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { z } from "zod";
 // Seuls les identifiants de photos du catalogue sont résolus.
 const tables = [
   "settings",
+  "device",
   "categories",
   "brands",
   "documents",
@@ -52,6 +53,28 @@ export function readDashboard(db = database): Promise<Source> {
       rows(db, "clients"),
       rows(db, "suppliers"),
     ]);
+    const fixture =
+      db.name === demoName
+        ? await db
+            .table<{
+              key: string;
+              products: string[];
+              lots: string[];
+              visits: Source["visits"];
+              finances: Source["finances"];
+            }>("device")
+            .get("fixture")
+        : undefined;
+    if (fixture) {
+      for (const rows of [products, lots]) {
+        const ids = rows === products ? fixture.products : fixture.lots;
+        const order = new Map(ids.map((id, i) => [id, i]));
+        rows.sort(
+          (a, b) =>
+            (order.get(a.id) ?? ids.length) - (order.get(b.id) ?? ids.length),
+        );
+      }
+    }
     const categories = await rows(db, "categories"),
       brands = await rows(db, "brands");
     const keys = [
@@ -79,32 +102,34 @@ export function readDashboard(db = database): Promise<Source> {
       orders,
       orderLines,
       receiptLines,
-      finances,
+      finances: [...finances, ...(fixture?.finances ?? [])],
       clients: clients
         .filter((c) => !c.archivedAt)
         .map(({ alias }) => ({ alias })),
       suppliers: suppliers
         .filter((s) => !s.archivedAt)
         .map(({ name }) => ({ name })),
-      visits: sessions.flatMap((s) =>
-        s.status === "FINAL"
-          ? [
-              {
-                id: s.id,
-                at: s.at,
-                type: s.type,
-                durationMinutes: s.durationMinutes,
-                cost: s.consumableCostCents,
-                skills: s.type === "TRAINING" ? s.skills : [],
-                name:
-                  s.techniques[0] ??
-                  (s.type === "TRAINING"
-                    ? (s.goals[0] ?? "Entraînement")
-                    : s.placement),
-              },
-            ]
-          : [],
-      ),
+      visits:
+        fixture?.visits ??
+        sessions.flatMap((s) =>
+          s.status === "FINAL"
+            ? [
+                {
+                  id: s.id,
+                  at: s.at,
+                  type: s.type,
+                  durationMinutes: s.durationMinutes,
+                  cost: s.consumableCostCents,
+                  skills: s.type === "TRAINING" ? s.skills : [],
+                  name:
+                    s.techniques[0] ??
+                    (s.type === "TRAINING"
+                      ? (s.goals[0] ?? "Entraînement")
+                      : s.placement),
+                },
+              ]
+            : [],
+        ),
     };
   });
 }

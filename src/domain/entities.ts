@@ -11,7 +11,79 @@ export const cents = count;
 const named = { id, name: label };
 const archived = { archivedAt: timestamp.optional() };
 export const directory = z.strictObject({ ...named, ...archived });
-export const supplier = directory.extend({ email: z.email().optional() });
+export const offer = z.strictObject({
+  id,
+  productId: id,
+  reference: label,
+  pack: label,
+  size: quantity,
+  price: cents.optional(),
+  at: timestamp,
+  ...archived,
+});
+export const vendor = directory.extend({
+  email: z.email().optional(),
+  website: label.optional(),
+  contact: label.optional(),
+  phone: label.optional(),
+  address: notes.optional(),
+  terms: notes.optional(),
+  shippingCents: cents.optional(),
+  notes: notes.optional(),
+});
+export const supplier = vendor.extend({ offers: z.array(offer).optional() });
+export const discount = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("amount"), value: cents }),
+  z.strictObject({ kind: z.literal("bps"), value: count.max(10000) }),
+]);
+export const cartLine = z.strictObject({
+  id,
+  productId: id,
+  offerId: id.optional(),
+  pack: label,
+  size: quantity,
+  packs: quantity,
+  price: cents.optional(),
+  discount: discount.optional(),
+});
+export const cart = z.strictObject({
+  lines: z.array(cartLine),
+  discount: discount.optional(),
+  expected: z.iso.date().optional(),
+});
+export const allocation = z.strictObject({
+  gross: cents,
+  lineDiscount: cents,
+  globalDiscount: cents,
+  net: cents,
+  shipping: cents,
+  delivered: cents,
+});
+export const purchaseInfo = z.strictObject({
+  version: z.literal(1),
+  supplier: label,
+  total: cents,
+  discount: discount.optional(),
+  expected: z.iso.date().optional(),
+  intent: id,
+});
+export const frozenLine = cartLine.omit({ id: true, productId: true }).extend({
+  position: count,
+  name: label,
+  reference: label,
+  price: cents,
+  base: cents.optional(),
+  vendorRef: label.optional(),
+  capacity: quantity.optional(),
+  cost: allocation,
+});
+export const settlement = z.strictObject({
+  id,
+  at: timestamp,
+  amountCents: quantity,
+  reason: label.optional(),
+});
+
 export const icons = [
   "Cartouches",
   "Encres",
@@ -67,6 +139,7 @@ export const product = directory.extend({
   location: label.optional(),
   target: count.optional(),
   favorite: z.boolean().optional(),
+  preferredSupplier: id.optional(),
   photoId: id.optional(),
   diameter: z.number().positive().max(10).optional(),
   configuration: label.optional(),
@@ -186,18 +259,29 @@ export const documentSchema = z
 export const order = z.strictObject({
   id,
   supplierId: id,
-  reference: label,
+  reference: label.optional(),
   at: timestamp,
   shippingCents: cents,
+  draft: cart.optional(),
+  revision: quantity.optional(),
+  purchase: purchaseInfo.optional(),
+  closure: z
+    .strictObject({ id, at: timestamp, reason: label.optional() })
+    .optional(),
+  payment: settlement.optional(),
+  refunds: z.array(settlement).optional(),
 });
 export const orderLine = z.strictObject({
   id,
   orderId: id,
   productId: id,
   quantity,
-  unitPriceCents: cents,
+  unitPriceCents: cents.optional(),
+  frozen: frozenLine.optional(),
+  cancelled: count.optional(),
 });
 export const receipt = z.strictObject({
+  request: z.string().optional(),
   id,
   supplierId: id,
   reference: label,
@@ -209,7 +293,9 @@ export const receiptLine = z.strictObject({
   orderLineId: id,
   lotId: id,
   quantity,
-  unitPriceCents: cents,
+  unitPriceCents: cents.optional(),
+  start: count.optional(),
+  valueCents: cents.optional(),
 });
 export const adjustment = z.strictObject({
   id,
@@ -337,7 +423,12 @@ export const financeInput = z.strictObject({
   label,
 });
 export const finance = financeInput
-  .extend({ sessionType: sessionType.optional() })
+  .extend({
+    sessionType: sessionType.optional(),
+    paidOrderId: id.optional(),
+    refundOrderId: id.optional(),
+    paymentId: id.optional(),
+  })
   .refine((row) => !!row.sessionType === !!row.sessionId);
 
 export const schemas = {

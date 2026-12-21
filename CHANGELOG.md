@@ -91,3 +91,10 @@ Alec a validé les deux missions après ses essais sur iPhone. La [PR nº 8](htt
 
 - [Contrôles de la mission 06](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50187654838) avec 66 tests Vitest et 78 parcours Playwright réussis.
 - [Contrôles de la version 0.7.1 validée](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50327116329) avec 72 tests Vitest et 98 parcours Playwright réussis.
+
+## 0.8.0 — mission 07, phase 2 en revue
+
+- Offres par fournisseur, favori indépendant du prix, brouillons et confirmation avec remises et port ventilés au centime.
+- Réceptions partielles ou groupées, clôture des reliquats, paiement unique et remboursements datés.
+- Schéma 9 additif et sauvegardes compatibles avec les huit versions antérieures. Conservation des valeurs historiques.
+- Démo locale persistante, isolée et réinitialisable. Écrans d’achat en attente de la phase 3.

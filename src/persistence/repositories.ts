@@ -32,12 +32,17 @@ export function repositories(db: Dexie) {
         "Table incompatible",
       );
       const row = schemas[name].parse(raw);
+      invariant(!("offers" in row), "Créer les offres depuis le fournisseur.");
       invariant(!row.archivedAt, "Création archivée");
       return store.write(() => store.add(name, row as Row<K>));
     },
     product(raw: Row<"products">) {
       const row = schemas.products.parse(raw);
       invariant(!row.archivedAt, "Produit archivé");
+      invariant(
+        !row.preferredSupplier,
+        "Définir le favori après création des offres.",
+      );
       return store.write(async () => {
         await store.active("categories", row.categoryId);
         invariant(
@@ -80,7 +85,9 @@ export function repositories(db: Dexie) {
             normalized.id,
           )) {
             invariant(
-              (await purchases.status(order.id)).status === "COMPLETE",
+              !(await purchases.status(order.id)).lines.some(
+                (l) => l.remaining,
+              ),
               "Commande ouverte",
             );
           }
@@ -93,8 +100,7 @@ export function repositories(db: Dexie) {
           )) {
             const { lines } = await purchases.status(item.orderId);
             invariant(
-              lines.find((line) => line.id === item.id)?.received ===
-                item.quantity,
+              lines.find((line) => line.id === item.id)?.remaining === 0,
               "Commande ouverte",
             );
           }
