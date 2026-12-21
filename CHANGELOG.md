@@ -60,14 +60,14 @@
 - Flacons par lot, jauge et prix à réception. Consommation en ml ou capsules, correction de niveau, fin et rebut motivé.
 - Schéma Dexie 6 et sauvegardes chiffrées compatibles en lecture avec la 0.6.0. Démonstration isolée incluant NO-17. Aucun déploiement de cette mission.
 
-## 0.7.0 — mission 06 en validation
+## 0.7.0 — mission 06 validée sur iPhone par Alec
 
 - Journal local par jour avec recherche, filtres, répartition, variations du disponible et valorisations historiques.
 - Inventaires par périmètre, brouillon, contrôle des conflits, régularisation des écarts et comptes rendus.
 - Sélection des flacons ouverts, volumes utilisables, valeurs restantes, historique simplifié et dosage de plusieurs tailles avec sorties liées.
 - Schéma Dexie 7 additif et sauvegardes chiffrées compatibles en lecture depuis 0.3.0. Cache PWA inchangé.
 
-## 0.7.1 — mission 06A en validation
+## 0.7.1 — mission 06A validée sur iPhone par Alec
 
 - Regroupement des utilisations, filtres par jours civils, coûts historiques et sous-totaux.
 - Trois références de capsules dans la nouvelle démo. Répartition volontaire des anciens lots génériques et contrôle des centimes.
@@ -84,3 +84,10 @@
 
 - Vignette commune et pastilles d’état par taille dans les stocks. Les commandes individuelles restent accessibles en dépliant la famille.
 - Illustrations vectorielles locales communes aux stocks et au dosage, avec remplissage dans le dosage. Aucun changement de schéma, de sauvegarde ou de cache.
+
+### Clôture des missions 06 et 06A
+
+Alec a validé les deux missions après ses essais sur iPhone. La [PR nº 8](https://github.com/alecmesmin-beep/TatooManager/pull/8) précède la [PR nº 9](https://github.com/alecmesmin-beep/TatooManager/pull/9). La clôture conserve la version 0.7.1, le schéma Dexie 8 et le [format de sauvegarde chiffrée](docs/BACKUP.md).
+
+- [Contrôles de la mission 06](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50187654838) avec 66 tests Vitest et 78 parcours Playwright réussis.
+- [Contrôles de la version 0.7.1 validée](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50327116329) avec 72 tests Vitest et 98 parcours Playwright réussis.

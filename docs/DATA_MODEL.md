@@ -111,7 +111,7 @@ Un brouillon par profil. Le comptage compare les séquences du journal et les ch
 
 ## Mission 06A · Dexie 8
 
-Les PR #6 puis #7 ont intégré 05 et 05A à main. La PR #8 (06, 74fb185) reste la base de 06A. Examiner et intégrer 06 avant 06A si Alec les valide.
+Les PR #6 puis #7 ont intégré 05 et 05A à main. La PR #8 a intégré le schéma 7 de la mission 06 avant la PR #9, qui apporte le schéma 8 de la mission 06A. La clôture ne nécessite aucune migration supplémentaire.
 
 Les magasins et index sont inchangés. Aucun réétiquetage automatique des lots. Les champs facultatifs cupSize et crop appartiennent au produit. originalType permet de relire les octets du document produit dans leur format natif, avec JPEG par défaut pour les photos antérieures. Les associations et capacités sont dans settings.operations, à côté du brouillon et des inventaires. La démo en mémoire reste indépendante. Le cache PWA ne change pas.
 

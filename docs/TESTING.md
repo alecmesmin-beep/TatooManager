@@ -128,7 +128,9 @@ Les captures Playwright 05A sont jointes aux artefacts de CI. Le viewport rédui
 
 ## Mission 06
 
-Recette proposée à Alec sur iPhone après autorisation de déploiement. La prévisualisation reste en 0.6.1. Utiliser uniquement des données fictives. Conserver l’installation et sauvegarder le profil de test avant la migration.
+Alec a validé les missions 06 et 06A après ses essais sur iPhone. Les scénarios ci-dessous servent aux contrôles de régression. Aucun résultat manuel individuel n’a été communiqué.
+
+Pour reproduire la mise à jour depuis la 0.6.1, conserver la même origine. Utiliser uniquement des données fictives. Conserver l’installation et sauvegarder le profil de test avant la migration.
 
 1. Après mise à disposition, relancer en ligne depuis la même icône. Vérifier v0.7.0, les photos, les quantités, les préférences et la mention Disponible hors connexion. Vérifier une copie 0.6.1 sans écriture. Réserver toute restauration à une base isolée.
 2. En démo, vérifier les filtres RL et RS. Dans Encres → Encre noire, contrôler la suggestion du premier flacon NO-17 et les états des lots. Lier L à Capsules D-11, choisir deux L pleines et confirmer. Attendre 4 ml, 1,87 € d’encre, 18,5 ml restants, 62 %, 8,63 € et 108,5 ml utilisables pour NO-17. Vérifier deux capsules en moins. Le coût des capsules reste séparé.
@@ -138,7 +140,7 @@ Recette proposée à Alec sur iPhone après autorisation de déploiement. La pr�
 
 ## Mission 06A
 
-Essais iPhone à effectuer par Alec après mise à disposition autorisée. Conserver l’installation et les données de Safari. Utiliser une démo et des profils de test sans données réelles.
+La prévisualisation validée correspond au code 6d72ee2, publié sur Pages en 87b3ec5. Conserver l’installation et les données de Safari. Utiliser une démo et des profils de test sans données réelles.
 
 1. Paramètres → Mode démonstration. La réinitialisation demande confirmation et ne concerne que la démo. Vérifier dix capsules par taille à 0,06 € dans Stocks → Capsules · S, M et L.
 2. Encre noire → NO-17 → Flacon 1. Partir de 22,5 ml sur 30. Confirmer successivement une S pleine, deux M à moitié et une L pleine. Dans Plus → Historique des mouvements → Aujourd’hui, vérifier trois cartes, 0,29 €, 0,59 €, 0,99 €, soit 1,87 €. Contrôler 3,5 ml et quatre capsules, soldes 9, 8 et 9. Vérifier 19 ml, 63 %, 8,87 € et 109 ml pour NO-17.
@@ -155,10 +157,10 @@ Sur une démo fictive, contrôler dans les deux thèmes les points suivants.
 2. Vérifier 30 disponibles puis 26 après les trois utilisations de la recette 06A. Rechercher Capsules M, vérifier le sous-total de 8 et effacer la recherche. Ouvrir les trois fiches et les commandes individuelles. Refaire le scénario de rupture L et contrôler l’alerte repliée.
 3. Rechercher LOT-112. Lire les deux coûts, ouvrir les détails techniques et vérifier les liens de fiches. Choisir la ligne à corriger et revenir sans confirmer. Vérifier le total inchangé. Comparer saisie directe et plusieurs tailles.
 4. Dans Plus → Alertes, ouvrir les deux flacons de LOT-107. Vérifier leurs numéros et la ligne de stock faible indépendante. Le nombre de jours dépend de la date civile.
-5. Sur iPhone physique, contrôler VoiceOver, l’annonce des états dépliés, la taille tactile des commandes, le clavier et la visibilité du dernier contrôle au-dessus de la navigation. Ces essais restent à effectuer après autorisation de mise à disposition.
+5. Sur iPhone physique, contrôler VoiceOver, l’annonce des états dépliés, la taille tactile des commandes, le clavier et la visibilité du dernier contrôle au-dessus de la navigation.
 
 ## Présentation des capsules
 
 Utiliser uniquement la démo. Dans Tous puis Hygiène, vérifier les pastilles S, M et L, le total de 30, puis déplier la ligne. Vérifier les trois fiches et les commandes individuelles. Retirer une M et annuler un ajout pour conserver 29 disponibles. Rechercher CAP-M et vérifier 9 disponibles. Dans le dosage, à 1 ml par M, deux M à 50 % donnent 1 ml. Annuler puis vérifier les soldes. Refaire le scénario de rupture L et contrôler le bouton de retrait désactivé.
 
-Sur iPhone physique après autorisation, contrôler VoiceOver, le texte agrandi, les cibles tactiles et le défilement dans les deux thèmes. Relancer en mode avion et contrôler le tri, les illustrations et les soldes sur un profil fictif persistant hors démo. La démo reste temporaire.
+Sur iPhone physique, contrôler VoiceOver, le texte agrandi, les cibles tactiles et le défilement dans les deux thèmes. Relancer en mode avion et contrôler le tri, les illustrations et les soldes sur un profil fictif persistant hors démo. La démo reste temporaire.
