@@ -23,6 +23,7 @@ export const actions = [
   "add",
   "remove",
   "receive",
+  "nouvelle",
   "client",
   "expense",
   "income",

@@ -41,6 +41,13 @@ export class StoreAccess {
   async add<K extends Store>(name: K, row: Row<K>) {
     return this.table(name).add(this.validate(name, row));
   }
+  async put<K extends Store>(name: K, row: Row<K>) {
+    return this.table(name).put(this.validate(name, row));
+  }
+  async find<K extends Store>(name: K, key: string) {
+    const row = await this.table(name).get(id.parse(key));
+    return row ? this.validate(name, row) : undefined;
+  }
   async archive(name: Archivable, key: string) {
     const row = await this.active(name, key);
     return this.table(name).put(

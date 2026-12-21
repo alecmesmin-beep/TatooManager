@@ -63,7 +63,7 @@ for (const width of [375, 390, 428, 820, 1280]) {
         await expect(page.getByText(/sur peau synthétique/)).toBeVisible();
         await page.getByRole("button", { name: "Fermer" }).click();
         await page.getByRole("button", { name: "Actions rapides" }).click();
-        await expect(page.locator("dialog .row")).toHaveCount(10);
+        await expect(page.locator("dialog .row")).toHaveCount(11);
         await check("actions");
         await page.getByText("Ajouter un produit").click();
         await expect(

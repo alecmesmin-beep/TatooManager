@@ -28,9 +28,27 @@ it("ignore les archives et les lots épuisés, distingue les échéances et une 
   d.lots[0].expiresOn = "2026-01-02";
   d.lots[1].expiresOn = "2026-12-16";
   d.lots[3].expiresOn = "2027-01-17";
-  d.orders.push({ id: "o", reference: "EX" });
-  d.orderLines.push({ id: "l", orderId: "o", quantity: 2 });
-  d.receiptLines.push({ orderLineId: "l", quantity: 1 });
+  d.orders.push({
+    id: "o",
+    reference: "EX",
+    supplierId: "s",
+    at: now.toISOString(),
+    shippingCents: 0,
+  });
+  d.orderLines.push({
+    id: "l",
+    orderId: "o",
+    quantity: 2,
+    productId: "p",
+    unitPriceCents: 10,
+  });
+  d.receiptLines.push({
+    id: "r",
+    receiptId: "b",
+    lotId: "a",
+    orderLineId: "l",
+    quantity: 1,
+  });
   expect(overview(d, now).notices.map((n) => n.label)).toEqual([
     "Produit périmé",
     "Produit périmé",
@@ -45,9 +63,15 @@ it("ignore les archives et les lots épuisés, distingue les échéances et une 
     "Stock faible",
     "Stock faible",
     "Expire dans 31 jours",
-    "En attente",
   ]);
-  d.receiptLines.push({ orderLineId: "l", quantity: 1 });
+  expect(overview(d, now).counts.PARTIAL).toBe(1);
+  d.receiptLines.push({
+    id: "r",
+    receiptId: "b",
+    lotId: "a",
+    orderLineId: "l",
+    quantity: 1,
+  });
   expect(overview(d, now).notices.some((n) => n.kind === "order")).toBe(false);
 });
 it("filtre le mois local, inclut les investissements et mesure l’écart d’entraînement", () => {

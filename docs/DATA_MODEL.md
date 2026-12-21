@@ -118,3 +118,17 @@ Les magasins et index sont inchangés. Aucun réétiquetage automatique des lots
 Un lot générique est présenté comme Taille à préciser. La répartition crée une sortie et des entrées liées par operationId et split, dans une seule transaction. Chaque affectation reçoit sa part de la valeur résiduelle et la dernière solde les centimes. Une seconde validation sur un lot déjà vidé est refusée. Les quantités indisponibles gardent leur exclusion. Les écritures initiales et journaux antérieurs ne changent pas.
 
 Les cartes rapprochent les mouvements d’une même opération et les sorties explicitement liées à un dosage. Un instant identique ne suffit jamais. Les filtres du journal portent sur les lignes liées. Les totaux utilisent les centimes enregistrés et les coûts d’encre non arrondis avant affichage. Un coût non documenté rend la somme partielle. Aucun impact financier.
+
+## Mission 07 · Dexie 9
+
+La migration depuis 8 ajoute uniquement les index uniques orders.purchase.intent et finances.paidOrderId ainsi que finances.refundOrderId. Les champs absents ne sont pas indexés. Aucune réécriture des lignes existantes. En cas d’échec, conserver le stockage du navigateur et relancer après avoir vérifié l’espace disponible. Ne jamais effacer Safari pour réessayer.
+
+Un brouillon porte ses lignes dans orders.draft et sa révision protège des modifications concurrentes. La confirmation fige fournisseur, produit, offre et coûts dans orders.purchase et orderLines.frozen. Une commande sans draft ni purchase conserve la convention historique du prix unitaire entier hors port. Aucun rapprochement automatique avec les dépenses manuelles.
+
+Les [règles de calcul](COMMANDES.md) utilisent des centimes et des points de base. Le bon conserve son identifiant et sa demande. Chaque fraction garde son rang de départ et sa valeur. Les lots, flacons et mouvements sont écrits avec le bon. Le paiement unique et chaque remboursement ont pour clé l’identifiant de leur écriture. Les remboursements réduisent les dépenses du mois où ils sont reçus.
+
+La base TatooManager-Demo contient ses propres réglages et données fictives. Seul un marqueur local indique si elle doit être rouverte. Quitter la démo conserve son contenu. La réinitialiser remplace uniquement cette base. La stratégie de cache de la PWA est inchangée.
+
+### Interfaces de la phase 3
+
+Le schéma 9 reste inchangé. Le tableau de bord lit les commandes, les fournisseurs, les bons et les mouvements du profil actif dans une même transaction. Changer le fournisseur d’un brouillon contrôle sa révision et retire les références aux offres du fournisseur précédent. Une modification de tarif archive l’ancienne offre et crée la nouvelle dans une même transaction. Un reliquat interdit l’archivage de son offre. Le journal regroupe les lignes du bon par identifiant d’opération.

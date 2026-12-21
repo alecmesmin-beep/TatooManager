@@ -29,3 +29,9 @@ Pour passer de 0.5.0 à 0.6.0 sur iPhone, conserver l’installation et les donn
 La version 0.3.0 pouvait rester sur l’écran d’ouverture avant d’appeler register. Avec un worker déjà installé, une navigation dans sa portée permet au navigateur de contrôler le script à la même adresse `/TatooManager/sw.js`. Workbox active le nouveau worker après précache réussi (`skipWaiting`) et prend en charge les fenêtres de sa portée (`clientsClaim`). Le JavaScript de l’écran déjà ouvert reste chargé jusqu’à la navigation suivante. Aucun rechargement forcé ne vient interrompre les formulaires. Sans worker installé, une navigation en ligne charge le site directement. Dès 0.3.1, l’enregistrement demande `updateViaCache: "none"` pour les contrôles du script et de ses imports.
 
 Une installation interrompue ou un cache évincé peut nécessiter un nouveau chargement réseau. Redéployer uniquement une version compatible avec le schéma présent. Le retour du code ne rétrograde pas IndexedDB. Avant toute future évolution des ressources, réévaluer l’activation immédiate et la coexistence des fenêtres.
+
+## Mission 07 · 0.8.0
+
+Alec a validé la [prévisualisation GitHub Pages](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50881911930) sur iPhone. Elle correspond au code de `074454e` publié sur la branche de prévisualisation dans `113d3ce`.
+
+Avant migration, vérifier une sauvegarde chiffrée 0.7.1 et conserver la copie. Utiliser la même origine et le même chemin. Fermer les anciennes fenêtres, rouvrir en ligne et vérifier la version et la disponibilité hors connexion. Ne pas supprimer Safari, le stockage du site ni l’icône existante. Après migration en schéma 9, une ancienne application ne peut plus ouvrir cette base. En cas d’erreur, conserver la base, relever le message et vérifier la place disponible. Tester la restauration dans un profil de test séparé. Suivre la [recette mobile](TESTING.md#mission-07--phase-3).

@@ -1,4 +1,7 @@
+import { Fragment } from "react";
 import {
+  Truck,
+  PackageOpen,
   Archive,
   CalendarDays,
   CheckCircle2,
@@ -24,6 +27,41 @@ import { titles, type Layout, type Card } from "../domain/layout";
 import { Quick, type Open } from "./Navigation";
 import { type ReactNode } from "react";
 
+function OrderStats({
+  counts,
+}: {
+  counts: Record<"DRAFT" | "OPEN" | "PARTIAL", number>;
+}) {
+  return (
+    <section>
+      <div className="section-title">
+        <h2>Mes commandes</h2>
+        <a href="#commandes">
+          Voir tout
+          <ChevronRight />
+        </a>
+      </div>
+      <div className="surface ordstats">
+        {(
+          [
+            ["DRAFT", "Brouillon", PenTool],
+            ["OPEN", "En attente", Truck],
+            ["PARTIAL", "Partielle", PackageOpen],
+          ] as const
+        ).map(([key, title, Icon]) => (
+          <a key={key} href={"#commandes/" + key}>
+            <b>
+              <Icon />
+              {counts[key]}
+            </b>
+            {title}
+            {counts[key] > 1 && key !== "OPEN" ? "s" : ""}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
 type PanelProps = {
   data: Dashboard;
   layout: Layout;
@@ -162,6 +200,11 @@ function AlertRow({ notice: n, open }: { notice: Notice; open: Open }) {
                 <Icon className={tone} />
                 <strong className={tone}>{n.label}</strong>
                 <p className={tone}>{n.detail}</p>
+                {n.productId && (
+                  <a href={"#nouvelle/" + n.productId} className="gold cta">
+                    Commander ce produit
+                  </a>
+                )}
               </div>
             ),
           });
@@ -399,7 +442,7 @@ function Copies({ verified, next, now, persistent, demo }: PanelProps) {
       <Empty
         icon={Archive}
         title="Sauvegardes désactivées"
-        subtitle="Les données de démo restent en mémoire."
+        subtitle="La démo reste dans une base locale séparée."
       />
     );
   return (
@@ -492,6 +535,7 @@ export function Home(props: PanelProps & { startDemo: () => void }) {
         Lots et péremptions <ChevronRight />
       </a>
       <div className="cards">
+        {!visible.includes("stocks") && <OrderStats counts={data.counts} />}
         {visible.map((card) => {
           const label =
             card === "sauvegardes"
@@ -500,24 +544,27 @@ export function Home(props: PanelProps & { startDemo: () => void }) {
                 ? "Détails"
                 : "Voir tout";
           return (
-            <section key={card} data-card={card}>
-              <div className="section-title">
-                <h2>{titles[card]}</h2>
-                {!(
-                  (card === "alertes" &&
-                    groupedNotices(data.notices).length <= 2) ||
-                  (card === "sauvegardes" && demo)
-                ) && (
-                  <a href={"#" + card}>
-                    {label}
-                    <ChevronRight />
-                  </a>
-                )}
-              </div>
-              <div className="surface">
-                <Content card={card} {...props} />
-              </div>
-            </section>
+            <Fragment key={card}>
+              <section data-card={card}>
+                <div className="section-title">
+                  <h2>{titles[card]}</h2>
+                  {!(
+                    (card === "alertes" &&
+                      groupedNotices(data.notices).length <= 2) ||
+                    (card === "sauvegardes" && demo)
+                  ) && (
+                    <a href={"#" + card}>
+                      {label}
+                      <ChevronRight />
+                    </a>
+                  )}
+                </div>
+                <div className="surface">
+                  <Content card={card} {...props} />
+                </div>
+              </section>
+              {card === "stocks" && <OrderStats counts={data.counts} />}
+            </Fragment>
           );
         })}
       </div>

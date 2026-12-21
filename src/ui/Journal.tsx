@@ -6,7 +6,12 @@ import { ml } from "../domain/ink";
 import { Photo, Top, money, type CatalogProps } from "./Product";
 import { Counts } from "./Counts";
 export function Journal(
-  props: CatalogProps & { product?: string; lot?: string; back: () => void },
+  props: CatalogProps & {
+    product?: string;
+    lot?: string;
+    receipt?: string;
+    back: () => void;
+  },
 ) {
   const { source, mask, back } = props;
   const [f, set] = useState<Record<string, string>>({
@@ -54,7 +59,7 @@ export function Journal(
   const [scope, restrict] = useState(props.product);
   const [period, choose] = useState(0);
   const filtered = cards(
-    rows,
+    props.receipt ? rows.filter((x) => x.group === props.receipt) : rows,
     ({ p, l, at, kind }) => {
       const day = civil(new Date(at));
       return (
@@ -263,6 +268,24 @@ export function Journal(
                       {price} ›
                     </b>
                   </summary>
+                  {source.receipts
+                    .filter((b) => b.id === id)
+                    .map((b) => (
+                      <div key={b.id}>
+                        Bon {b.reference === b.id ? "interne" : b.reference}{" "}
+                        {source.orders
+                          .filter((o) => lines.some((l) => l.related === o.id))
+                          .map((o) => (
+                            <a
+                              key={o.id}
+                              className="text-button"
+                              href={"#detail/" + o.id}
+                            >
+                              Commande {o.reference}
+                            </a>
+                          ))}
+                      </div>
+                    ))}
                   <table className="usage">
                     <thead>
                       <tr>

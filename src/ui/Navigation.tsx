@@ -29,6 +29,7 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -53,8 +54,8 @@ const groups: [string, Link[]][] = [
       ["csv", "Import et export CSV", FileSpreadsheet],
       ["lots", "Lots et péremptions", CalendarClock],
       ["mouvements", "Historique des mouvements", History],
-      ["commandes", "Commandes", ShoppingBag, 7],
-      ["fournisseurs", "Fournisseurs", Truck, 7],
+      ["commandes", "Commandes", ShoppingCart],
+      ["fournisseurs", "Fournisseurs", Truck],
     ],
   ],
   [
@@ -94,6 +95,7 @@ export const shortcuts: Record<Action, [string, LucideIcon, number]> = {
   product: ["Ajouter un produit", PackagePlus, 4],
   add: ["Ajouter du stock", ArrowDownToLine, 4],
   remove: ["Retirer du stock", ArrowUpFromLine, 4],
+  nouvelle: ["Nouvelle commande", ShoppingCart, 7],
   receive: ["Réceptionner une commande", PackageCheck, 7],
   client: ["Ajouter un client", UserPlus, 8],
   expense: ["Enregistrer une dépense", BadgeEuro, 11],
@@ -210,7 +212,7 @@ export function Quick({
             key={id}
             className="row"
             onClick={() =>
-              mission === 4
+              mission === 4 || mission === 7
                 ? (open(null), (location.hash = id))
                 : open({ title: label, content: <Soon mission={mission} /> })
             }
@@ -220,7 +222,7 @@ export function Quick({
             {!session && layout.favorites.includes(id) && (
               <Star size={15} fill="currentColor" aria-label="Favori" />
             )}
-            {mission !== 4 && <small>À venir</small>}
+            {mission !== 4 && mission !== 7 && <small>À venir</small>}
             <ChevronRight />
           </button>
         );
@@ -258,8 +260,10 @@ export function Finder({
           "Séance · " + new Date(v.at).toLocaleDateString("fr-FR"),
         ]),
         ...source.clients.map((c) => [c.alias, "Client"]),
-        ...source.orders.map((o) => [o.reference, "Commande"]),
-        ...source.suppliers.map((s) => [s.name, "Fournisseur"]),
+        ...source.orders.map((o) => [o.reference ?? "Brouillon", "Commande"]),
+        ...source.suppliers
+          .filter((s) => !s.archivedAt)
+          .map((s) => [s.name, "Fournisseur"]),
       ].filter((pair) => normalize(pair.join(" ")).includes(q))
     : [];
   return (
@@ -346,7 +350,7 @@ export function Navigation({
       ? "stocks"
       : page === "entrainements"
         ? "seances"
-        : ["accueil", "stocks", "seances"].includes(page)
+        : ["accueil", "stocks", "seances", "commandes"].includes(page)
           ? page
           : "plus";
   return (
@@ -356,6 +360,7 @@ export function Navigation({
           [
             ["accueil", "Accueil", House],
             ["stocks", "Stocks", Package],
+            ["commandes", "Commandes", ShoppingCart],
             ["", "Actions rapides", Plus],
             ["seances", "Séances", NotebookPen],
             ["plus", "Plus", Ellipsis],

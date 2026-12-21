@@ -1,4 +1,4 @@
-# Créer une sauvegarde 0.7.1
+# Créer une sauvegarde 0.8.0
 
 Dans Paramètres, ouvrir Sauvegardes et restauration. Choisir une longue phrase unique de 15 à 512 caractères, par exemple plusieurs mots tirés au hasard. La confirmer et toucher Générer le fichier. Toute différence d’espace ou de casse compte. Conserver cette phrase hors du téléphone, séparément des fichiers. Sa perte peut rendre les copies irrécupérables.
 
@@ -22,7 +22,7 @@ Une transaction de lecture capture les 16 tables métier et settings ensemble. L
 
 Web Crypto génère sel et IV indépendamment à chaque export. La phrase en UTF-8 passe par PBKDF2-HMAC-SHA-256 avec 600 000 itérations. La clé AES-256-GCM est non exportable. Les 34 octets d’en-tête servent de données associées authentifiées. La politique de dérivation est fixée par version et ne peut pas être augmentée par un fichier malveillant. Le choix suit le seuil PBKDF2 SHA-256 du [guide OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) et la disponibilité native dans Web Crypto. Mesurer la latence sur les iPhone cibles. Une évolution de ces paramètres demandera une nouvelle version du format.
 
-Le contenu chiffré commence par la longueur du JSON (entier 32 bits non signé, grand-boutiste), suivie du JSON UTF-8 et des pièces binaires concaténées dans l’ordre des documents. Le JSON contient la version source 0.7.1, le schéma 8, l’instant UTC, les préférences et les tables. Conserver les copies 0.3.0 (schéma 3) ainsi que 0.3.1, 0.4.0 et 0.5.0 (schéma 4). La 0.7.1 lit les copies 0.6.0 du schéma 5, 0.6.1 du schéma 6 et 0.7.0 du schéma 7. Les anciennes versions ne lisent pas les nouvelles copies. Chaque descripteur de fichier indique taille, type et empreinte SHA-256. L’ensemble est authentifié. Le nom, la taille et la date externe du fichier restent visibles.
+Le contenu chiffré commence par la longueur du JSON (entier 32 bits non signé, grand-boutiste), suivie du JSON UTF-8 et des pièces binaires concaténées dans l’ordre des documents. Le JSON contient la version source 0.8.0, le schéma 9, l’instant UTC, les préférences et les tables. Conserver les copies 0.3.0 (schéma 3) ainsi que 0.3.1, 0.4.0 et 0.5.0 (schéma 4). La 0.8.0 lit les copies 0.6.0 du schéma 5, 0.6.1 du schéma 6, 0.7.0 du schéma 7 et 0.7.1 du schéma 8. Les anciennes versions ne lisent pas les nouvelles copies. Chaque descripteur de fichier indique taille, type et empreinte SHA-256. L’ensemble est authentifié. Le nom, la taille et la date externe du fichier restent visibles.
 
 Le fichier complet est limité à 64 Mio dont 8 Mio maximum de JSON. Plusieurs copies en mémoire sont nécessaires. Même sous ces plafonds, iOS peut interrompre une opération. Aucune sauvegarde partielle n’est proposée.
 
@@ -39,3 +39,7 @@ Le sélecteur accepte une image de 20 Mio au maximum dans un format décodable p
 ## Photos en 0.7.1
 
 Les nouvelles photos de produit conservent leurs octets d’origine jusqu’à 20 Mio par fichier, avec leurs éventuelles métadonnées de localisation. Utiliser uniquement des images fictives sans donnée personnelle. L’ancienne compression reste applicable aux étiquettes. Le cadrage est indépendant du fichier. La limite globale de la copie reste de 64 Mio. Vérifier la taille disponible avant d’ajouter plusieurs originaux.
+
+## Achats en 0.8.0
+
+Le format chiffré reste identique. Les tables contiennent aussi offres, favoris fournisseurs, brouillons, montants figés, reliquats, bons, paiements et remboursements. Avant remplacement, l’audit recalcule les ventilations et les cumuls, vérifie les références et rapproche chaque événement financier de son écriture. Restaurer ne rejoue aucune opération commerciale. L’export et le remplacement de la base Démo sont refusés. Le choix du profil actif reste sur l’appareil.
