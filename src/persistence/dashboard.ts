@@ -1,3 +1,4 @@
+import { displayName } from "../domain/clients";
 import { operations } from "../domain/entities";
 import type Dexie from "dexie";
 import { database, demoName } from "./database";
@@ -109,11 +110,13 @@ export function readDashboard(db = database): Promise<Source> {
       finances: [...finances, ...(fixture?.finances ?? [])],
       clients: clients
         .filter((c) => !c.archivedAt)
-        .map(({ alias }) => ({ alias })),
+        .map((c) => ({ id: c.id, alias: displayName(c) })),
       suppliers,
-      visits:
-        fixture?.visits ??
-        sessions.flatMap((s) =>
+      visits: [
+        ...(fixture?.visits ?? []).filter(
+          (v) => !sessions.some((s) => s.id === v.id),
+        ),
+        ...sessions.flatMap((s) =>
           s.status === "FINAL"
             ? [
                 {
@@ -124,6 +127,7 @@ export function readDashboard(db = database): Promise<Source> {
                   cost: s.consumableCostCents,
                   skills: s.type === "TRAINING" ? s.skills : [],
                   name:
+                    (s.type === "TATTOO" ? s.title : undefined) ??
                     s.techniques[0] ??
                     (s.type === "TRAINING"
                       ? (s.goals[0] ?? "Entraînement")
@@ -132,6 +136,7 @@ export function readDashboard(db = database): Promise<Source> {
               ]
             : [],
         ),
+      ],
     };
   });
 }

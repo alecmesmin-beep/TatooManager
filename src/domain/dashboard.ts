@@ -31,7 +31,7 @@ export type Source = {
     "at" | "amountCents" | "kind" | "refundOrderId"
   >[];
   visits: Visit[];
-  clients: PickRow<"clients", "alias">[];
+  clients: (PickRow<"clients", "alias"> & { id?: string })[];
   suppliers: Row<"suppliers">[];
 };
 export type Notice = {

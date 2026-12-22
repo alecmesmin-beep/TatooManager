@@ -17,13 +17,14 @@ const descriptor = z.strictObject({
   sha256: z.string().length(64),
   original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
-const archiveVersion = { source: "0.8.0", schema: 9 } as const;
+const archiveVersion = { source: "0.9.0", schema: 10 } as const;
 const contents = z.strictObject({
   created: z.iso.datetime(),
   settings: settingsSchema,
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 const payload = z.discriminatedUnion("source", [
+  contents.extend({ source: z.literal("0.8.0"), schema: z.literal(9) }),
   contents.extend({ source: z.literal("0.7.1"), schema: z.literal(8) }),
   contents.extend({ source: z.literal("0.7.0"), schema: z.literal(7) }),
   contents.extend({ source: z.literal("0.6.1"), schema: z.literal(6) }),
@@ -133,6 +134,14 @@ async function decode(file: Blob, phrase: string) {
       ),
     ),
   );
+  if (meta.schema < 10) {
+    invariant(!Object.hasOwn(meta.tables, "projects"), "Table inattendue");
+    meta.tables.projects = [];
+  }
+  invariant(
+    stores.every((k) => Object.hasOwn(meta.tables, k)),
+    "Table manquante",
+  );
   const documents = [];
   for (const raw of meta.tables.documents) {
     const { file: part, ...rest } = documentRow.parse(raw);
@@ -175,7 +184,10 @@ export async function prepareRestore(db: Dexie, file: Blob, phrase: string) {
   const { tables, settings, report } = await decode(file, phrase);
   const documents = await Promise.all(
     tables.documents.map(async (row) =>
-      row.kind === "PRODUCT_PHOTO"
+      row.kind === "PRODUCT_PHOTO" ||
+      (row.kind === "PHOTO" &&
+        row.originalType === row.file.type &&
+        !(row.file instanceof File))
         ? { ...row, file: await row.file.arrayBuffer() }
         : row,
     ),

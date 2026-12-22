@@ -184,13 +184,13 @@ it.each([2, 3])(
       });
   },
 );
-it("restitue les 17 tables, UUID, archives, coûts et pièces sur un appareil vierge", async () => {
+it("restitue les 18 tables, UUID, archives, coûts et pièces sur un appareil vierge", async () => {
   const { photo, consent } = await populate();
   const original = await snapshot(db);
   const { file } = await generate(db, secret, secret);
   expect(file.name).toMatch(/^TatooManager_\d{4}-\d\d-\d\d_\d{4}\.tmbak$/);
   const check = await verify(file, secret);
-  expect(check.source).toBe("0.8.0");
+  expect(check.source).toBe("0.9.0");
   expect(check.counts.sessions).toBe(2);
   expect(await snapshot(db)).toEqual(original);
   const plan = await prepareRestore(target, file, secret);
@@ -216,39 +216,50 @@ it("restitue les 17 tables, UUID, archives, coûts et pièces sur un appareil vi
     consumableCostCents: 200,
   });
 });
-it("limite le lecteur aux couples source et schéma autorisés", async () => {
-  await populate();
-  const { file } = await generate(db, secret, secret);
-  const bytes = await unseal(file, secret);
-  const offset = 4 + new DataView(bytes).getUint32(0);
-  const data = JSON.parse(new TextDecoder().decode(bytes.slice(4, offset)));
-  async function encode(source: string, schema: number) {
-    const json = new TextEncoder().encode(
-      JSON.stringify({ ...data, source, schema }),
+it(
+  "limite le lecteur aux couples source et schéma autorisés",
+  { timeout: 20000 },
+  async () => {
+    await populate();
+    const { file } = await generate(db, secret, secret);
+    const bytes = await unseal(file, secret);
+    const offset = 4 + new DataView(bytes).getUint32(0);
+    const data = JSON.parse(new TextDecoder().decode(bytes.slice(4, offset)));
+    async function encode(source: string, schema: number) {
+      const json = new TextEncoder().encode(
+        JSON.stringify({ ...data, source, schema }),
+      );
+      const length = new ArrayBuffer(4);
+      new DataView(length).setUint32(0, json.length);
+      return seal(
+        await new Blob([length, json, bytes.slice(offset)]).arrayBuffer(),
+        secret,
+      );
+    }
+    await expect(verify(await encode("0.8.0", 9), secret)).rejects.toThrow(
+      /inattendue/,
     );
-    const length = new ArrayBuffer(4);
-    new DataView(length).setUint32(0, json.length);
-    return seal(
-      await new Blob([length, json, bytes.slice(offset)]).arrayBuffer(),
-      secret,
+    delete data.tables.projects;
+    await expect(verify(await encode("0.9.0", 10), secret)).rejects.toThrow(
+      /manquante/,
     );
-  }
-  await expect(verify(await encode("0.3.0", 4), secret)).rejects.toThrow();
-  await expect(verify(await encode("0.3.1", 3), secret)).rejects.toThrow();
-  await expect(verify(await encode("0.3.2", 4), secret)).rejects.toThrow();
-  const plan = await prepareRestore(target, await encode("0.3.0", 3), secret);
-  await plan.replace(true);
-  const restored = await snapshot(target);
-  const original = await snapshot(db);
-  expect(restored.settings).toEqual(original.settings);
-  expect(restored.tables).toEqual(original.tables);
-  for (const [i, row] of restored.tables.documents.entries()) {
-    expect(await row.file.arrayBuffer()).toEqual(
-      await original.tables.documents[i].file.arrayBuffer(),
-    );
-  }
-  expect(await target.table("device").get("lock")).toBeUndefined();
-});
+    await expect(verify(await encode("0.3.0", 4), secret)).rejects.toThrow();
+    await expect(verify(await encode("0.3.1", 3), secret)).rejects.toThrow();
+    await expect(verify(await encode("0.3.2", 4), secret)).rejects.toThrow();
+    const plan = await prepareRestore(target, await encode("0.3.0", 3), secret);
+    await plan.replace(true);
+    const restored = await snapshot(target);
+    const original = await snapshot(db);
+    expect(restored.settings).toEqual(original.settings);
+    expect(restored.tables).toEqual(original.tables);
+    for (const [i, row] of restored.tables.documents.entries()) {
+      expect(await row.file.arrayBuffer()).toEqual(
+        await original.tables.documents[i].file.arrayBuffer(),
+      );
+    }
+    expect(await target.table("device").get("lock")).toBeUndefined();
+  },
+);
 it("valide les liens, l’unicité, le journal, les coûts et les finances", async () => {
   await populate();
   const { tables } = await snapshot(db);

@@ -370,7 +370,7 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.8.0</span>
+          <span>v0.9.0</span>
         </footer>
       </main>
       <Navigation

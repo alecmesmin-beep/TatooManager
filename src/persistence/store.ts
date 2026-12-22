@@ -1,5 +1,5 @@
 import { changed } from "./preferences";
-import type Dexie from "dexie";
+import Dexie from "dexie";
 import { id, schemas, type Row, type Store } from "../domain/entities";
 import { invariant } from "../domain/ledger";
 
@@ -39,7 +39,21 @@ export class StoreAccess {
     return result.map((row) => this.validate(name, row));
   }
   async add<K extends Store>(name: K, row: Row<K>) {
-    return this.table(name).add(this.validate(name, row));
+    const validated = this.validate(name, row);
+    if (name === "documents") {
+      const doc = validated as Row<"documents">;
+      if (
+        doc.kind === "PHOTO" &&
+        doc.originalType === doc.file.type &&
+        !(doc.file instanceof File)
+      ) {
+        const file = await Dexie.waitFor(doc.file.arrayBuffer());
+        return this.db
+          .table("documents")
+          .add({ ...doc, file }) as Promise<string>;
+      }
+    }
+    return this.table(name).add(validated);
   }
   async put<K extends Store>(name: K, row: Row<K>) {
     return this.table(name).put(this.validate(name, row));

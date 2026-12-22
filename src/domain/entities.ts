@@ -220,7 +220,11 @@ export const lot = z.strictObject({
 });
 export const client = z.strictObject({
   id,
-  alias: label,
+  alias: z.string().trim().min(1).max(401),
+  lastName: label.optional(),
+  firstName: label.optional(),
+  comment: notes.optional(),
+  revision: count.optional(),
   email: z.email().optional(),
   phone: z
     .string()
@@ -233,6 +237,7 @@ export const documentSchema = z
   .strictObject({
     id,
     clientId: id.optional(),
+    subject: z.literal("SELF").optional(),
     kind: z.enum(["PHOTO", "CONSENT", "DOCUMENT", "PRODUCT_PHOTO"]),
     originalType: z
       .string()
@@ -255,6 +260,10 @@ export const documentSchema = z
   .refine(
     (row) => row.kind !== "PHOTO" || row.file.type.startsWith("image/"),
     "Image requise",
+  )
+  .refine(
+    (d) => !d.subject || (d.kind === "PHOTO" && !d.clientId),
+    "Photo personnelle incompatible",
   );
 export const order = z.strictObject({
   id,
@@ -359,6 +368,20 @@ export const sessionType = z.enum(["TRAINING", "TATTOO"]);
 const texts = z.array(label);
 const unique = <T>(values: T[]) => new Set(values).size === values.length;
 const ids = z.array(id).refine(unique);
+export const project = z.strictObject({
+  id,
+  clientId: id,
+  title: label,
+  note: notes.optional(),
+  plannedCents: cents.optional(),
+  referenceIds: ids,
+  coverId: id.optional(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  completedAt: timestamp.optional(),
+  revision: count,
+  ...archived,
+});
 const consumption = z.strictObject({ lotId: id, quantity });
 const common = {
   id,
@@ -395,17 +418,47 @@ const tattoo = z.strictObject({
   type: z.literal("TATTOO"),
   clientId: id.optional(),
   placement: label.optional(),
+  subject: z.literal("SELF").optional(),
+  projectId: id.optional(),
+  pendingProject: z.strictObject({ id, title: label }).optional(),
+  revision: count.optional(),
+  title: label.optional(),
+  priceCents: cents.optional(),
   documentIds: ids,
 });
-export const sessionInput = z.discriminatedUnion("type", [training, tattoo]);
+function validSubject(s: z.infer<typeof tattoo> | z.infer<typeof training>) {
+  if (s.type === "TRAINING") return true;
+  if (s.subject)
+    return (
+      !s.clientId && !s.projectId && !s.pendingProject && !s.documentIds.length
+    );
+  if (!s.clientId)
+    return (
+      !s.projectId &&
+      !s.pendingProject &&
+      !s.photoIds.length &&
+      !s.documentIds.length
+    );
+  return !(s.projectId && s.pendingProject);
+}
+export const sessionInput = z
+  .discriminatedUnion("type", [training, tattoo])
+  .refine(validSubject, "Sujet ou projet incompatible");
 const final = { status: z.literal("FINAL"), consumableCostCents: cents };
 const draft = { status: z.literal("DRAFT") };
-export const session = z.union([
-  training.extend(draft),
-  tattoo.extend(draft),
-  training.extend(final),
-  tattoo.extend({ ...final, clientId: id, placement: label }),
-]);
+export const session = z
+  .union([
+    training.extend(draft),
+    tattoo.extend(draft),
+    training.extend(final),
+    tattoo
+      .extend({ ...final, placement: label })
+      .refine(
+        (s) => !!(s.clientId || s.subject) && !s.pendingProject,
+        "Client ou tatouage personnel requis",
+      ),
+  ])
+  .refine(validSubject, "Sujet ou projet incompatible");
 export const healing = z.strictObject({
   id,
   sessionId: id,
@@ -438,6 +491,7 @@ export const schemas = {
   products: product,
   lots: lot,
   clients: client,
+  projects: project,
   documents: documentSchema,
   orders: order,
   orderLines: orderLine,

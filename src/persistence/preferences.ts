@@ -13,6 +13,10 @@ export const frequency = z.enum([
   "Mensuelle",
 ]);
 export const preference = z.discriminatedUnion("key", [
+  z.strictObject({
+    key: z.literal("clientSort"),
+    value: z.enum(["asc", "desc"]),
+  }),
   z.strictObject({ key: z.literal("operations"), value: operations }),
   z.strictObject({ key: z.literal("layout"), value: layout }),
   z.strictObject({ key: z.literal("theme"), value: theme }),

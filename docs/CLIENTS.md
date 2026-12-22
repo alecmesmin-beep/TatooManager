@@ -1,10 +1,10 @@
 # Mission 08 · Clients et projets de tatouage
 
-**Phase 1 uniquement · Audit et plan soumis à Alec.** Base vérifiée sur GitHub puis en local, `main` à `d8c92e9` (PR nº 10), version 0.8.0, Dexie 9. Cible proposée 0.9.0, Dexie 10. Aucune modification du logiciel, du cache ou des bases à ce stade.
+**Audit validé par Alec · [Bilan de phase 2](CLIENTS_TESTS.md).** Base vérifiée sur GitHub puis en local, `main` à `d8c92e9` (PR nº 10), version 0.8.0, Dexie 9. La phase 2 introduit la version de développement 0.9.0 et Dexie 10 sur la branche dédiée.
 
 Le dossier du 21 décembre 2026 a été lu en entier, avec ses instructions, cahier V1, plan de tests, recette iPhone et quatre PNG de 852 × 1846 px. Les règles écrites priment sur les exemples. Voir aussi le [modèle](DATA_MODEL.md), la [feuille de route](ROADMAP.md), les [sauvegardes](BACKUP.md) et les [limites de sécurité](SECURITY_MODEL.md).
 
-## Décisions à valider avant la phase 2
+## Décisions validées avant la phase 2
 
 1. **Saisie de séance limitée au tatouage.** La 0.8.0 propose un historique et un choix de type. Les deux actions de création ouvrent encore « À venir · Mission 09 » dans [Navigation](../src/ui/Navigation.tsx). Le [service](../src/persistence/sessions.ts) sait créer et finaliser un brouillon, mais pas le modifier. Il manque donc un petit formulaire pour exécuter la recette. En phase 3, exposer les liens, l’étape, la date, la durée, la machine, l’emplacement, les consommations par lot, les photos et le prix. Conserver les autres données existantes. Laisser TRAINING et son interface en l’état, tester son indépendance au niveau service. Pas de protocole d’hygiène, d’apprentissage ou de refonte des séances.
 2. **Tatouage personnel explicite.** Utiliser un sujet interne SELF distinct des clients et stable dans chaque base. Aucun faux contact. Un brouillon non attribué reste possible, mais ne peut pas être finalisé tant que le choix n’est pas explicite. Pas de projet client pour SELF.
@@ -57,7 +57,7 @@ Réutiliser l’en-tête, les cartes, icônes, DM Serif Display et DM Sans, noir
 
 ### Matrice prévisionnelle des 43 scénarios
 
-Chaque identifiant ci-dessous désigne un test à nommer dans le fichier indiqué. Tous sont **non exécutés en phase 1**. Fichiers proposés sous src/domain (D), src/persistence (P), src/services (S) et e2e (E). À l’exécution, publier le résultat individuel et le moteur, y compris les refus attendus.
+Chaque identifiant ci-dessous désigne un test à nommer dans le fichier indiqué. Cette prévision de phase 1 est complétée par les [contrôles de phase 2](CLIENTS_TESTS.md). Fichiers proposés sous src/domain (D), src/persistence (P), src/services (S) et e2e (E). À l’exécution, publier le résultat individuel et le moteur, y compris les refus attendus.
 
 | Fichier                 | Tests et critères                                                                                                                                                                   |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,4 +85,4 @@ Socle de référence [contrôlé sur main](https://github.com/alecmesmin-beep/Ta
 
 Les données de test restent fictives. IndexedDB et les images sont en clair, accessibles aux scripts de même origine. Le chemin GitHub Pages et le chiffrement des sauvegardes n’isolent pas la base. Avant collecte réelle, prévoir origine HTTPS dédiée et maîtrisée, droits de publication et CSP, contrôle de l’appareil, règles de conservation et de suppression, copies séparées et récupération testée. L’archivage ne réalise pas un effacement. Aucun service distant, compte, transmission de photos ou engagement de conformité.
 
-Validation d’Alec requise avant la phase 2, puis avant la phase 3. Prévisualisation et fusion sur accords distincts. Aucune mission 09 engagée.
+Alec a validé la phase 1 et les choix techniques. Sa validation de la phase 2 est requise avant les écrans de la phase 3. Prévisualisation et fusion sur accords distincts. Aucune mission 09 engagée.
