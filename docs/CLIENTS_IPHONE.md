@@ -1,6 +1,6 @@
 # Mission 08 — Recette iPhone
 
-À réaliser après autorisation de prévisualisation. Aucun résultat physique déclaré. Utiliser uniquement des données fictives.
+Alec a validé la mission sur iPhone, y compris la ligne dorée du récapitulatif. Ce protocole reste disponible pour les essais de non-régression sur données fictives. La validation globale ne constitue pas un relevé individuel des manipulations.
 
 ## Préparer
 

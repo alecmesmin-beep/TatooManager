@@ -35,3 +35,9 @@ Une installation interrompue ou un cache évincé peut nécessiter un nouveau ch
 Alec a validé la [prévisualisation GitHub Pages](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50881911930) sur iPhone. Elle correspond au code de `074454e` publié sur la branche de prévisualisation dans `113d3ce`.
 
 Avant migration, vérifier une sauvegarde chiffrée 0.7.1 et conserver la copie. Utiliser la même origine et le même chemin. Fermer les anciennes fenêtres, rouvrir en ligne et vérifier la version et la disponibilité hors connexion. Ne pas supprimer Safari, le stockage du site ni l’icône existante. Après migration en schéma 9, une ancienne application ne peut plus ouvrir cette base. En cas d’erreur, conserver la base, relever le message et vérifier la place disponible. Tester la restauration dans un profil de test séparé. Suivre la [recette mobile](TESTING.md#mission-07--phase-3).
+
+## Mission 08 · 0.9.0
+
+Alec a validé sur iPhone la [prévisualisation Pages](https://github.com/alecmesmin-beep/TatooManager/actions/runs/51123066003) publiée dans `f05fbcb` à partir de `16dcc87`. La clôture ne nécessite aucune réinstallation.
+
+Avant migration depuis la 0.8.0, garder une sauvegarde vérifiée et sa phrase séparée. Conserver le même chemin, le stockage Safari et l’icône existante. Relancer en ligne puis vérifier v0.9.0 et « Disponible hors connexion ». Dexie 10 ajoute la table des projets sans réécriture des séances. La 0.8.0 ne peut pas rouvrir une base migrée. En cas d’anomalie, conserver le stockage et tester la [restauration](RESTORE.md) sur une base isolée.

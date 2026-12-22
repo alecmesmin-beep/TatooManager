@@ -1,6 +1,6 @@
 # Mission 08 · Clients et projets de tatouage
 
-**Audit validé par Alec · [Bilan de phase 2](CLIENTS_TESTS.md).** Base vérifiée sur GitHub puis en local, `main` à `d8c92e9` (PR nº 10), version 0.8.0, Dexie 9. La phase 2 introduit la version de développement 0.9.0 et Dexie 10 sur la branche dédiée.
+**Mission clôturée · 0.9.0, Dexie 10.** [Bilan des contrôles](CLIENTS_TESTS.md) · [PR nº 11](https://github.com/alecmesmin-beep/TatooManager/pull/11). L’audit et le plan ci-dessous ont été établis à partir de la 0.8.0 (d8c92e9, Dexie 9).
 
 Le dossier du 21 décembre 2026 a été lu en entier, avec ses instructions, cahier V1, plan de tests, recette iPhone et quatre PNG de 852 × 1846 px. Les règles écrites priment sur les exemples. Voir aussi le [modèle](DATA_MODEL.md), la [feuille de route](ROADMAP.md), les [sauvegardes](BACKUP.md) et les [limites de sécurité](SECURITY_MODEL.md).
 
@@ -85,7 +85,7 @@ Socle de référence [contrôlé sur main](https://github.com/alecmesmin-beep/Ta
 
 Les données de test restent fictives. IndexedDB et les images sont en clair, accessibles aux scripts de même origine. Le chemin GitHub Pages et le chiffrement des sauvegardes n’isolent pas la base. Avant collecte réelle, prévoir origine HTTPS dédiée et maîtrisée, droits de publication et CSP, contrôle de l’appareil, règles de conservation et de suppression, copies séparées et récupération testée. L’archivage ne réalise pas un effacement. Aucun service distant, compte, transmission de photos ou engagement de conformité.
 
-Alec a validé la phase 1 et les choix techniques. La phase 2 est validée. Les écrans de phase 3 attendent sa revue visuelle. Prévisualisation et fusion sur accords distincts. Aucune mission 09 engagée.
+Alec a validé la mission sur iPhone, y compris le récapitulatif des séances. La mission 09 reste en attente de son cahier des charges.
 
 ## Phase 3 · Prise en main et limites
 
