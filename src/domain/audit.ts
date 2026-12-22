@@ -401,24 +401,48 @@ export function audit(raw: unknown) {
   }
   for (const file of data.documents)
     if (file.clientId) get("clients", file.clientId);
-  function files(ids: string[], owner: string | undefined, photo: boolean) {
+  function files(
+    ids: string[],
+    owner: string | undefined,
+    photo: boolean,
+    subject?: "SELF",
+  ) {
     for (const id of ids) {
       const file = get("documents", id);
       check(
         file.kind !== "PRODUCT_PHOTO" &&
           file.clientId === owner &&
+          file.subject === subject &&
           (file.kind === "PHOTO") === photo,
       );
     }
+  }
+  const reserved = new Set<string>();
+  const byProject = group(data.sessions, (s) =>
+    s.type === "TATTOO" ? (s.projectId ?? "") : "",
+  );
+  for (const p of data.projects) {
+    get("clients", p.clientId);
+    files(p.referenceIds, p.clientId, true);
+    const done = byProject(p.id).filter((s) => s.status === "FINAL");
+    check(!p.completedAt || done.length > 0);
+    check(!p.coverId || done.some((s) => s.photoIds.includes(p.coverId!)));
   }
   for (const s of data.sessions) {
     const owner = s.type === "TATTOO" ? s.clientId : undefined;
     if (owner) get("clients", owner);
     if (s.type === "TATTOO") {
-      check(owner || !(s.photoIds.length + s.documentIds.length));
+      if (s.projectId) check(get("projects", s.projectId).clientId === owner);
+      if (s.pendingProject) {
+        check(
+          !reserved.has(s.pendingProject.id) &&
+            !maps.get("projects")!.has(s.pendingProject.id),
+        );
+        reserved.add(s.pendingProject.id);
+      }
       files(s.documentIds, owner, false);
     }
-    files(s.photoIds, owner, true);
+    files(s.photoIds, owner, true, s.type === "TATTOO" ? s.subject : undefined);
     const debits = bySource(s.id).filter((m) => m.kind === "SESSION");
     const amounts = new Map(debits.map((m) => [m.lotId, m]));
     check(debits.length === (s.status === "FINAL" ? s.consumables.length : 0));
@@ -442,7 +466,7 @@ export function audit(raw: unknown) {
         Date.parse(h.at) >= Date.parse(s.at),
       "Suivi incohérent.",
     );
-    files(h.photoIds, s.clientId, true);
+    files(h.photoIds, s.clientId, true, s.subject);
   }
   for (const entry of data.finances) {
     get("financialCategories", entry.categoryId);

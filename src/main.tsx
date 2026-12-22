@@ -32,6 +32,7 @@ import { Content, Home, Visits } from "./ui/Dashboard";
 import { Buying } from "./ui/Buying";
 import { Orders, orderRoutes, Expenses } from "./ui/Orders";
 import { repositories } from "./persistence/repositories";
+import { Studio, DraftList, studioRoutes } from "./ui/Studio";
 import "./style.css";
 
 const route = () => location.hash.slice(1) || "accueil";
@@ -54,6 +55,7 @@ function App() {
   const [period, setPeriod] = useState<Frequency>("Désactivée");
   const [persistent, setPersistent] = useState<boolean>();
   const active = demo ?? profile;
+  const repo = useMemo(() => repositories(demo ? demoDB : db), [!!demo]);
   const mode = active?.mode ?? "Système";
   useEffect(() => {
     function change() {
@@ -207,6 +209,8 @@ function App() {
       content: <Quick layout={active.layout} open={open} />,
     });
   function view() {
+    if (studioRoutes.includes(page.split("/")[0]))
+      return <Studio page={page} />;
     if (page === "plus") return <More />;
     if (page === "parametres" || Object.hasOwn(panels, page))
       return (
@@ -275,6 +279,7 @@ function App() {
       return (
         <>
           <h1>{link?.[1]}</h1>
+          {page === "seances" && <DraftList />}
           <div className="surface">
             <Visits
               {...props}
@@ -335,7 +340,7 @@ function App() {
               source,
               data,
               mask: active.layout.mask,
-              repo: repositories(demo ? demoDB : db),
+              repo,
               refresh: async () => {
                 const next = await readDashboard(demo ? demoDB : db);
                 if (demo)
@@ -370,12 +375,20 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.8.0</span>
+          <span>v0.9.0</span>
         </footer>
       </main>
       <Navigation
         resetStocks={() => restart((k) => k + 1)}
-        page={buying ? "commandes" : pages.includes(page) ? "stocks" : page}
+        page={
+          /^(tattoo|seance)\//.test(page) || page === "tattoo"
+            ? "seances"
+            : buying
+              ? "commandes"
+              : pages.includes(page)
+                ? "stocks"
+                : page
+        }
         quick={quick}
       />
       {sheet && (

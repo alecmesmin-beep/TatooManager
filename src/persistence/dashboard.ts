@@ -1,3 +1,4 @@
+import { displayName } from "../domain/clients";
 import { operations } from "../domain/entities";
 import type Dexie from "dexie";
 import { database, demoName } from "./database";
@@ -56,6 +57,8 @@ export function readDashboard(db = database): Promise<Source> {
       rows(db, "clients"),
       rows(db, "suppliers"),
     ]);
+    // Les fiches archivées restent liées aux séances de l’historique.
+    const names = new Map(clients.map((c) => [c.id, displayName(c)]));
     const fixture =
       db.name === demoName
         ? await db
@@ -109,21 +112,28 @@ export function readDashboard(db = database): Promise<Source> {
       finances: [...finances, ...(fixture?.finances ?? [])],
       clients: clients
         .filter((c) => !c.archivedAt)
-        .map(({ alias }) => ({ alias })),
+        .map((c) => ({ id: c.id, alias: displayName(c) })),
       suppliers,
-      visits:
-        fixture?.visits ??
-        sessions.flatMap((s) =>
+      visits: [
+        ...(fixture?.visits ?? []).filter(
+          (v) => !sessions.some((s) => s.id === v.id),
+        ),
+        ...sessions.flatMap((s) =>
           s.status === "FINAL"
             ? [
                 {
                   id: s.id,
                   at: s.at,
                   type: s.type,
+                  ...(s.type === "TATTOO" && {
+                    subject: s.subject,
+                    clientName: s.clientId ? names.get(s.clientId) : undefined,
+                  }),
                   durationMinutes: s.durationMinutes,
                   cost: s.consumableCostCents,
                   skills: s.type === "TRAINING" ? s.skills : [],
                   name:
+                    (s.type === "TATTOO" ? s.title : undefined) ??
                     s.techniques[0] ??
                     (s.type === "TRAINING"
                       ? (s.goals[0] ?? "Entraînement")
@@ -132,6 +142,7 @@ export function readDashboard(db = database): Promise<Source> {
               ]
             : [],
         ),
+      ],
     };
   });
 }

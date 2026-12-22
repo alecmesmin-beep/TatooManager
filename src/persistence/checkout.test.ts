@@ -353,7 +353,7 @@ it("18/22/25 · paiement après livraison, interruption, rejeu concurrent et res
   await expect(api.pay(id, event(1000))).rejects.toThrow();
   await api.saveDraft(basket());
   const { file } = await generate(db, secret, secret);
-  expect((await verify(file, secret)).source).toBe("0.8.0");
+  expect((await verify(file, secret)).source).toBe("0.9.0");
   await (await prepareRestore(target, file, secret)).replace(true);
   const restored = repositories(target);
   await restored.purchases.pay(id, payment);

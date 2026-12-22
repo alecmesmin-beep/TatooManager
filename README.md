@@ -1,10 +1,10 @@
 # TatooManager
 
-PWA individuelle pour gérer un studio depuis un iPhone, hors connexion après le premier chargement. La version de référence **0.8.0**, validée par Alec sur iPhone, ajoute les [commandes fournisseurs, réceptions et dépenses](docs/COMMANDES.md) et conserve l’[interface Tattoo Premium](docs/DESIGN_SYSTEM.md), le tableau de bord personnalisable, la recherche locale et une démonstration facultative de 21 références dans Paramètres. Le [catalogue](docs/CATALOG.md) permet de gérer les références, catégories, conditionnements et mouvements, de préparer une liste de réapprovisionnement et de contrôler un CSV avant import. Le [journal, les inventaires et les capsules](docs/TESTING.md#mission-06a) fonctionnent hors ligne. Seuls les fichiers de sauvegarde sont chiffrés. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
+PWA individuelle pour gérer un studio depuis un iPhone, hors connexion après le premier chargement. La version de référence **0.9.0**, validée par Alec sur iPhone, ajoute les [clients et projets de tatouage](docs/CLIENTS.md), les brouillons de séance et le récapitulatif par client. Elle conserve les [commandes fournisseurs, réceptions et dépenses](docs/COMMANDES.md), l’[interface Tattoo Premium](docs/DESIGN_SYSTEM.md), le tableau de bord personnalisable, la recherche locale et une démonstration facultative de 21 références dans Paramètres. Le [catalogue](docs/CATALOG.md) permet de gérer les références, catégories, conditionnements et mouvements, de préparer une liste de réapprovisionnement et de contrôler un CSV avant import. Le [journal, les inventaires et les capsules](docs/TESTING.md#mission-06a) fonctionnent hors ligne. Seuls les fichiers de sauvegarde sont chiffrés. IndexedDB reste en clair. N’utiliser aucune donnée réelle.
 
-Consulter le [parcours de validation sur iPhone](docs/TESTING.md#mission-07--phase-3) et la [feuille de route](docs/ROADMAP.md).
+Consulter le [parcours de validation sur iPhone](docs/CLIENTS_IPHONE.md) et la [feuille de route](docs/ROADMAP.md).
 
-Pour une installation existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver les phrases des fichiers de sauvegarde.
+Pour une installation existante, suivre la [mise à jour sur iPhone](docs/DEPLOYMENT.md#mises-à-jour) depuis l’icône habituelle. Conserver une [copie chiffrée vérifiée](docs/BACKUP.md) et sa phrase séparément. La 0.9.0 reprend neuf versions antérieures de sauvegarde, de 0.3.0 à 0.8.0.
 
 ## Windows PowerShell
 

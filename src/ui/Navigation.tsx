@@ -61,7 +61,7 @@ const groups: [string, Link[]][] = [
   [
     "Studio",
     [
-      ["clients", "Clients", Users, 8],
+      ["clients", "Clients", Users],
       ["seances", "Séances", NotebookPen],
       ["entrainements", "Entraînements", GraduationCap],
       ["registre", "Registre de traçabilité", ClipboardList, 10],
@@ -90,14 +90,14 @@ const groups: [string, Link[]][] = [
 ];
 export const links = groups.flatMap(([, items]) => items);
 export const shortcuts: Record<Action, [string, LucideIcon, number]> = {
-  tattoo: ["Nouvelle séance de tatouage", PenTool, 9],
+  tattoo: ["Nouvelle séance de tatouage", PenTool, 8],
   training: ["Nouvel entraînement", GraduationCap, 9],
   product: ["Ajouter un produit", PackagePlus, 4],
   add: ["Ajouter du stock", ArrowDownToLine, 4],
   remove: ["Retirer du stock", ArrowUpFromLine, 4],
   nouvelle: ["Nouvelle commande", ShoppingCart, 7],
   receive: ["Réceptionner une commande", PackageCheck, 7],
-  client: ["Ajouter un client", UserPlus, 8],
+  client: ["Nouveau client", UserPlus, 8],
   expense: ["Enregistrer une dépense", BadgeEuro, 11],
   income: ["Enregistrer une recette", Euro, 11],
   scan: ["Scanner un produit", ScanBarcode, 13],
@@ -212,8 +212,10 @@ export function Quick({
             key={id}
             className="row"
             onClick={() =>
-              mission === 4 || mission === 7
-                ? (open(null), (location.hash = id))
+              mission === 4 || mission === 7 || mission === 8
+                ? (open(null),
+                  (location.hash =
+                    id === "tattoo" ? "tattoo/" + crypto.randomUUID() : id))
                 : open({ title: label, content: <Soon mission={mission} /> })
             }
           >
@@ -222,7 +224,9 @@ export function Quick({
             {!session && layout.favorites.includes(id) && (
               <Star size={15} fill="currentColor" aria-label="Favori" />
             )}
-            {mission !== 4 && mission !== 7 && <small>À venir</small>}
+            {mission !== 4 && mission !== 7 && mission !== 8 && (
+              <small>À venir</small>
+            )}
             <ChevronRight />
           </button>
         );
@@ -259,12 +263,12 @@ export function Finder({
           v.name,
           "Séance · " + new Date(v.at).toLocaleDateString("fr-FR"),
         ]),
-        ...source.clients.map((c) => [c.alias, "Client"]),
+        ...source.clients.map((c) => [c.alias, "Client", c.id ?? ""]),
         ...source.orders.map((o) => [o.reference ?? "Brouillon", "Commande"]),
         ...source.suppliers
           .filter((s) => !s.archivedAt)
           .map((s) => [s.name, "Fournisseur"]),
-      ].filter((pair) => normalize(pair.join(" ")).includes(q))
+      ].filter((pair) => normalize(pair.slice(0, 2).join(" ")).includes(q))
     : [];
   return (
     <>
@@ -277,14 +281,29 @@ export function Finder({
         onChange={(e) => set(e.target.value)}
       />
       <div className="surface">
-        {items.slice(0, 40).map(([label, sub], i) => (
-          <div className="row" key={i}>
-            <div>
-              <b>{label}</b>
-              <span>{sub}</span>
+        {items.slice(0, 40).map(([label, sub, key], i) =>
+          key ? (
+            <a
+              className="row"
+              href={"#clients/" + key}
+              key={key}
+              onClick={() => open(null)}
+            >
+              <div>
+                <b>{label}</b>
+                <span>{sub}</span>
+              </div>
+              <ChevronRight />
+            </a>
+          ) : (
+            <div className="row" key={i}>
+              <div>
+                <b>{label}</b>
+                <span>{sub}</span>
+              </div>
             </div>
-          </div>
-        ))}
+          ),
+        )}
         {matches.map((link) => (
           <RowLink link={link} key={link[0]} onSelect={() => open(null)} />
         ))}

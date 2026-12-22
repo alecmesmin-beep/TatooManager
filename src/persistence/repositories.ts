@@ -1,3 +1,4 @@
+import { clientRepository, projectRepository } from "./projects";
 import type Dexie from "dexie";
 import {
   schemas,
@@ -137,6 +138,8 @@ export function repositories(db: Dexie) {
     stock,
     purchases,
     sessions: sessionRepository(store),
+    clients: clientRepository(store),
+    projects: projectRepository(store),
     finances,
   };
 }
