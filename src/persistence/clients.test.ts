@@ -471,3 +471,55 @@ it("C07 efface les champs facultatifs et refuse une révision obsolète", async 
     r.clients.edit(clientId, { firstName: "Autre" }, 0),
   ).rejects.toThrow(/modifiées/);
 });
+
+import {
+  workingTattoo,
+  readyTattoo,
+  manualMinutes,
+  proposeProject,
+} from "../domain/tattooForm";
+it("C09 S01 S06 D03 · reprise d’une saisie incomplète chiffrée, aucun débit avant confirmation", async () => {
+  const d = proposeProject(workingTattoo(uid(), undefined, clientId), "Rose");
+  d.entry.price = "12,";
+  d.entry.minutes = "68";
+  d.consumables = [{ lotId, quantity: 1 }];
+  const revision = await r.sessions.saveIncomplete(d);
+  await expect(r.sessions.saveIncomplete(d)).rejects.toThrow();
+  expect(await r.list("projects")).toHaveLength(0);
+  expect(await r.list("movements")).toHaveLength(1);
+  const phrase = uid(),
+    target = createDatabase(uid());
+  try {
+    const { file } = await generate(db, phrase, phrase);
+    await (await prepareRestore(target, file, phrase)).replace(true);
+    const repo = repositories(target);
+    const saved = await repo.sessions.resume(d.id);
+    if (saved.type !== "TATTOO") throw Error();
+    const v = workingTattoo(d.id, saved);
+    expect(v.entry).toEqual(d.entry);
+    expect(v.revision).toBe(revision);
+    expect(() => readyTattoo(v)).toThrow();
+    v.placement = "Bras";
+    v.machine = { name: "Exemple" };
+    v.entry.minutes = "30";
+    v.entry.price = "12,01";
+    const input = readyTattoo(v);
+    expect(input.priceCents).toBe(1201);
+    await repo.sessions.finalize(input, { completion: "complete" });
+    expect(await repo.list("projects")).toHaveLength(1);
+    expect(await repo.list("movements")).toHaveLength(2);
+  } finally {
+    await target.delete();
+  }
+});
+it("P05 · durée manuelle uniquement", () => {
+  expect(manualMinutes("10", "30")).toBe(630);
+  for (const [h, m] of [
+    ["", ""],
+    ["0", "0"],
+    ["", "60"],
+    ["-1", "12"],
+    ["1.5", ""],
+  ])
+    expect(() => manualMinutes(h, m)).toThrow();
+});

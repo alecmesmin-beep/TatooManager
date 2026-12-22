@@ -8,6 +8,8 @@ import {
   label,
   session,
   sessionInput,
+  draftInput,
+  type Unfinished,
   type SessionInput,
   type Row,
 } from "../domain/entities";
@@ -27,7 +29,7 @@ export function sessionRepository(store: StoreAccess) {
       );
     }
   }
-  async function checkLinks(input: SessionInput) {
+  async function checkLinks(input: SessionInput | Unfinished) {
     const owner = input.type === "TATTOO" ? input.clientId : undefined;
     if (owner) await store.active("clients", owner);
     if (input.type === "TATTOO") {
@@ -58,7 +60,7 @@ export function sessionRepository(store: StoreAccess) {
       await store.active("products", batch.productId);
     }
   }
-  async function requireDraft(input: SessionInput) {
+  async function requireDraft(input: SessionInput | Unfinished) {
     const row = await store.get("sessions", input.id);
     invariant(
       row.status === "DRAFT" && row.type === input.type,
@@ -73,7 +75,10 @@ export function sessionRepository(store: StoreAccess) {
       if (row.projectId) await store.active("projects", row.projectId);
     }
   }
-  function attach(input: SessionInput, photos: Row<"documents">[]) {
+  function attach(
+    input: SessionInput | Unfinished,
+    photos: Row<"documents">[],
+  ) {
     return insertPhotos(
       store,
       photos,
@@ -97,7 +102,24 @@ export function sessionRepository(store: StoreAccess) {
       invariant(row.status === "DRAFT", "Brouillon requis");
       const { status, ...input } = row;
       void status;
-      return sessionInput.parse(input);
+      return input.type === "TATTOO"
+        ? draftInput.parse(input)
+        : sessionInput.parse(input);
+    },
+    saveIncomplete(raw: Unfinished, photos: Row<"documents">[] = []) {
+      const input = draftInput.parse(raw);
+      return store.write(async () => {
+        const exists = await store.find("sessions", input.id);
+        if (exists) {
+          invariant(input.revision !== undefined, "Brouillon déjà créé");
+          await requireDraft(input);
+        } else invariant(input.revision === undefined, "Brouillon introuvable");
+        await attach(input, photos);
+        await checkLinks(input);
+        const revision = (input.revision ?? 0) + 1;
+        await store.put("sessions", { ...input, status: "DRAFT", revision });
+        return revision;
+      });
     },
     createDraft(raw: SessionInput, photos: Row<"documents">[] = []) {
       const input = sessionInput.parse(raw);

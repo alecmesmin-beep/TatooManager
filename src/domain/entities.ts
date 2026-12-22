@@ -426,7 +426,20 @@ const tattoo = z.strictObject({
   priceCents: cents.optional(),
   documentIds: ids,
 });
-function validSubject(s: z.infer<typeof tattoo> | z.infer<typeof training>) {
+const unfinished = tattoo
+  .partial({ durationMinutes: true, machine: true, at: true })
+  .extend({
+    entry: z
+      .strictObject({
+        price: z.string().max(40),
+        hours: z.string().max(6),
+        minutes: z.string().max(3),
+        projectTitle: z.string().max(200).optional(),
+      })
+      .optional(),
+  });
+export type Unfinished = z.infer<typeof unfinished>;
+function validSubject(s: Unfinished | z.infer<typeof training>) {
   if (s.type === "TRAINING") return true;
   if (s.subject)
     return (
@@ -441,6 +454,10 @@ function validSubject(s: z.infer<typeof tattoo> | z.infer<typeof training>) {
     );
   return !(s.projectId && s.pendingProject);
 }
+export const draftInput = unfinished.refine(
+  validSubject,
+  "Sujet ou projet incompatible",
+);
 export const sessionInput = z
   .discriminatedUnion("type", [training, tattoo])
   .refine(validSubject, "Sujet ou projet incompatible");
@@ -449,7 +466,7 @@ const draft = { status: z.literal("DRAFT") };
 export const session = z
   .union([
     training.extend(draft),
-    tattoo.extend(draft),
+    unfinished.extend(draft),
     training.extend(final),
     tattoo
       .extend({ ...final, placement: label })

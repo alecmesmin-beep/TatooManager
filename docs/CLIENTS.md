@@ -85,4 +85,14 @@ Socle de référence [contrôlé sur main](https://github.com/alecmesmin-beep/Ta
 
 Les données de test restent fictives. IndexedDB et les images sont en clair, accessibles aux scripts de même origine. Le chemin GitHub Pages et le chiffrement des sauvegardes n’isolent pas la base. Avant collecte réelle, prévoir origine HTTPS dédiée et maîtrisée, droits de publication et CSP, contrôle de l’appareil, règles de conservation et de suppression, copies séparées et récupération testée. L’archivage ne réalise pas un effacement. Aucun service distant, compte, transmission de photos ou engagement de conformité.
 
-Alec a validé la phase 1 et les choix techniques. Sa validation de la phase 2 est requise avant les écrans de la phase 3. Prévisualisation et fusion sur accords distincts. Aucune mission 09 engagée.
+Alec a validé la phase 1 et les choix techniques. La phase 2 est validée. Les écrans de phase 3 attendent sa revue visuelle. Prévisualisation et fusion sur accords distincts. Aucune mission 09 engagée.
+
+## Phase 3 · Prise en main et limites
+
+Plus → Clients ouvre le répertoire. Le bouton central garde les favoris et propose Nouveau client. Une fiche sépare les projets des séances, les références des résultats et les prestations des coûts. Toucher la carte pour le détail, la photo pour la galerie et Historique des séances pour les étapes. Pour regrouper une séance ancienne, créer au besoin un projet du même client puis utiliser Rattacher à un projet. Les documents historiques restent consultables sur la fiche et dans les séances liées.
+
+Depuis Séances → Nouvelle séance → Tatouage sur peau humaine, sélectionner un client et un projet, créer une fiche, ou choisir explicitement un tatouage personnel. Un brouillon sans client reste possible. Les champs sont enregistrés en série dans la base du profil, avec contrôle de révision. Attendre « Brouillon enregistré » avant de fermer. En cas de quota, garder le formulaire ouvert et libérer de l’espace sans supprimer le stockage du site. Une saisie non enregistrée pourrait être perdue. Un changement de sujet incompatible avec les photos et documents est bloqué. Une archive se réactive depuis le brouillon.
+
+Le composant TattooEditor s’appuie sur tattooForm, qui sépare la saisie intermédiaire (durée manuelle, prix brut, titre éventuel) de la validation stricte. La table sessions de Dexie 10 porte les champs facultatifs du brouillon, également inclus dans la sauvegarde. Aucun minuteur. La finalisation seule crée le projet éventuel et débite les lots en transaction. Les flacons individuels restent gérés dans Stocks. Aucun encaissement automatique. La création autonome d’un client ou projet demande Enregistrer.
+
+Usage fictif uniquement. L’origine partage l’accès à IndexedDB en clair. Le chiffrement des copies ne protège pas la base locale. Avant collecte, valider une origine HTTPS dédiée, l’accès à l’appareil, la restauration, les politiques de conservation et de suppression, les obligations de traçabilité et les consentements. Les pièces détachées restent conservées par précaution. Voir [recette physique](CLIENTS_IPHONE.md).

@@ -334,23 +334,25 @@ export function Visits({
         className="row visit"
         key={v.id}
         onClick={() =>
-          open({
-            title: v.name,
-            content: (
-              <div className="info">
-                <Thumbnail visit={v} demo={demo} />
-                <strong>
-                  {type} · {duration(v.durationMinutes)}
-                </strong>
-                <p>
-                  {new Date(v.at).toLocaleDateString("fr-FR", {
-                    dateStyle: "long",
-                  })}
-                </p>
-                {v.skills.length > 0 && <p>{v.skills.join(" · ")}</p>}
-              </div>
-            ),
-          })
+          v.type === "TATTOO" && v.id.length === 36
+            ? (location.hash = "seance/" + v.id)
+            : open({
+                title: v.name,
+                content: (
+                  <div className="info">
+                    <Thumbnail visit={v} demo={demo} />
+                    <strong>
+                      {type} · {duration(v.durationMinutes)}
+                    </strong>
+                    <p>
+                      {new Date(v.at).toLocaleDateString("fr-FR", {
+                        dateStyle: "long",
+                      })}
+                    </p>
+                    {v.skills.length > 0 && <p>{v.skills.join(" · ")}</p>}
+                  </div>
+                ),
+              })
         }
       >
         <Thumbnail visit={v} demo={demo} />

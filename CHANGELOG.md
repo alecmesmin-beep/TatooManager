@@ -105,9 +105,11 @@ Alec a validé les deux missions après ses essais sur iPhone. La [PR nº 8](htt
 
 Alec a validé les fonctionnalités et la présentation après ses essais sur iPhone. La [PR nº 10](https://github.com/alecmesmin-beep/TatooManager/pull/10) établit la 0.8.0 comme version de référence. Les [contrôles automatisés](https://github.com/alecmesmin-beep/TatooManager/actions/runs/50823747064) de la version prévisualisée couvrent 94 tests Vitest et 110 parcours Playwright.
 
-## 0.9.0 en développement — mission 08, phase 2
+## 0.9.0 en développement — mission 08, phases 2 et 3
 
 - Répertoire, recherche, archives réversibles, projets multi-séances et agrégats des prix de prestation.
 - Modèle de saisie TATTOO réutilisable, brouillons révisés, sujet personnel explicite, regroupement historique contrôlé et finalisation atomique.
 - Dexie 10, stockage des médias et reprise des neuf versions antérieures de sauvegardes. Les visites de démo et les séances ajoutées coexistent.
-- [Périmètre des tests](docs/CLIENTS_TESTS.md). Interfaces en attente de validation de la phase 2.
+- [Périmètre des tests](docs/CLIENTS_TESTS.md). Interfaces mobiles en revue, sans publication.
+- Accès par Plus, actions rapides et Séances. Recherche, archives, historique, retouche et zoom local.
+- Brouillons incomplets persistants par profil, durée manuelle, consommation uniquement lors de la confirmation finale.
