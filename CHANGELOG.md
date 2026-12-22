@@ -113,3 +113,4 @@ Alec a validé les fonctionnalités et la présentation après ses essais sur iP
 - [Périmètre des tests](docs/CLIENTS_TESTS.md). Interfaces mobiles en revue, sans publication.
 - Accès par Plus, actions rapides et Séances. Recherche, archives, historique, retouche et zoom local.
 - Brouillons incomplets persistants par profil, durée manuelle, consommation uniquement lors de la confirmation finale.
+- Récapitulatif des séances : nom du client lié, mention personnelle ou client non renseigné en doré sous le titre des tatouages. Présentation des entraînements inchangée.

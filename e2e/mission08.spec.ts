@@ -121,6 +121,37 @@ for (const theme of ["Sombre", "Clair"])
         "data-theme",
         theme === "Sombre" ? "dark" : "light",
       );
+      await page.locator("nav").getByText("Séances", { exact: true }).click();
+      const visits = page.locator(".row.visit");
+      const row = (name: string) =>
+        visits.filter({ has: page.getByText(name, { exact: true }) });
+      await expect(row("Ombrages").locator("b + .visit-client")).toHaveText(
+        "Thomas Dupont",
+      );
+      await expect(row("Éclair").locator(".visit-client")).toHaveText(
+        "Tatouage personnel",
+      );
+      await expect(row("Rose botanique").locator(".visit-client")).toHaveText(
+        "Client non renseigné",
+      );
+      await expect(row("Rose botanique").locator("img.thumb")).toBeVisible();
+      await expect(
+        row("Lignes et ombrages").locator(".visit-client"),
+      ).toHaveCount(0);
+      await expect(
+        row("Lignes et ombrages").locator("svg.thumb"),
+      ).toBeVisible();
+      await expect(row("Ombrages")).toContainText("Tatouage · 4 h");
+      const dates = await visits
+        .locator("time")
+        .evaluateAll((nodes) =>
+          nodes.map((n) => Date.parse(n.getAttribute("datetime")!)),
+        );
+      expect(dates).toEqual([...dates].sort((a, b) => b - a));
+      await shot("14-seances", true);
+      await click("Plus");
+      await click("Clients");
+      await expect(page.locator(".tm-directory button")).toHaveCount(6);
       await shot("01-clients", true);
       await fill("Rechercher un client", "thomas.dupont");
       await click("Thomas Dupont");

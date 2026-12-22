@@ -358,6 +358,13 @@ export function Visits({
         <Thumbnail visit={v} demo={demo} />
         <div>
           <b>{v.name}</b>
+          {v.type === "TATTOO" && (
+            <span className="visit-client">
+              {v.subject === "SELF"
+                ? "Tatouage personnel"
+                : v.clientName || "Client non renseigné"}
+            </span>
+          )}
           <span>
             {type} · {duration(v.durationMinutes)}
           </span>

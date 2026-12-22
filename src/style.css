@@ -451,6 +451,11 @@ svg.thumb {
 .row.visit {
   padding: 7px 11px;
 }
+.row.visit .visit-client {
+  color: var(--accent);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
 .thumb {
   width: 60px;
   height: 50px;

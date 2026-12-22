@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, it, expect } from "vitest";
 import Dexie from "dexie";
+import { readDashboard } from "./dashboard";
 import { createDatabase } from "./database";
 import { repositories } from "./repositories";
 import { newId as uid, sessionInput, type Row } from "../domain/entities";
@@ -522,4 +523,20 @@ it("P05 · durée manuelle uniquement", () => {
     ["1.5", ""],
   ])
     expect(() => manualMinutes(h, m)).toThrow();
+});
+it("Récapitulatif · nom actuel même après archivage, sans copie dans la séance", async () => {
+  const s = tattoo();
+  await finish(s);
+  const saved = await r.get("sessions", s.id);
+  const visit = async () =>
+    (await readDashboard(db)).visits.find((v) => v.id === s.id);
+  expect((await visit())?.clientName).toBe("Thomas Dupont");
+  await r.clients.edit(
+    clientId,
+    { firstName: "Élodie", lastName: "Martin" },
+    0,
+  );
+  await r.clients.archive(clientId, true);
+  expect((await visit())?.clientName).toBe("Élodie Martin");
+  expect(await r.get("sessions", s.id)).toEqual(saved);
 });

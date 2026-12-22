@@ -57,6 +57,8 @@ export function readDashboard(db = database): Promise<Source> {
       rows(db, "clients"),
       rows(db, "suppliers"),
     ]);
+    // Les fiches archivées restent liées aux séances de l’historique.
+    const names = new Map(clients.map((c) => [c.id, displayName(c)]));
     const fixture =
       db.name === demoName
         ? await db
@@ -123,6 +125,10 @@ export function readDashboard(db = database): Promise<Source> {
                   id: s.id,
                   at: s.at,
                   type: s.type,
+                  ...(s.type === "TATTOO" && {
+                    subject: s.subject,
+                    clientName: s.clientId ? names.get(s.clientId) : undefined,
+                  }),
                   durationMinutes: s.durationMinutes,
                   cost: s.consumableCostCents,
                   skills: s.type === "TRAINING" ? s.skills : [],

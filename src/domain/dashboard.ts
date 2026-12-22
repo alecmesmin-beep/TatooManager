@@ -10,6 +10,8 @@ export type Visit = {
   at: string;
   name: string;
   type: "TRAINING" | "TATTOO";
+  clientName?: string;
+  subject?: "SELF";
   durationMinutes: number;
   skills: string[];
   cost: number;

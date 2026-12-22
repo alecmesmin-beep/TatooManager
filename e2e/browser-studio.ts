@@ -75,7 +75,7 @@ export async function seed(images: string[]) {
     ).id;
   }
   async function step(
-    owner: string,
+    owner: string | undefined,
     projectId: string | undefined,
     title: string,
     durationMinutes: number,
@@ -90,6 +90,7 @@ export async function seed(images: string[]) {
       id: newId(),
       at: date + "T12:00:00Z",
       clientId: owner,
+      subject: owner ? undefined : ("SELF" as const),
       projectId,
       placement: "Bras",
       title,
@@ -130,5 +131,6 @@ export async function seed(images: string[]) {
   const p = await project("Manchette japonaise", 65000, 4, 5);
   await step(clientId, p, "Tracés", 180, 20000, "2027-01-12", 6, "continue");
   await step(clientId, p, "Ombrages", 240, 25000, "2027-01-26", 7, "continue");
+  await step(undefined, undefined, "Éclair", 25, undefined, "2027-01-27");
   return { clientId, p };
 }
