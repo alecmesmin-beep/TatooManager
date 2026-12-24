@@ -120,3 +120,10 @@ Alec a validé la mission 08 sur iPhone, y compris la dernière modification du 
 
 - [Audit de la base 0.9.0 et plan de développement](docs/SEANCES.md), avec [70 scénarios prévus](docs/SEANCES_TESTS.md).
 - Documentation uniquement. Version de référence, schéma Dexie 10 et sauvegardes inchangés.
+
+## 0.10.0 en préparation — mission 09, phase 2
+
+- Dexie 11 additif, sauvegardes chiffrées et lecture des dix versions antérieures.
+- Brouillons révisés, réglages multiples et confirmation atomique des quantités, dosages et coûts historiques.
+- Bilans indépendants, compétences, objectifs, modèles, comparaison et progression sur dates civiles.
+- [Bilan technique](docs/SEANCES_PHASE_DEUX.md) et [matrice](docs/SEANCES_TESTS.md). Interfaces de la mission 09 en attente de validation de la phase 2.

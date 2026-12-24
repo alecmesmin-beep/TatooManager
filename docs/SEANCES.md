@@ -1,6 +1,6 @@
 # Mission 09 · Séances, entraînements et progression
 
-**Phase 1 soumise à Alec.** La version de référence reste la 0.9.0. Ce rapport propose la 0.10.0 et Dexie 11. Aucun changement de programme, de schéma, de cache ou de données dans cette phase.
+**Phase 1 validée par Alec.** La version de référence reste la 0.9.0. Ce rapport propose la 0.10.0 et Dexie 11. Aucun changement de programme, de schéma, de cache ou de données dans cette phase.
 
 ## Base contrôlée
 
@@ -104,4 +104,4 @@ Garder Accueil, Stocks, Commandes, +, Séances et Plus, les raccourcis actuels, 
 
 Restent exclus le chronomètre, les minuteries, les rappels, les scores déduits, l’analyse automatisée, les services distants, la facturation, l’agenda, les nouveaux protocoles, le registre complet de recherche et les statistiques de stock avancées. Aucun démarrage de mission 10.
 
-**Arrêt actuel : phase 1.** La suite nécessite l’accord d’Alec sur le rapport et les décisions proposées.
+**Phase 2 en revue.** Voir le [bilan technique](SEANCES_PHASE_DEUX.md). La phase 3 attend la validation d’Alec.

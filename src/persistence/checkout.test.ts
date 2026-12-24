@@ -353,7 +353,7 @@ it("18/22/25 · paiement après livraison, interruption, rejeu concurrent et res
   await expect(api.pay(id, event(1000))).rejects.toThrow();
   await api.saveDraft(basket());
   const { file } = await generate(db, secret, secret);
-  expect((await verify(file, secret)).source).toBe("0.9.0");
+  expect((await verify(file, secret)).source).toBe("0.10.0");
   await (await prepareRestore(target, file, secret)).replace(true);
   const restored = repositories(target);
   await restored.purchases.pay(id, payment);
@@ -672,4 +672,34 @@ it("13 · refuser le lot d’un autre produit sans conserver la première ligne 
     }),
   ).rejects.toThrow(/incompatible/);
   expect((await snapshot(db)).tables).toEqual(before.tables);
+});
+
+it("C12 C13 · coût de séance après remise, livraison et modification du prix catalogue", async () => {
+  const l = line(1000, 10);
+  const draft = await api.saveDraft({
+    ...basket([l], 50),
+    discount: { kind: "amount", value: 100 },
+  });
+  await api.confirm({
+    id: draft.id,
+    at,
+    revision: 1,
+    reference: uid(),
+    intent: uid(),
+    payment: event(950),
+  });
+  await api.receive(receipt(part(l.id, 10)));
+  await db
+    .table("products")
+    .update(productId, { pack: { name: "Boîte", size: 10, cents: 2500 } });
+  const { newPractice } = await import("../domain/practice");
+  const row = await repo.sessions.savePractice({
+    ...newPractice("TRAINING"),
+    at,
+    durationMinutes: 45,
+    consumables: [{ lotId: (await repo.list("lots"))[0].id, quantity: 2 }],
+  });
+  const p = await repo.sessions.preview(row.id, row.revision);
+  expect(await p.confirm()).toBe(190);
+  expect(await repo.list("finances")).toHaveLength(1);
 });

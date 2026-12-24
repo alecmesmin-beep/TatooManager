@@ -1,3 +1,10 @@
+import { ready, asPractice } from "../domain/practice";
+import { type PracticeDraft, trainingDraft } from "../domain/entities";
+import { civil } from "../domain/lots";
+import { simulate, productIds, linkedCups } from "../domain/sessionCost";
+import { readDashboard } from "./dashboard";
+import { revision } from "./preferences";
+import { writeAnnotation } from "./learning";
 import { audit, stores } from "../domain/audit";
 import { createProject, touch, insertPhotos } from "./projects";
 import type { TattooInput } from "../domain/clients";
@@ -18,6 +25,46 @@ import type { StoreAccess } from "./store";
 import { post } from "./stock";
 
 export function sessionRepository(store: StoreAccess) {
+  function omitStatus<T extends { status: string }>(row: T) {
+    const { status, ...input } = row;
+    void status;
+    return input;
+  }
+  async function linkProject(
+    input: SessionInput,
+    completion?: "continue" | "complete",
+  ) {
+    if (input.type === "TATTOO" && input.clientId) {
+      const pending = input.pendingProject;
+      if (pending) {
+        await createProject(
+          store,
+          pending.id,
+          input.clientId,
+          { title: pending.title, referenceIds: [] },
+          input.id,
+        );
+        input.projectId = pending.id;
+        delete input.pendingProject;
+      }
+      if (input.projectId) {
+        const p = await store.active("projects", input.projectId);
+        const first = !(await store.list("sessions", "projectId", p.id)).some(
+          (s) => s.status === "FINAL",
+        );
+        if (first)
+          invariant(
+            completion === "complete" || completion === "continue",
+            "Confirmer la suite du projet",
+          );
+        await touch(store, p, {
+          completedAt:
+            p.completedAt ??
+            (completion === "complete" ? new Date().toISOString() : undefined),
+        });
+      }
+    }
+  }
   async function checkPhotos(ids: string[], owner?: string, subject?: "SELF") {
     for (const key of ids) {
       const file = await store.get("documents", key);
@@ -29,7 +76,7 @@ export function sessionRepository(store: StoreAccess) {
       );
     }
   }
-  async function checkLinks(input: SessionInput | Unfinished) {
+  async function checkLinks(input: PracticeDraft) {
     const owner = input.type === "TATTOO" ? input.clientId : undefined;
     if (owner) await store.active("clients", owner);
     if (input.type === "TATTOO") {
@@ -60,12 +107,13 @@ export function sessionRepository(store: StoreAccess) {
       await store.active("products", batch.productId);
     }
   }
-  async function requireDraft(input: SessionInput | Unfinished) {
+  async function requireDraft(input: PracticeDraft) {
     const row = await store.get("sessions", input.id);
     invariant(
       row.status === "DRAFT" && row.type === input.type,
       "Séance déjà finalisée ou type différent",
     );
+    invariant(!row.practice && !input.practice, "Aperçu de séance requis");
     if (row.type === "TATTOO" && input.type === "TATTOO") {
       invariant(
         (row.revision ?? 0) === (input.revision ?? 0),
@@ -75,10 +123,7 @@ export function sessionRepository(store: StoreAccess) {
       if (row.projectId) await store.active("projects", row.projectId);
     }
   }
-  function attach(
-    input: SessionInput | Unfinished,
-    photos: Row<"documents">[],
-  ) {
+  function attach(input: PracticeDraft, photos: Row<"documents">[]) {
     return insertPhotos(
       store,
       photos,
@@ -88,15 +133,192 @@ export function sessionRepository(store: StoreAccess) {
     );
   }
   async function materials(row: Row<"sessions">) {
+    const lines = await Promise.all(
+      row.consumables.map(async (item) => ({
+        lot: await store.get("lots", item.lotId),
+        quantity: item.quantity,
+        kind: "stock" as const,
+      })),
+    );
+    const doses = row.status === "FINAL" ? (row.practice?.doses ?? []) : [];
+    const result: {
+      lot: Row<"lots">;
+      quantity: number;
+      kind: "stock" | "dose" | "capsule";
+      key?: string;
+    }[] = [...lines];
+    if (doses.length) {
+      for (const d of doses) {
+        const lot = await store.get("lots", d.lotId);
+        const log = lot.bottles
+          ?.flatMap((b) => b.logs ?? [])
+          .find((x) => x.id === d.id);
+        invariant(log, "Dosage introuvable");
+        result.push({
+          lot,
+          quantity: d.before - log.after,
+          kind: "dose",
+          key: d.key,
+        });
+      }
+      for (const m of await store.list("movements"))
+        if (
+          m.related &&
+          doses.some((d) => d.id === m.related) &&
+          m.reason === "Utilisation de capsules"
+        )
+          result.push({
+            lot: await store.get("lots", m.lotId),
+            quantity: -m.delta,
+            kind: "capsule",
+          });
+    }
     return Promise.all(
-      row.consumables.map(async (item) => {
-        const lot = await store.get("lots", item.lotId);
-        const product = await store.get("products", lot.productId);
-        return { lot, product, quantity: item.quantity };
-      }),
+      result.map(async (item) => ({
+        ...item,
+        product: await store.get("products", item.lot.productId),
+      })),
     );
   }
   return {
+    async savePractice(
+      raw: PracticeDraft,
+      photos: Row<"documents">[] = [],
+      confirmType = false,
+    ) {
+      const input =
+        raw.type === "TRAINING"
+          ? trainingDraft.parse(raw)
+          : draftInput.parse(raw);
+      return store.write(async () => {
+        const old = await store.find("sessions", input.id);
+        if (old) {
+          invariant(
+            old.status === "DRAFT" &&
+              (old.revision ?? 0) === (input.revision ?? 0),
+            "Brouillon modifié ou déjà finalisé",
+          );
+          if (old.type !== input.type)
+            invariant(
+              confirmType && !old.photoIds.length && !input.photoIds.length,
+              "Confirmez le changement de type sans média",
+            );
+        } else invariant(input.revision === undefined, "Brouillon introuvable");
+        const practice = asPractice(input);
+        for (const key of productIds(practice.blocks))
+          await store.get("products", key);
+        for (const d of practice.doses)
+          invariant(
+            (await store.get("lots", d.lotId)).productId === d.productId,
+            "Lot incompatible",
+          );
+        for (const key of [
+          ...practice.extras,
+          ...practice.suggestions.map((x) => x.productId),
+          ...linkedCups(practice.doses),
+        ])
+          await store.get("products", key);
+        await attach(input, photos);
+        await checkLinks(input);
+        const next = {
+          ...input,
+          practice,
+          updatedAt: new Date().toISOString(),
+          revision: (input.revision ?? 0) + 1,
+        };
+        await store.put("sessions", { ...next, status: "DRAFT" });
+        return next;
+      });
+    },
+    async removeDraft(key: string, expected: number, confirmed: boolean) {
+      return store.write(async () => {
+        const s = await store.get("sessions", key);
+        invariant(
+          confirmed && s.status === "DRAFT" && (s.revision ?? 0) === expected,
+          "Suppression de brouillon refusée",
+        );
+        await store.db.table("sessionAnnotations").delete(s.id);
+        await store.db.table("sessions").delete(s.id);
+      });
+    },
+    async preview(key: string, expected: number) {
+      async function prepare() {
+        const row = await store.get("sessions", key);
+        invariant(
+          row.status === "DRAFT" && row.practice && row.revision === expected,
+          "Brouillon modifié ou séance déjà finalisée",
+        );
+        const input = ready(
+          row.type === "TRAINING"
+            ? trainingDraft.parse(omitStatus(row))
+            : draftInput.parse(omitStatus(row)),
+        );
+        await checkLinks(input);
+        const source = await readDashboard(store.db);
+        const plan = simulate(source, input);
+        const token = JSON.stringify([
+          civil(),
+          await revision(store.db),
+          input,
+          plan.proof,
+          plan.lines,
+          source.movements.map((m) => m.id),
+        ]);
+        return { input, source, plan, token };
+      }
+      const { plan, token } = await store.db.transaction(
+        "r",
+        store.db.tables,
+        prepare,
+      );
+      return {
+        lines: plan.lines,
+        total: plan.total,
+        proof: plan.proof,
+        confirm: (
+          completion?: "continue" | "complete",
+          annotation?: Row<"sessionAnnotations">,
+        ) =>
+          store.write(async () => {
+            const {
+              input,
+              source,
+              plan: next,
+              token: current,
+            } = await prepare();
+            invariant(
+              token === current,
+              "Stock ou données modifiés. Vérifiez le nouvel aperçu.",
+            );
+            await linkProject(input, completion);
+            for (const lot of next.data.lots)
+              if (input.practice!.doses.some((d) => d.lotId === lot.id))
+                await store.put("lots", lot);
+            for (const m of next.data.movements.slice(source.movements.length))
+              await store.add("movements", m);
+            if (
+              JSON.stringify(next.data.operations) !==
+              JSON.stringify(source.operations)
+            )
+              await store.db
+                .table("settings")
+                .put({ key: "operations", value: next.data.operations });
+            if (annotation) {
+              invariant(annotation.id === input.id, "Bilan incompatible");
+              await writeAnnotation(store, annotation);
+            }
+            await store.replaceDraft(
+              session.parse({
+                ...input,
+                status: "FINAL",
+                consumableCostCents: next.total,
+                proof: next.proof,
+              }),
+            );
+            return next.total;
+          }),
+      };
+    },
     async resume(key: string) {
       const row = await store.get("sessions", key);
       invariant(row.status === "DRAFT", "Brouillon requis");
@@ -104,10 +326,11 @@ export function sessionRepository(store: StoreAccess) {
       void status;
       return input.type === "TATTOO"
         ? draftInput.parse(input)
-        : sessionInput.parse(input);
+        : trainingDraft.parse(input);
     },
     saveIncomplete(raw: Unfinished, photos: Row<"documents">[] = []) {
       const input = draftInput.parse(raw);
+      invariant(!input.practice, "Utilisez le carnet");
       return store.write(async () => {
         const exists = await store.find("sessions", input.id);
         if (exists) {
@@ -123,6 +346,7 @@ export function sessionRepository(store: StoreAccess) {
     },
     createDraft(raw: SessionInput, photos: Row<"documents">[] = []) {
       const input = sessionInput.parse(raw);
+      invariant(!input.practice, "Utilisez le carnet");
       return store.write(async () => {
         await attach(input, photos);
         await checkLinks(input);
@@ -131,6 +355,7 @@ export function sessionRepository(store: StoreAccess) {
     },
     updateDraft(raw: TattooInput, photos: Row<"documents">[] = []) {
       const input = sessionInput.parse(raw);
+      invariant(!input.practice, "Utilisez le carnet");
       return store.write(async () => {
         invariant(input.type === "TATTOO", "Tatouage requis");
         await requireDraft(input);
@@ -176,43 +401,12 @@ export function sessionRepository(store: StoreAccess) {
       } = {},
     ) {
       const input = sessionInput.parse(raw);
+      invariant(!input.practice, "Utilisez le carnet");
       return store.write(async () => {
         await requireDraft(input);
         await attach(input, options.photos ?? []);
         await checkLinks(input);
-        if (input.type === "TATTOO" && input.clientId) {
-          const pending = input.pendingProject;
-          if (pending) {
-            await createProject(
-              store,
-              pending.id,
-              input.clientId,
-              { title: pending.title, referenceIds: [] },
-              input.id,
-            );
-            input.projectId = pending.id;
-            delete input.pendingProject;
-          }
-          if (input.projectId) {
-            const p = await store.active("projects", input.projectId);
-            const first = !(
-              await store.list("sessions", "projectId", p.id)
-            ).some((s) => s.status === "FINAL");
-            if (first)
-              invariant(
-                options.completion === "complete" ||
-                  options.completion === "continue",
-                "Confirmer la suite du projet",
-              );
-            await touch(store, p, {
-              completedAt:
-                p.completedAt ??
-                (options.completion === "complete"
-                  ? new Date().toISOString()
-                  : undefined),
-            });
-          }
-        }
+        await linkProject(input, options.completion);
         let cost = 0;
         for (const line of input.consumables) {
           const value = await post(
@@ -287,28 +481,38 @@ export function sessionRepository(store: StoreAccess) {
       store.read(async () => {
         const batches = await store.list("lots", "number", label.parse(number));
         const result = [];
+        const ids = new Set(batches.map((l) => l.id));
+        if (!ids.size) return [];
+        const doses = new Set<string>();
+        const sessions = new Set<string>();
         for (const lot of batches) {
-          const product = await store.get("products", lot.productId);
-          for (const movement of await store.list(
-            "movements",
-            "lotId",
-            lot.id,
-          )) {
-            if (movement.kind !== "SESSION") continue;
-            const row = await store.get("sessions", movement.sourceId);
-            invariant(row.status === "FINAL", "Traçabilité incohérente");
-            const client =
-              row.type === "TATTOO" && row.clientId
-                ? await store.get("clients", row.clientId)
-                : undefined;
-            result.push({
-              session: row,
-              client,
-              product,
-              lot,
-              quantity: -movement.delta,
-            });
+          for (const b of lot.bottles ?? [])
+            for (const log of b.logs ?? [])
+              if (log.sessionId) sessions.add(log.sessionId);
+          for (const m of await store.list("movements", "lotId", lot.id)) {
+            if (m.kind === "SESSION") sessions.add(m.sourceId);
+            if (m.related && m.reason === "Utilisation de capsules")
+              doses.add(m.related);
           }
+        }
+        if (doses.size)
+          for (const row of await store.list("sessions")) {
+            if (
+              row.status === "FINAL" &&
+              row.practice?.doses.some((d) => doses.has(d.id))
+            )
+              sessions.add(row.id);
+          }
+        for (const key of sessions) {
+          const row = await store.get("sessions", key);
+          invariant(row.status === "FINAL", "Séance de provenance invalide");
+          const client =
+            row.type === "TATTOO" && row.clientId
+              ? await store.get("clients", row.clientId)
+              : undefined;
+          for (const item of await materials(row))
+            if (ids.has(item.lot.id))
+              result.push({ session: row, client, ...item });
         }
         return result;
       }),

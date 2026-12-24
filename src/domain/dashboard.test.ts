@@ -88,7 +88,13 @@ it("filtre le mois local, inclut les investissements et mesure l’écart d’en
     at: new Date(2025, 11, 1).toISOString(),
   });
   const view = overview(d, now);
-  expect(view.progress).toMatchObject({ total: 1, delta: 0, minutes: 85 });
+  expect(view.progress).toMatchObject({ total: 2, delta: 2, minutes: 145 });
+  d.visits[1].at = new Date(2026, 10, 17, 23).toISOString();
+  expect(overview(d, now).progress).toMatchObject({
+    total: 1,
+    delta: 0,
+    minutes: 85,
+  });
   expect(view.finance).toMatchObject({ balance: 85350, training: 740 });
 });
 it("interdit les listes incomplètes, doublons et préférences inconnues", () => {

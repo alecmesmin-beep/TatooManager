@@ -367,7 +367,7 @@ export function SessionDetail({ s, book }: { s: Final; book: Book }) {
           {day(s.at)} · {duration(s.durationMinutes)}
         </b>
         <p>
-          {s.placement} · {s.machine.name}
+          {s.placement} · {s.machine?.name ?? "—"}
         </p>
         <p>Prestation · {amount(s.priceCents)}</p>
         <p>Coût des consommables · {amount(s.consumableCostCents)}</p>

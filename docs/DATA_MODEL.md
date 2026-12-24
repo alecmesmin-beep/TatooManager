@@ -144,3 +144,9 @@ La version 10 déclare projects (UUID et index clientId), un index sessions.proj
 - Les références et résultats utilisent les identifiants de documents PHOTO. Les nouveaux fichiers préparés par tattooPhoto sont réencodés localement en JPEG, jusqu’à 2 400 px et 2 Mio, pour une entrée décodable de 20 Mio au maximum. Le stockage ArrayBuffer des copies optimisées est relu en Blob. Retirer une référence laisse le document intact, y compris si aucun autre usage ne subsiste. Surveiller le volume des sauvegardes. Aucun nettoyage automatique des médias historiques.
 
 Le formulaire visuel, le choix des pièces et la navigation restent à intégrer en phase 3. La validation des protocoles et du registre complet reste ultérieure. Voir [limites de sécurité](SECURITY_MODEL.md).
+
+## Mission 09 · Dexie 11
+
+Cinq magasins vides sont ajoutés sans mise à jour des lignes historiques. sessionAnnotations utilise l’UUID de séance et deux index multiEntry sur objectiveIds et skills. skills et objectives conservent des UUID indépendants. sessionTemplates est indexé par type. comparisonNotes utilise un index unique composé left/right avec ordre canonique. Les écritures passent par StoreAccess et le contrôle de révision portable. Les profils ont chacun leurs propres magasins.
+
+Dans sessions, practice au format 11 regroupe configurations, rôles des documents, demandes de dosage, suppléments et propositions. La finale ajoute proof avec les produits figés, les centimes d’encre et le caractère partiel du total. Les journaux du flacon pointent vers la séance par sessionId. Les mouvements des capsules pointent vers la dose par related. Les anciennes finales gardent leur contrôle par la somme des seuls débits SESSION. Les nouvelles sont contrôlées selon le [contrat de coût et de transaction](SEANCES_PHASE_DEUX.md). Aucune évolution du cache ni des protocoles de soin.

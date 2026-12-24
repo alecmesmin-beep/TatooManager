@@ -74,7 +74,7 @@ function Storage() {
         <dt>Base locale</dt>
         <dd>v{schemaVersion}</dd>
         <dt>Application</dt>
-        <dd>v0.9.0</dd>
+        <dd>v0.10.0</dd>
       </dl>
       {left !== undefined &&
         left <
@@ -490,7 +490,7 @@ export function Tools({ initial = "" }: { initial?: string }) {
               "À propos",
               Info,
               <div className="panel">
-                <strong>TatooManager 0.9.0</strong>
+                <strong>TatooManager 0.10.0</strong>
                 <p>
                   Application locale hors connexion. Les fichiers .tmbak sont
                   chiffrés. La base locale reste en clair sur une origine
