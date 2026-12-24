@@ -382,8 +382,109 @@ export const project = z.strictObject({
   revision: count,
   ...archived,
 });
+const setting = z.number().nonnegative().optional();
+export const configuration = z.strictObject({
+  title: label,
+  machine: label.optional(),
+  cartridges: ids,
+  inks: ids,
+  voltage: setting,
+  strokeMm: setting,
+  needleProtrusionMm: setting,
+  observations: notes.optional(),
+});
+const proposal = z.strictObject({ productId: id, quantity });
+const generic = configuration.omit({ observations: true });
+const editable = { id, revision: count, updatedAt: timestamp };
+const skill = z.strictObject({
+  ...editable,
+  ...archived,
+  name: label,
+  level: z
+    .enum(["À travailler", "En progression", "À consolider", "Acquis"])
+    .optional(),
+});
+const objective = z.strictObject({
+  ...editable,
+  ...archived,
+  title: label,
+  note: notes.optional(),
+  status: z.enum(["À commencer", "En cours", "Atteint"]),
+});
+export const template = z.strictObject({
+  ...editable,
+  ...archived,
+  name: label,
+  type: sessionType,
+  techniques: texts,
+  blocks: z.array(generic),
+  suggestions: z.array(proposal),
+  preparation: notes.optional(),
+});
+const comparisonNote = z
+  .strictObject({ ...editable, left: id, right: id, note: notes })
+  .refine((r) => r.left < r.right);
+export const annotation = z.strictObject({
+  ...editable,
+  successes: notes.optional(),
+  difficulties: notes.optional(),
+  changes: notes.optional(),
+  next: notes.optional(),
+  feedback: z.string().max(16000).optional(),
+  objectiveIds: ids,
+  skills: ids,
+  skillNames: z.record(id, label),
+});
+export const sessionDose = z.strictObject({
+  id,
+  productId: id,
+  lotId: id,
+  key: label,
+  before: quantity,
+  opening: opened.optional(),
+  skip: z.boolean().optional(),
+  input: z.discriminatedUnion("mode", [dose.options[0], dose.options[2]]),
+});
+export const practice = z.strictObject({
+  format: z.literal(11),
+  preparation: notes.optional(),
+  blocks: z.array(configuration),
+  media: z
+    .array(
+      z.strictObject({
+        id,
+        role: z.enum(["reference", "result"]),
+        caption: notes.optional(),
+      }),
+    )
+    .refine((v) => unique(v.map((x) => x.id))),
+  doses: z
+    .array(sessionDose)
+    .max(100)
+    .refine((v) => unique(v.map((x) => x.id))),
+  extras: ids,
+  suggestions: z.array(proposal),
+});
+const proof = z.strictObject({
+  partial: z.boolean(),
+  inkCents: cents,
+  products: z
+    .array(z.strictObject({ id, name: label, reference: label }))
+    .refine((v) => unique(v.map((x) => x.id))),
+});
+export const learningSchemas = {
+  sessionAnnotations: annotation,
+  skills: skill,
+  objectives: objective,
+  sessionTemplates: template,
+  comparisonNotes: comparisonNote,
+};
 const consumption = z.strictObject({ lotId: id, quantity });
 const common = {
+  revision: count.optional(),
+  title: label.optional(),
+  practice: practice.optional(),
+  updatedAt: timestamp.optional(),
   id,
   at: timestamp,
   durationMinutes: quantity,
@@ -391,13 +492,15 @@ const common = {
   consumables: z
     .array(consumption)
     .refine((rows) => unique(rows.map((r) => r.lotId)), "Lot répété"),
-  machine: z.strictObject({
-    name: label,
-    settings: notes.optional(),
-    voltage: z.number().nonnegative().optional(),
-    strokeMm: z.number().nonnegative().optional(),
-    needleProtrusionMm: z.number().nonnegative().optional(),
-  }),
+  machine: z
+    .strictObject({
+      name: label,
+      settings: notes.optional(),
+      voltage: z.number().nonnegative().optional(),
+      strokeMm: z.number().nonnegative().optional(),
+      needleProtrusionMm: z.number().nonnegative().optional(),
+    })
+    .optional(),
   techniques: texts,
   photoIds: ids,
   observations: notes.optional(),
@@ -406,6 +509,7 @@ const common = {
 const training = z.strictObject({
   ...common,
   type: z.literal("TRAINING"),
+  support: label.optional(),
   goals: texts,
   skills: texts,
   selfAssessment: notes.optional(),
@@ -421,8 +525,7 @@ const tattoo = z.strictObject({
   subject: z.literal("SELF").optional(),
   projectId: id.optional(),
   pendingProject: z.strictObject({ id, title: label }).optional(),
-  revision: count.optional(),
-  title: label.optional(),
+
   priceCents: cents.optional(),
   documentIds: ids,
 });
@@ -439,7 +542,15 @@ const unfinished = tattoo
       .optional(),
   });
 export type Unfinished = z.infer<typeof unfinished>;
-function validSubject(s: Unfinished | z.infer<typeof training>) {
+export const trainingDraft = training
+  .partial({ durationMinutes: true, machine: true, at: true })
+  .extend({
+    entry: z
+      .strictObject({ hours: z.string().max(6), minutes: z.string().max(3) })
+      .optional(),
+  });
+export type PracticeDraft = Unfinished | z.infer<typeof trainingDraft>;
+function validSubject(s: PracticeDraft) {
   if (s.type === "TRAINING") return true;
   if (s.subject)
     return (
@@ -460,12 +571,21 @@ export const draftInput = unfinished.refine(
 );
 export const sessionInput = z
   .discriminatedUnion("type", [training, tattoo])
-  .refine(validSubject, "Sujet ou projet incompatible");
-const final = { status: z.literal("FINAL"), consumableCostCents: cents };
+  .refine(validSubject, "Sujet ou projet incompatible")
+  .refine((s) => !!s.machine || !!s.practice, "Machine manquante");
+const final = {
+  proof: proof.optional(),
+  status: z.literal("FINAL"),
+  consumableCostCents: cents,
+};
 const draft = { status: z.literal("DRAFT") };
 export const session = z
   .union([
-    training.extend(draft),
+    trainingDraft
+      .extend(draft)
+      .refine(
+        (s) => !!s.practice || training.extend(draft).safeParse(s).success,
+      ),
     unfinished.extend(draft),
     training.extend(final),
     tattoo
@@ -475,7 +595,31 @@ export const session = z
         "Client ou tatouage personnel requis",
       ),
   ])
-  .refine(validSubject, "Sujet ou projet incompatible");
+  .refine(validSubject, "Sujet ou projet incompatible")
+  .refine((s) => {
+    if (
+      !s.practice &&
+      (s.updatedAt ||
+        (s.type === "TRAINING" &&
+          (s.revision !== undefined || s.title || s.support)))
+    )
+      return false;
+    if (!s.practice)
+      return s.status === "DRAFT"
+        ? s.type === "TATTOO" || !!s.machine
+        : !!s.machine && !s.proof;
+    const p = s.practice;
+    return (
+      !!s.updatedAt &&
+      !!s.revision &&
+      s.photoIds.length === p.media.length &&
+      p.media.every((m, i) => m.id === s.photoIds[i]) &&
+      (s.status === "DRAFT" ||
+        (!!s.proof &&
+          !p.suggestions.length &&
+          (s.type === "TRAINING" || !!s.subject || !!s.projectId)))
+    );
+  }, "Carnet incomplet");
 export const healing = z.strictObject({
   id,
   sessionId: id,
@@ -502,6 +646,7 @@ export const finance = financeInput
   .refine((row) => !!row.sessionType === !!row.sessionId);
 
 export const schemas = {
+  ...learningSchemas,
   categories: category,
   brands: directory,
   suppliers: supplier,
@@ -556,3 +701,10 @@ export const operations = z.strictObject({
 export type Sheet = z.infer<typeof sheet>;
 export type CountLine = z.infer<typeof countLine>;
 export type Operations = z.infer<typeof operations>;
+
+export function resultIds(s: Row<"sessions">) {
+  return (
+    s.practice?.media.filter((m) => m.role === "result").map((m) => m.id) ??
+    s.photoIds
+  );
+}

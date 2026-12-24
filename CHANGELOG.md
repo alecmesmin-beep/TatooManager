@@ -115,3 +115,15 @@ Alec a validé les fonctionnalités et la présentation après ses essais sur iP
 - Récapitulatif des séances : nom du client lié, mention personnelle ou client non renseigné en doré sous le titre des tatouages. Présentation des entraînements inchangée.
 
 Alec a validé la mission 08 sur iPhone, y compris la dernière modification du récapitulatif des séances. La [PR nº 11](https://github.com/alecmesmin-beep/TatooManager/pull/11) établit la 0.9.0 comme version de référence. Les [228 contrôles automatisés](https://github.com/alecmesmin-beep/TatooManager/actions/runs/51121343195) de la version testée couvrent les [43 scénarios](docs/CLIENTS_TESTS.md).
+
+## Mission 09 — phase 1 en revue
+
+- [Audit de la base 0.9.0 et plan de développement](docs/SEANCES.md), avec [70 scénarios prévus](docs/SEANCES_TESTS.md).
+- Documentation uniquement. Version de référence, schéma Dexie 10 et sauvegardes inchangés.
+
+## 0.10.0 en préparation — mission 09, phase 2
+
+- Dexie 11 additif, sauvegardes chiffrées et lecture des dix versions antérieures.
+- Brouillons révisés, réglages multiples et confirmation atomique des quantités, dosages et coûts historiques.
+- Bilans indépendants, compétences, objectifs, modèles, comparaison et progression sur dates civiles.
+- [Bilan technique](docs/SEANCES_PHASE_DEUX.md) et [matrice](docs/SEANCES_TESTS.md). Interfaces de la mission 09 en attente de validation de la phase 2.

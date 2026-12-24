@@ -422,7 +422,7 @@ function Finances({ data: { finance: f }, layout, now }: PanelProps) {
     </>
   );
 }
-function Progress({ data: { progress: p }, now }: PanelProps) {
+function Progress({ data: { progress: p } }: PanelProps) {
   if (!p.total && !p.delta)
     return (
       <Empty
@@ -433,13 +433,16 @@ function Progress({ data: { progress: p }, now }: PanelProps) {
     );
   return (
     <>
-      <h3 className="eyebrow">{month(now)}</h3>
+      <h3 className="eyebrow">30 derniers jours</h3>
       <Details
         rows={[
           ["Entraînements", p.total],
           ["Temps de pratique", duration(p.minutes)],
           ["Compétences", p.skills.join(", ") || "Non renseignées"],
-          ["Écart avec le mois précédent", (p.delta > 0 ? "+" : "") + p.delta],
+          [
+            "Écart avec les 30 jours précédents",
+            (p.delta > 0 ? "+" : "") + p.delta,
+          ],
         ]}
       />
     </>

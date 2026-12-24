@@ -1,3 +1,4 @@
+import { practiceTime, shift } from "./progression";
 import { progress } from "./purchasing";
 import { z } from "zod";
 import { portions } from "./lots";
@@ -15,6 +16,7 @@ export type Visit = {
   durationMinutes: number;
   skills: string[];
   cost: number;
+  partial?: boolean;
 };
 export type Source = {
   operations?: import("./entities").Operations;
@@ -173,15 +175,14 @@ export function overview(data: Source, now: Date, due = false) {
     });
   notices.sort((a, b) => a.priority - b.priority);
   const visits = [...data.visits].sort(
-    (a, b) => Date.parse(b.at) - Date.parse(a.at),
+    (a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id),
   );
   const current = month(now);
   const offset = (v: { at: string }) => current - month(new Date(v.at));
   const monthly = visits.filter((v) => offset(v) === 0);
   const training = monthly.filter((v) => v.type === "TRAINING");
-  const previous = visits.filter(
-    (v) => v.type === "TRAINING" && offset(v) === 1,
-  );
+  const practice = practiceTime(visits, now);
+  const previous = practiceTime(visits, shift(now, -30));
   const entries = data.finances.filter((f) => offset(f) === 0);
   let income = 0,
     expense = 0;
@@ -210,10 +211,10 @@ export function overview(data: Source, now: Date, due = false) {
         .reduce((n, v) => count.parse(n + v.cost), 0),
     },
     progress: {
-      total: training.length,
-      delta: training.length - previous.length,
-      minutes: training.reduce((n, v) => n + v.durationMinutes, 0),
-      skills: [...new Set(training.flatMap((v) => v.skills))],
+      total: practice.total,
+      delta: practice.total - previous.total,
+      minutes: practice.minutes,
+      skills: [...new Set(practice.rows.flatMap((v) => v.skills))],
     },
   };
 }

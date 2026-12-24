@@ -1,3 +1,4 @@
+import { resultIds } from "../domain/entities";
 import { z } from "zod";
 import {
   identity,
@@ -216,7 +217,7 @@ export function projectRepository(store: StoreAccess) {
           invariant(
             (await store.list("sessions", "projectId", key)).some(
               (s) =>
-                s.status === "FINAL" && s.photoIds.includes(fields.coverId!),
+                s.status === "FINAL" && resultIds(s).includes(fields.coverId!),
             ),
             "Couverture incompatible",
           );

@@ -1,3 +1,4 @@
+import { summary } from "../domain/progression";
 import { displayName } from "../domain/clients";
 import { operations } from "../domain/entities";
 import type Dexie from "dexie";
@@ -22,6 +23,7 @@ const tables = [
   "receiptLines",
   "finances",
   "sessions",
+  "sessionAnnotations",
   "clients",
   "suppliers",
 ] as const;
@@ -58,6 +60,9 @@ export function readDashboard(db = database): Promise<Source> {
       rows(db, "suppliers"),
     ]);
     // Les fiches archivées restent liées aux séances de l’historique.
+    const reviews = new Map(
+      (await rows(db, "sessionAnnotations")).map((a) => [a.id, a]),
+    );
     const names = new Map(clients.map((c) => [c.id, displayName(c)]));
     const fixture =
       db.name === demoName
@@ -131,13 +136,9 @@ export function readDashboard(db = database): Promise<Source> {
                   }),
                   durationMinutes: s.durationMinutes,
                   cost: s.consumableCostCents,
-                  skills: s.type === "TRAINING" ? s.skills : [],
-                  name:
-                    (s.type === "TATTOO" ? s.title : undefined) ??
-                    s.techniques[0] ??
-                    (s.type === "TRAINING"
-                      ? (s.goals[0] ?? "Entraînement")
-                      : s.placement),
+                  name: summary(s).title,
+                  skills: summary(s, reviews.get(s.id)).skills,
+                  partial: s.proof?.partial,
                 },
               ]
             : [],

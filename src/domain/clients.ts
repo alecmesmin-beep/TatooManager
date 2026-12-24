@@ -1,3 +1,4 @@
+import { resultIds } from "./entities";
 import { z } from "zod";
 import { count, label, type Row, type SessionInput } from "./entities";
 type Client = Row<"clients">;
@@ -122,7 +123,7 @@ export function portfolio(
     }
   function card(history: Realized[], p?: Project) {
     const last = history[0];
-    const results = [...new Set(history.flatMap((s) => s.photoIds))];
+    const results = [...new Set(history.flatMap(resultIds))];
     return {
       project: p,
       history,
@@ -134,7 +135,17 @@ export function portfolio(
           : "En cours",
       date: last?.at ?? p!.createdAt,
       results,
-      references: p?.referenceIds ?? [],
+      references: [
+        ...new Set([
+          ...(p?.referenceIds ?? []),
+          ...history.flatMap(
+            (s) =>
+              s.practice?.media
+                .filter((m) => m.role === "reference")
+                .map((m) => m.id) ?? [],
+          ),
+        ]),
+      ],
       coverId: p?.coverId ?? results[0],
       ...totals(history),
     };
