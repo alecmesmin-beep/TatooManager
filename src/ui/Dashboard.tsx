@@ -1,3 +1,4 @@
+import { Picture } from "./StudioKit";
 import { Fragment } from "react";
 import {
   Truck,
@@ -303,6 +304,12 @@ function Thumbnail({ visit: v, demo }: { visit: Visit; demo: boolean }) {
         <circle cx="32" cy="47" r="1" fill="currentColor" />
       </svg>
     );
+  if (v.picture)
+    return (
+      <span className="thumb">
+        <Picture id={v.picture} alt="" />
+      </span>
+    );
   const Icon = v.type === "TRAINING" ? GraduationCap : PenTool;
   return (
     <span className="thumb">
@@ -334,8 +341,9 @@ export function Visits({
         className="row visit"
         key={v.id}
         onClick={() =>
-          v.type === "TATTOO" && v.id.length === 36
-            ? (location.hash = "seance/" + v.id)
+          v.id.length === 36
+            ? (location.hash =
+                (v.type === "TRAINING" ? "bilan/" : "seance/") + v.id)
             : open({
                 title: v.name,
                 content: (

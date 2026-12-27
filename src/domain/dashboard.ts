@@ -16,6 +16,7 @@ export type Visit = {
   durationMinutes: number;
   skills: string[];
   cost: number;
+  picture?: string;
   partial?: boolean;
 };
 export type Source = {

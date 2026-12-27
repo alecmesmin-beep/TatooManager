@@ -126,4 +126,11 @@ Alec a validé la mission 08 sur iPhone, y compris la dernière modification du 
 - Dexie 11 additif, sauvegardes chiffrées et lecture des dix versions antérieures.
 - Brouillons révisés, réglages multiples et confirmation atomique des quantités, dosages et coûts historiques.
 - Bilans indépendants, compétences, objectifs, modèles, comparaison et progression sur dates civiles.
-- [Bilan technique](docs/SEANCES_PHASE_DEUX.md) et [matrice](docs/SEANCES_TESTS.md). Interfaces de la mission 09 en attente de validation de la phase 2.
+- [Bilan technique](docs/SEANCES_PHASE_DEUX.md) et [matrice](docs/SEANCES_TESTS.md). Phase 2 validée par Alec.
+
+## 0.10.0 en préparation — mission 09, phase 3
+
+- Intégration de la saisie manuelle, des bilans, de la progression, des comparaisons, des objectifs et des modèles aux services Dexie 11.
+- Historique filtrable, miniatures, navigation à six accès et identité client dorée restaurée également sur les brouillons.
+- Aperçu des lots, doses, capsules liées, suppléments et coûts partiels, avec actualisation après conflit et confirmation explicite.
+- [Rapport des interfaces](docs/SEANCES_PHASE_TROIS.md) et [matrice individuelle](docs/SEANCES_TESTS.md). Validation visuelle et fonctionnelle attendue avant toute prévisualisation.

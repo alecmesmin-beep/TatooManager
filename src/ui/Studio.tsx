@@ -44,6 +44,8 @@ import {
   SessionDetail,
   Steps,
 } from "./Projects";
+import { Notebook } from "./Notebook";
+import type { Open } from "./Navigation";
 import { TattooEditor } from "./TattooEditor";
 
 export const studioRoutes = [
@@ -53,7 +55,20 @@ export const studioRoutes = [
   "edition",
   "tattoo",
   "seance",
+  "seances",
+  "entrainements",
+  "progression",
+  "bilan",
+  "comparer",
+  "objectifs",
+  "competences",
+  "modeles",
+  "modele",
+  "carnet",
 ];
+function byDate(a: { updatedAt: string }, b: { updatedAt: string }) {
+  return a.updatedAt.localeCompare(b.updatedAt);
+}
 function useBook() {
   const { repo, demo } = useStudio();
   const [book, set] = useState<Book>(),
@@ -63,15 +78,46 @@ function useBook() {
     const sub = liveQuery(() =>
       db.transaction(
         "r",
-        ["settings", "clients", "projects", "sessions"],
+        [
+          "settings",
+          "clients",
+          "projects",
+          "sessions",
+          "sessionAnnotations",
+          "skills",
+          "objectives",
+          "sessionTemplates",
+          "comparisonNotes",
+        ],
         async () => {
-          const [people, projects, sessions, sort] = await Promise.all([
+          const [
+            people,
+            projects,
+            sessions,
+            sort,
+            reviews,
+            goals,
+            skills,
+            models,
+            notes,
+          ] = await Promise.all([
             repo.list("clients"),
             repo.list("projects"),
             repo.list("sessions"),
             db.table("settings").get("clientSort"),
+            repo.list("sessionAnnotations"),
+            repo.list("objectives"),
+            repo.list("skills"),
+            repo.list("sessionTemplates"),
+            repo.list("comparisonNotes"),
           ]);
           return {
+            all: sessions,
+            reviews,
+            goals: goals.sort(byDate),
+            skills: skills.sort(byDate),
+            models: models.sort(byDate),
+            notes,
             people,
             projects,
             sessions: sessions.filter((s): s is Tattoo => s.type === "TATTOO"),
@@ -84,40 +130,15 @@ function useBook() {
   }, [repo, demo]);
   return { book, error };
 }
-export function DraftList() {
-  const { book, error } = useBook();
-  const drafts = book?.sessions.filter((s) => s.status === "DRAFT") ?? [];
-  if (error) return <p role="alert">Brouillons indisponibles</p>;
-  if (!drafts.length) return null;
-  return (
-    <section className="tm">
-      <h2>Brouillons</h2>
-      <div className="surface">
-        {drafts.map((s) => {
-          const c = book?.people.find((c) => c.id === s.clientId);
-          return (
-            <a className="tm-item" key={s.id} href={"#tattoo/" + s.id}>
-              <div>
-                <b>{s.title ?? s.pendingProject?.title ?? "Tatouage"}</b>
-                <small>
-                  {c
-                    ? displayName(c)
-                    : s.subject
-                      ? "Tatouage personnel"
-                      : "Sans client"}{" "}
-                  · {s.at ? day(s.at) : "Sans date"}
-                </small>
-              </div>
-              <ChevronRight />
-            </a>
-          );
-        })}
-      </div>
-      <h2>Historique</h2>
-    </section>
-  );
-}
-export function Studio({ page }: { page: string }) {
+export function Studio({
+  page,
+  open,
+  now,
+}: {
+  page: string;
+  open: Open;
+  now: Date;
+}) {
   const { book, error } = useBook();
   if (!book)
     return (
@@ -128,7 +149,7 @@ export function Studio({ page }: { page: string }) {
   const [route, key, from, extra] = page.split("/");
   const c = book.people.find((c) => c.id === key);
   const p = book.projects.find((p) => p.id === key);
-  const s = book.sessions.find((s) => s.id === key);
+  const s = book.all.find((s) => s.id === key);
   function content(b: Book) {
     if (route === "clients" && !key) return <People book={b} />;
     if (route === "clients" && c) return <Profile book={b} c={c} from={from} />;
@@ -154,14 +175,16 @@ export function Studio({ page }: { page: string }) {
       );
     if (route === "projet" && p)
       return <ProjectView p={p} book={b} from={from} />;
-    if (route === "seance" && s?.status === "FINAL")
+    if (route === "seance" && s?.type === "TATTOO" && s.status === "FINAL")
       return <SessionDetail s={s} book={b} />;
     if (
-      route === "tattoo" &&
+      (route === "carnet" || route === "tattoo") &&
       (!key || id.safeParse(key).success) &&
-      (!from || b.people.some((x) => x.id === from)) &&
-      (!extra ||
+      (route === "carnet" || !from || b.people.some((x) => x.id === from)) &&
+      (route === "carnet" ||
+        !extra ||
         b.projects.some((x) => x.id === extra && x.clientId === from)) &&
+      (route !== "carnet" || !!s || from === "training" || from === "tattoo") &&
       (!s || s.status === "DRAFT")
     )
       return (
@@ -169,11 +192,13 @@ export function Studio({ page }: { page: string }) {
           book={b}
           id={key}
           initial={s}
-          clientId={from}
-          projectId={extra}
+          clientId={route === "tattoo" ? from : undefined}
+          projectId={route === "tattoo" ? extra : undefined}
+          training={route === "carnet" && from === "training"}
         />
       );
-    if (s?.status === "FINAL") return <SessionDetail s={s} book={b} />;
+    if (studioRoutes.slice(4).includes(route))
+      return <Notebook book={b} open={open} now={now} page={page} />;
     return (
       <>
         <Title text="Fiche indisponible" back="clients" />
@@ -181,7 +206,15 @@ export function Studio({ page }: { page: string }) {
       </>
     );
   }
-  return <div className="tm">{content(book)}</div>;
+  return (
+    <div
+      className={
+        "tm" + (studioRoutes.slice(4).includes(route) ? " notebook" : "")
+      }
+    >
+      {content(book)}
+    </div>
+  );
 }
 export function ClientEditor({
   person,

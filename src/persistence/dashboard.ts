@@ -1,3 +1,4 @@
+import { resultIds } from "../domain/entities";
 import { summary } from "../domain/progression";
 import { displayName } from "../domain/clients";
 import { operations } from "../domain/entities";
@@ -137,6 +138,7 @@ export function readDashboard(db = database): Promise<Source> {
                   durationMinutes: s.durationMinutes,
                   cost: s.consumableCostCents,
                   name: summary(s).title,
+                  picture: resultIds(s)[0] ?? s.photoIds[0],
                   skills: summary(s, reviews.get(s.id)).skills,
                   partial: s.proof?.partial,
                 },
