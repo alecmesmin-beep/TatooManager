@@ -138,8 +138,11 @@ for (const theme of ["Sombre", "Clair"])
         sources,
       );
       await page.reload();
-
-      await go("seances", "Séances");
+      // WebKit peut finir le chargement avant la réouverture de la base Démo.
+      // Repartir des commandes visibles, une fois les cinq séances relues.
+      await expect(page.locator(".n-session")).toHaveCount(5);
+      await page.getByLabel("Retour", { exact: true }).click();
+      await heading("Séances");
       await expect(page.locator(".tm .visit-client").first()).toHaveText(
         "Léa Martin",
       );
@@ -163,7 +166,8 @@ for (const theme of ["Sombre", "Clair"])
       await click("Enregistrer le brouillon");
       await heading("Séances");
       await page.reload();
-      await go("carnet/" + f.draft, "Nouvelle séance");
+      await page.locator('a[href="#carnet/' + f.draft + '"]').click();
+      await heading("Nouvelle séance");
       await expect(page.locator(".n-intro")).toContainText("2 h 15");
       await page.locator(".n-intro").click();
       await expect(page.getByLabel("Date", { exact: true })).toHaveValue(
@@ -374,8 +378,12 @@ test("S03 I01 I03 I05 X04 M02 M03 M06 U02 · Photos, saturation et historique", 
   await load();
   const f = await page.evaluate(() => PracticeProbe.seed([]));
   await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Quitter la démo" }),
+  ).toBeVisible();
   await load();
-  await go("carnet/" + f.tattoo);
+  await page.getByRole("link", { name: "Séances", exact: true }).click();
+  await page.locator('a[href="#carnet/' + f.tattoo + '"]').click();
   await click("Choisir");
   await click("Tatouage personnel");
   await expect(page.getByLabel("Étape ou titre")).toHaveValue("Contours");
