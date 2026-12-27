@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { build } from "vite";
+test.use({ locale: "fr-FR" });
 declare const PracticeProbe: typeof import("./browser-practice");
 async function bundle() {
   const b = await build({
@@ -145,6 +146,9 @@ for (const theme of ["Sombre", "Clair"])
       await click("Entraînement");
       await fill("Rechercher une séance", "dégradés");
       await expect(page.locator(".row.visit")).toHaveCount(5);
+      await expect(
+        page.getByRole("link", { name: "Nouvelle séance" }),
+      ).toHaveCSS("width", "44px");
       await shot("07-historique");
       await go("carnet/" + f.draft, "Nouvelle séance");
       await expect(page.locator(".n-intro img")).toBeVisible();
@@ -259,6 +263,10 @@ for (const theme of ["Sombre", "Clair"])
       await heading("Séances");
       await go("carnet/" + f.tattoo, "Nouvelle séance");
       await expect(page.locator("main")).toContainText("Léa Martin");
+      await expect(page.locator(".tm-duration label").last()).toHaveCSS(
+        "white-space",
+        "nowrap",
+      );
       await shot("08-tatouage");
       await go("carnet/" + f.draft, "Nouvelle séance");
       await page.locator("summary").filter({ hasText: "Photos" }).click();

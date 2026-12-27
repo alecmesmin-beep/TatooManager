@@ -458,6 +458,8 @@ svg.thumb {
   overflow-wrap: anywhere;
 }
 .thumb {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
   width: 60px;
   height: 50px;
   flex-shrink: 0;
@@ -3330,7 +3332,16 @@ nav .round {
 .tm-files label:focus-within {
   outline: 2px solid var(--accent);
 }
+.tm .tm-duration input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.tm .tm-duration {
+  margin-top: 7px;
+}
 .tm .tm-duration label {
+  white-space: nowrap;
   flex: 1;
   display: flex;
   align-items: center;
@@ -3474,8 +3485,13 @@ nav .round {
   vertical-align: middle;
   accent-color: var(--accent);
 }
-.notebook .tm-item img,
 .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.notebook .tm-item img {
   object-fit: cover;
   border-radius: 7px;
   width: 55px;
@@ -3485,7 +3501,9 @@ nav .round {
   color: var(--ink);
   font-weight: 400;
 }
-.notebook .n-icon {
+.notebook .tm-flex .n-icon {
+  height: 44px;
+  min-width: 44px;
   flex: 0 0 44px;
   border: 1px solid var(--accent);
   border-radius: 50%;
