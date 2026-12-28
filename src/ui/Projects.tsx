@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Archive, ChevronRight, Pencil, Plus } from "lucide-react";
-import { newId, type Row } from "../domain/entities";
+import { newId, resultIds, type Row } from "../domain/entities";
 import { displayName, portfolio } from "../domain/clients";
 import { servicePrice } from "../domain/tattooForm";
 import { invariant } from "../domain/ledger";
@@ -27,10 +27,10 @@ export function Steps({ rows }: { rows: Final[] }) {
     <div className="surface tm-steps">
       {[...rows].reverse().map((s, i) => (
         <div className="tm-step" key={s.id}>
-          {!!s.photoIds.length && (
+          {!!resultIds(s).length && (
             <Gallery
               compact
-              ids={s.photoIds}
+              ids={resultIds(s)}
               label={s.title ?? "Réalisation"}
             />
           )}
@@ -355,7 +355,9 @@ export function SessionDetail({ s, book }: { s: Final; book: Book }) {
           {c.archivedAt ? " · Archivé" : ""} <ChevronRight />
         </a>
       ) : (
-        <p>Tatouage personnel</p>
+        <p>
+          {s.subject === "SELF" ? "Tatouage personnel" : "Client non renseigné"}
+        </p>
       )}
       {p && (
         <a href={"#projet/" + p.id} className="tm-link">
@@ -367,10 +369,16 @@ export function SessionDetail({ s, book }: { s: Final; book: Book }) {
           {day(s.at)} · {duration(s.durationMinutes)}
         </b>
         <p>
-          {s.placement} · {s.machine.name}
+          {s.placement} · {s.machine?.name ?? "—"}
         </p>
         <p>Prestation · {amount(s.priceCents)}</p>
-        <p>Coût des consommables · {amount(s.consumableCostCents)}</p>
+        <p>
+          Coût des consommables · {amount(s.consumableCostCents)}
+          {s.proof?.partial ? " (partiel)" : ""}
+        </p>
+        <a className="tm-link" href={"#bilan/" + s.id}>
+          Bilan et réglages
+        </a>
         {s.consumables.map((l) => {
           const lot = source.lots.find((x) => x.id === l.lotId);
           return (
@@ -382,7 +390,18 @@ export function SessionDetail({ s, book }: { s: Final; book: Book }) {
         })}
         <p className="tm-note">{s.observations}</p>
       </div>
-      <Gallery ids={s.photoIds} label="Tatouage" />
+      <Gallery ids={resultIds(s)} label="Tatouage" />
+      {s.practice?.media.some((m) => m.role === "reference") && (
+        <details>
+          <summary>Références de séance</summary>
+          <Gallery
+            ids={s.practice.media
+              .filter((m) => m.role === "reference")
+              .map((m) => m.id)}
+            label="Référence"
+          />
+        </details>
+      )}
       {s.documentIds.map((id) => (
         <Attachment key={id} id={id} />
       ))}

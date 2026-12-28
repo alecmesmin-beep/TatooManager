@@ -45,7 +45,7 @@ export const compressPhoto = (file: File) => readPhoto(file);
 export async function tattooPhoto(
   file: File | null,
   id: string,
-  owner: string,
+  owner?: string,
 ) {
   if (!file) return;
   const photo = await readPhoto(file, false, true);

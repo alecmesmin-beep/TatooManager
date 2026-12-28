@@ -21,6 +21,12 @@ export type Photo = Row<"documents">;
 export type Tattoo = Extract<Row<"sessions">, { type: "TATTOO" }>;
 export type Final = Extract<Tattoo, { status: "FINAL" }>;
 export type Book = {
+  all: Row<"sessions">[];
+  reviews: Row<"sessionAnnotations">[];
+  goals: Row<"objectives">[];
+  skills: Row<"skills">[];
+  models: Row<"sessionTemplates">[];
+  notes: Row<"comparisonNotes">[];
   people: Person[];
   projects: Project[];
   sessions: Tattoo[];
@@ -304,7 +310,7 @@ export function Photos({
   loading,
 }: {
   media: Media;
-  owner: string;
+  owner?: string;
   change: (m: Media) => void;
   loading: (value: boolean) => void;
 }) {

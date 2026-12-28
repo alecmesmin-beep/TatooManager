@@ -1,3 +1,4 @@
+import { Picture } from "./StudioKit";
 import { Fragment } from "react";
 import {
   Truck,
@@ -303,6 +304,12 @@ function Thumbnail({ visit: v, demo }: { visit: Visit; demo: boolean }) {
         <circle cx="32" cy="47" r="1" fill="currentColor" />
       </svg>
     );
+  if (v.picture)
+    return (
+      <span className="thumb">
+        <Picture id={v.picture} alt="" />
+      </span>
+    );
   const Icon = v.type === "TRAINING" ? GraduationCap : PenTool;
   return (
     <span className="thumb">
@@ -334,8 +341,9 @@ export function Visits({
         className="row visit"
         key={v.id}
         onClick={() =>
-          v.type === "TATTOO" && v.id.length === 36
-            ? (location.hash = "seance/" + v.id)
+          v.id.length === 36
+            ? (location.hash =
+                (v.type === "TRAINING" ? "bilan/" : "seance/") + v.id)
             : open({
                 title: v.name,
                 content: (
@@ -422,7 +430,7 @@ function Finances({ data: { finance: f }, layout, now }: PanelProps) {
     </>
   );
 }
-function Progress({ data: { progress: p }, now }: PanelProps) {
+function Progress({ data: { progress: p } }: PanelProps) {
   if (!p.total && !p.delta)
     return (
       <Empty
@@ -433,13 +441,16 @@ function Progress({ data: { progress: p }, now }: PanelProps) {
     );
   return (
     <>
-      <h3 className="eyebrow">{month(now)}</h3>
+      <h3 className="eyebrow">30 derniers jours</h3>
       <Details
         rows={[
           ["Entraînements", p.total],
           ["Temps de pratique", duration(p.minutes)],
           ["Compétences", p.skills.join(", ") || "Non renseignées"],
-          ["Écart avec le mois précédent", (p.delta > 0 ? "+" : "") + p.delta],
+          [
+            "Écart avec les 30 jours précédents",
+            (p.delta > 0 ? "+" : "") + p.delta,
+          ],
         ]}
       />
     </>

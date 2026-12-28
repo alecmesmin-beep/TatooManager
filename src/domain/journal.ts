@@ -30,6 +30,7 @@ export type Entry = {
   detail: string;
   value?: number;
   related?: string;
+  sessionId?: string;
 };
 export function journal(data: Source) {
   const entries: Entry[] = [];
@@ -62,6 +63,7 @@ export function journal(data: Source) {
           used: use && e.before !== undefined ? e.before - e.after : undefined,
           count: cups(input).reduce((a, b) => a + b.number, 0),
           incomplete: cups(input).some((x) => !x.productId),
+          sessionId: e.sessionId,
           group: e.related ?? e.id,
           related: e.related
             ? data.operations?.reports?.find((r) => r.id === e.related)?.related
@@ -151,6 +153,12 @@ export function journal(data: Source) {
       l,
       at: m.at,
       id: m.id,
+      sessionId:
+        m.kind === "SESSION"
+          ? m.sourceId
+          : m.related
+            ? entries.find((x) => x.id === m.related)?.sessionId
+            : undefined,
       group: m.operationId ?? (m.kind === "SESSION" ? m.sourceId : m.id),
       related: m.related,
       delta: m.delta,

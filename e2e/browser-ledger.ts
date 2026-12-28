@@ -38,3 +38,49 @@ export async function testLedger() {
     await db.delete();
   }
 }
+
+import { newPractice } from "../src/domain/practice";
+import { emptyReview } from "../src/persistence/learning";
+
+export async function saveOffline() {
+  const db = createDatabase(newId());
+  try {
+    const { sessions } = repositories(db);
+    const d = await sessions.savePractice({
+      ...newPractice("TRAINING"),
+      at: new Date().toISOString(),
+      durationMinutes: 90,
+    });
+    return { name: db.name, id: d.id };
+  } finally {
+    db.close();
+  }
+}
+export async function resumeOffline({
+  name,
+  id,
+}: {
+  name: string;
+  id: string;
+}) {
+  const db = createDatabase(name);
+  try {
+    const { sessions, learning, get } = repositories(db);
+    const draft = await sessions.resume(id);
+    const preview = await sessions.preview(id, draft.revision!);
+    const outcomes = await Promise.allSettled([
+      preview.confirm(),
+      preview.confirm(),
+    ]);
+    await learning.review({ ...emptyReview(id), next: "Dégradés" });
+    db.close();
+    await db.open();
+    return {
+      minutes: (await learning.progress(new Date())).minutes,
+      next: (await get("sessionAnnotations", id)).next,
+      confirmed: outcomes.filter((x) => x.status === "fulfilled").length,
+    };
+  } finally {
+    await db.delete();
+  }
+}

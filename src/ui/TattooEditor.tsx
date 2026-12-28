@@ -1,7 +1,23 @@
+import { asPractice, newPractice, changeType } from "../domain/practice";
+import { Equipment, Kind, Arrows, move, split } from "./Equipment";
+import { Supplies, Costs } from "./SessionStock";
+import { date } from "./Buying";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Plus, UserRound, Trash2, Check } from "lucide-react";
-import { newId } from "../domain/entities";
-import { civil, portions } from "../domain/lots";
+import {
+  ChevronRight,
+  Plus,
+  UserRound,
+  Trash2,
+  Check,
+  Image,
+  Calendar,
+  Clock,
+  Layers,
+  Package,
+  PenLine,
+} from "lucide-react";
+import { newId, type Row, type PracticeDraft } from "../domain/entities";
+import { civil } from "../domain/lots";
 import {
   displayName,
   selectSubject,
@@ -9,7 +25,6 @@ import {
   type Selection,
 } from "../domain/clients";
 import {
-  readyTattoo,
   workingTattoo,
   proposeProject,
   type WorkingTattoo,
@@ -21,15 +36,32 @@ import {
   useStudio,
   day,
   type Book,
-  type Tattoo,
+  Picture,
+  duration,
   type Photo,
 } from "./StudioKit";
 import { go, type API } from "./Buying";
 import { ClientEditor, People } from "./Studio";
 
+type Work =
+  | WorkingTattoo
+  | (Extract<PracticeDraft, { type: "TRAINING" }> & {
+      entry: { hours: string; minutes: string };
+    });
+function working(input: PracticeDraft): Work {
+  if (input.type === "TATTOO") return workingTattoo(input.id, input);
+  const n = input.durationMinutes;
+  return {
+    ...input,
+    entry: input.entry ?? {
+      hours: n ? String(Math.floor(n / 60)) : "",
+      minutes: n ? String(n % 60) : "",
+    },
+  };
+}
 // Les écritures sont ordonnées par brouillon. Une validation attend les photos et
 // la dernière révision, même quand les saisies sont plus rapides qu’IndexedDB.
-function useDraft(api: API, start: () => WorkingTattoo, existing: boolean) {
+function useDraft(api: API, start: () => Work, existing: boolean) {
   const [row, set] = useState(start);
   const [status, notify] = useState(existing ? "Brouillon enregistré" : "");
   const [pending, preview] = useState<Photo[]>([]);
@@ -38,16 +70,19 @@ function useDraft(api: API, start: () => WorkingTattoo, existing: boolean) {
   const chain = useRef(Promise.resolve());
   const files = useRef(new Map<string, Photo>());
   const dirty = useRef(false);
-  function save(next: WorkingTattoo) {
+  function save(next: Work) {
     const write = async () => {
       if (next !== latest.current || !dirty.current) return;
       const incoming = next.photoIds.flatMap(
         (id) => files.current.get(id) ?? [],
       );
-      revision.current = await api.sessions.saveIncomplete(
-        { ...next, revision: revision.current },
-        incoming,
-      );
+      revision.current = (
+        await api.sessions.savePractice(
+          { ...next, revision: revision.current },
+          incoming,
+          true,
+        )
+      ).revision;
       for (const file of incoming) files.current.delete(file.id);
       if (next === latest.current) {
         dirty.current = false;
@@ -65,7 +100,7 @@ function useDraft(api: API, start: () => WorkingTattoo, existing: boolean) {
     );
     return job;
   }
-  function change(next: WorkingTattoo, photos: Photo[] = []) {
+  function change(next: Work, photos: Photo[] = []) {
     for (const photo of photos) files.current.set(photo.id, photo);
     if (photos.length) preview(photos);
     latest.current = next;
@@ -81,110 +116,22 @@ function useDraft(api: API, start: () => WorkingTattoo, existing: boolean) {
   }
   return { row, status, pending, change, flush };
 }
-function Supplies({
-  row,
-  change,
-}: {
-  row: WorkingTattoo;
-  change: (r: WorkingTattoo) => void;
-}) {
-  const { source, data } = useStudio();
-  const list = data.lots.filter((l) => {
-    const product = data.products.find((p) => p.id === l.productId);
-    return (
-      product &&
-      l.quantity > 0 &&
-      portions(
-        l,
-        l.quantity,
-        source.categories.find((c) => c.id === product.categoryId),
-      ).parts.every((p) => !p.block && !p.key) &&
-      !row.consumables.some((x) => x.lotId === l.id)
-    );
-  });
-  return (
-    <section className="surface tm-fields">
-      <h2>Consommables</h2>
-      {row.consumables.map((item) => {
-        const lot = data.lots.find((l) => l.id === item.lotId);
-        return (
-          <div key={item.lotId} className="tm-flex">
-            <label>
-              {lot?.name ?? "Lot indisponible"} · {lot?.number ?? "Sans numéro"}
-              <input
-                aria-label="Quantité consommée"
-                inputMode="numeric"
-                value={item.quantity}
-                onChange={(e) => {
-                  const n = Number(e.target.value);
-                  if (Number.isSafeInteger(n) && n > 0)
-                    change({
-                      ...row,
-                      consumables: row.consumables.map((x) =>
-                        x === item ? { ...x, quantity: n } : x,
-                      ),
-                    });
-                }}
-              />
-            </label>
-            <button
-              aria-label="Retirer ce lot"
-              onClick={() =>
-                change({
-                  ...row,
-                  consumables: row.consumables.filter((x) => x !== item),
-                })
-              }
-            >
-              <Trash2 />
-            </button>
-          </div>
-        );
-      })}
-      <label>
-        Ajouter un lot
-        <select
-          value=""
-          onChange={(e) => {
-            if (e.target.value)
-              change({
-                ...row,
-                consumables: [
-                  ...row.consumables,
-                  { lotId: e.target.value, quantity: 1 },
-                ],
-              });
-          }}
-        >
-          <option value="">Choisir un lot disponible</option>
-          {list.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name} · {l.number ?? "Sans numéro"} · {l.quantity}
-            </option>
-          ))}
-        </select>
-      </label>
-      <small>
-        Déduction uniquement à la finalisation. Les flacons individuels restent
-        gérés dans Stocks.
-      </small>
-    </section>
-  );
-}
 export function TattooEditor({
   book,
   id,
   initial,
   clientId,
   projectId,
+  training,
 }: {
   book: Book;
   id?: string;
-  initial?: Tattoo;
+  initial?: Extract<Row<"sessions">, { status: "DRAFT" }>;
+  training: boolean;
   clientId?: string;
   projectId?: string;
 }) {
-  const { repo, feedback, write, busy, run } = useStudio();
+  const { repo, feedback, write, busy, run, refresh } = useStudio();
   const {
     row: d,
     status,
@@ -197,34 +144,95 @@ export function TattooEditor({
       if (initial) {
         const { status, ...input } = initial;
         void status;
-        return workingTattoo(initial.id, input);
+        return working(input);
       }
-      return workingTattoo(id || newId(), undefined, clientId, projectId);
+      const fresh = newPractice(training ? "TRAINING" : "TATTOO");
+      const base = {
+        ...fresh,
+        id: id || newId(),
+        at: new Date().toISOString(),
+      };
+      return working(
+        base.type === "TRAINING"
+          ? base
+          : {
+              ...base,
+              clientId,
+              projectId,
+              title:
+                book.projects.find((x) => x.id === projectId)?.title ??
+                base.title,
+            },
+      );
     },
     !!initial,
   );
   const [view, set] = useState<
     "form" | "clients" | "create" | "choice" | "confirm"
-  >(!initial && !projectId ? "choice" : "form");
+  >(!initial && clientId && !projectId ? "choice" : "form");
   const [loading, load] = useState(false);
   const [finish, complete] = useState<"complete" | "continue">("complete");
   const [error, warn] = useState("");
-  const c = book.people.find((c) => c.id === d.clientId),
-    p = book.projects.find((p) => p.id === d.projectId);
+  const t = d.type === "TATTOO" ? d : undefined;
+  const c = book.people.find((x) => x.id === t?.clientId),
+    p = book.projects.find((x) => x.id === t?.projectId);
+  const practice = asPractice(d);
+  const [plan, show] =
+    useState<Awaited<ReturnType<API["sessions"]["preview"]>>>();
+  const [details, expand] = useState(!initial);
+  const [tech, update] = useState(d.techniques.join(", "));
+  const [role, roleSet] = useState<"reference" | "result">("result");
+  function patch(
+    v: Partial<
+      Pick<
+        Work,
+        "title" | "at" | "machine" | "observations" | "techniques" | "hygiene"
+      >
+    >,
+  ) {
+    change({ ...d, ...v });
+  }
+  function modify(v: Partial<typeof practice>) {
+    const next = { ...practice, ...v };
+    change({ ...d, practice: next, photoIds: next.media.map((m) => m.id) });
+  }
+  function switchType() {
+    if (d.photoIds.length) {
+      warn("Détachez les photos avant de changer de type.");
+      return;
+    }
+    if (
+      !window.confirm(
+        "Changer de type et retirer les liens et champs spécifiques au type actuel ?",
+      )
+    )
+      return;
+    change(working(changeType(d, true)));
+    expand(true);
+    warn("");
+  }
+
   const cards = c
     ? portfolio(c.id, book.projects, book.sessions).cards.filter(
         (x) => x.project,
       )
     : [];
   const locked = !!(p?.archivedAt || c?.archivedAt);
-  const selected = cards.find((x) => x.project?.id === d.projectId);
+  const selected = cards.find((x) => x.project?.id === t?.projectId);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
   function choose(choice: Selection) {
     try {
-      const next = selectSubject(d, choice);
-      change({ ...next, entry: { ...d.entry, projectTitle: undefined } });
+      if (!t) return;
+      const next = selectSubject(t, choice);
+      change({
+        ...next,
+        title:
+          next.title ??
+          book.projects.find((x) => x.id === next.projectId)?.title,
+        entry: { ...t.entry, projectTitle: undefined },
+      });
       set(choice.kind === "client" && !choice.projectId ? "choice" : "form");
       warn("");
     } catch {
@@ -239,9 +247,6 @@ export function TattooEditor({
       if (!locked) await flush();
       go(url);
     });
-  }
-  function patch(v: Partial<WorkingTattoo>) {
-    change({ ...d, ...v });
   }
   const restore = c?.archivedAt ? (
     <button
@@ -274,7 +279,7 @@ export function TattooEditor({
         saved={(key) => choose({ kind: "client", clientId: key })}
       />
     );
-  if (view === "choice")
+  if (view === "choice" && d.type === "TATTOO")
     return (
       <>
         <Title text="Client et tatouage" back={() => set("form")} />
@@ -374,83 +379,101 @@ export function TattooEditor({
       </>
     );
   function confirm() {
-    try {
-      readyTattoo(d);
+    void run(async () => {
+      const saved = await flush();
+      if (!saved.at) throw Error("Indiquez la date de la séance.");
+      if (view === "confirm") await refresh();
+      const result = await repo.sessions.preview(saved.id, saved.revision!);
+      show(result);
       warn("");
-      complete(selected?.sessions && !p?.completedAt ? "continue" : "complete");
+      if (view !== "confirm")
+        complete(
+          selected?.sessions && !p?.completedAt ? "continue" : "complete",
+        );
       set("confirm");
-    } catch (e) {
-      warn(
-        e instanceof Error && e.name === "Error"
-          ? e.message
-          : "Vérifiez les champs de la séance.",
-      );
-    }
+    });
   }
   function finalize() {
-    void write(
-      async () => {
-        const input = readyTattoo(await flush());
-        await repo.sessions.finalize(input, { completion: finish });
+    if (plan)
+      void write(
+        () => plan.confirm(finish),
+        () => go((t ? "seance/" : "bilan/") + d.id),
+      );
+  }
+  const hero = d.photoIds[0];
+  const minutes = Number(d.entry.hours) * 60 + Number(d.entry.minutes);
+  const media = practice.media;
+  function setMedia(next: typeof media, files: Photo[] = []) {
+    change(
+      {
+        ...d,
+        practice: { ...practice, media: next },
+        photoIds: next.map((m) => m.id),
       },
-      () => go("seance/" + d.id),
+      files,
     );
   }
   return (
     <>
       <Title
-        text={view === "confirm" ? "Finaliser la séance" : "Séance de tatouage"}
-        back={() => (view === "confirm" ? set("form") : jump("seances"))}
+        text={view === "confirm" ? "Finaliser la séance" : "Nouvelle séance"}
+        back={() => (view === "confirm" ? set("form") : go("seances"))}
       />
-      <div className="surface tm-box">
-        <div className="tm-flex">
-          <b>
-            {c
-              ? displayName(c)
-              : d.subject
-                ? "Tatouage personnel"
-                : "Sans client"}
-          </b>
-          {!locked && view === "form" && (
-            <button disabled={loading} onClick={() => set("choice")}>
-              Choisir
+      {view === "form" && <Kind type={d.type} set={switchType} />}
+      {d.type === "TATTOO" && (
+        <div className="surface tm-box">
+          <div className="tm-flex">
+            <b>
+              {c
+                ? displayName(c)
+                : d.subject
+                  ? "Tatouage personnel"
+                  : "Sans client"}
+            </b>
+            {!locked && view === "form" && (
+              <button disabled={loading} onClick={() => set("choice")}>
+                Choisir
+              </button>
+            )}
+          </div>
+          {c && (
+            <button
+              className="tm-link"
+              onClick={() => jump("clients/" + c.id + "/" + d.id)}
+            >
+              Ouvrir la fiche client
+              <ChevronRight size={18} />
             </button>
           )}
+          {p && (
+            <b>
+              {p.title}
+              {p.completedAt ? " · Retouche" : ""}
+            </b>
+          )}
+          {locked && (
+            <p role="alert">
+              Rattachement bloqué. Réactivez la fiche archivée pour poursuivre
+              ce brouillon.
+            </p>
+          )}
+          {restore}
         </div>
-        {c && (
-          <button
-            className="tm-link"
-            onClick={() => jump("clients/" + c.id + "/" + d.id)}
-          >
-            Ouvrir la fiche client
-            <ChevronRight size={18} />
-          </button>
-        )}
-        {p && (
-          <b>
-            {p.title}
-            {p.completedAt ? " · Retouche" : ""}
-          </b>
-        )}
-        {locked && (
-          <p role="alert">
-            Rattachement bloqué. Réactivez la fiche archivée pour poursuivre ce
-            brouillon.
-          </p>
-        )}
-        {restore}
-      </div>
+      )}
       {view === "confirm" ? (
         <>
           <div className="surface tm-box">
-            <h2>{d.title ?? d.pendingProject?.title ?? "Tatouage"}</h2>
+            <h2>
+              {d.title ??
+                t?.pendingProject?.title ??
+                (t ? "Tatouage" : "Entraînement")}
+            </h2>
             <p>
-              {d.placement} · {d.entry.hours || 0} h {d.entry.minutes || 0} min
+              {t?.placement ?? "Entraînement"} · {d.entry.hours || 0} h{" "}
+              {d.entry.minutes || 0} min
             </p>
-            <p>
-              {d.consumables.length} lot(s) à déduire. La finalisation est
-              définitive.
-            </p>
+            {plan && <Costs plan={plan} />}
+            <p>La finalisation est définitive.</p>
             {c && !p?.completedAt && (
               <label>
                 État du projet
@@ -472,10 +495,10 @@ export function TattooEditor({
           <button
             className="gold tm-main"
             disabled={busy || locked || loading}
-            onClick={finalize}
+            onClick={feedback ? confirm : finalize}
           >
             <Check />
-            Confirmer la finalisation
+            {feedback ? "Actualiser l’aperçu" : "Confirmer la finalisation"}
           </button>
           <button
             className="tm-link"
@@ -487,146 +510,343 @@ export function TattooEditor({
         </>
       ) : (
         <>
-          <p className="tm-save" role="status">
-            {status || "Aucune sortie avant finalisation"}
-          </p>
           <fieldset disabled={busy || locked || loading}>
-            <div className="surface tm-fields">
-              {c && !p && (
+            {d.type === "TRAINING" && (
+              <button
+                className="surface n-intro"
+                aria-expanded={details}
+                onClick={() => expand(!details)}
+              >
+                {hero ? (
+                  <Picture
+                    id={hero}
+                    file={pending.find((x) => x.id === hero)?.file}
+                    alt="Séance"
+                  />
+                ) : (
+                  <PenLine />
+                )}
+                <span>
+                  <strong>{d.title || "Détails de la séance"}</strong>
+                  <span>
+                    <Calendar />
+                    {d.at ? date(d.at) : "Date à préciser"}
+                  </span>
+                  <span>
+                    <Clock />
+                    {minutes ? duration(minutes) : "Saisir la durée"}
+                  </span>
+                  <span>
+                    <Layers />
+                    {d.support || "Support synthétique"}
+                  </span>
+                </span>
+              </button>
+            )}
+            {(t || details) && (
+              <div className="surface tm-fields">
+                {d.type === "TATTOO" && c && !p && (
+                  <label>
+                    Nom du nouveau tatouage
+                    <input
+                      maxLength={200}
+                      value={d.entry.projectTitle ?? ""}
+                      onChange={(e) =>
+                        change(proposeProject(d, e.target.value))
+                      }
+                    />
+                  </label>
+                )}
                 <label>
-                  Nom du nouveau tatouage
+                  Étape ou titre
                   <input
                     maxLength={200}
-                    value={d.entry.projectTitle ?? ""}
-                    onChange={(e) => change(proposeProject(d, e.target.value))}
+                    value={d.title ?? ""}
+                    onChange={(e) =>
+                      patch({ title: e.target.value || undefined })
+                    }
                   />
                 </label>
-              )}
-              <label>
-                Étape ou titre
-                <input
-                  maxLength={200}
-                  value={d.title ?? ""}
-                  onChange={(e) =>
-                    patch({ title: e.target.value || undefined })
-                  }
-                />
-              </label>
-              <label>
-                Date
-                <input
-                  type="date"
-                  value={d.at ? civil(new Date(d.at)) : ""}
-                  onChange={(e) =>
-                    patch({
-                      at: e.target.value
-                        ? new Date(e.target.value + "T12:00:00").toISOString()
-                        : undefined,
-                    })
-                  }
-                />
-              </label>
-              <div>
-                <b>Durée</b>
-                <div className="tm-duration">
-                  {(["hours", "minutes"] as const).map((k) => (
-                    <label key={k}>
-                      <input
-                        aria-label={k === "hours" ? "Heures" : "Minutes"}
-                        placeholder="0"
-                        inputMode="numeric"
-                        maxLength={k === "hours" ? 6 : 2}
-                        value={d.entry[k]}
-                        onChange={(e) => {
-                          if (/^\d*$/.test(e.target.value))
-                            patch({
-                              entry: { ...d.entry, [k]: e.target.value },
-                              durationMinutes: undefined,
-                            });
-                        }}
-                      />
-                      {k === "hours" ? "h" : "min"}
-                    </label>
-                  ))}
+                <label>
+                  Date
+                  <input
+                    type="date"
+                    value={d.at ? civil(new Date(d.at)) : ""}
+                    onChange={(e) =>
+                      patch({
+                        at: e.target.value
+                          ? new Date(e.target.value + "T12:00:00").toISOString()
+                          : undefined,
+                      })
+                    }
+                  />
+                </label>
+                <div>
+                  <b>Durée manuelle</b>
+                  <div className="tm-duration">
+                    {(["hours", "minutes"] as const).map((k) => (
+                      <label key={k}>
+                        <input
+                          aria-label={k === "hours" ? "Heures" : "Minutes"}
+                          placeholder="0"
+                          inputMode="numeric"
+                          maxLength={k === "hours" ? 6 : 2}
+                          value={d.entry[k]}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            if (/^\d*$/.test(v)) {
+                              change({
+                                ...d,
+                                entry: { ...d.entry, [k]: v },
+                                durationMinutes: undefined,
+                              } as Work);
+                            }
+                          }}
+                        />
+                        {k === "hours" ? "h" : "min"}
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <label>
-                Emplacement
-                <input
-                  maxLength={200}
-                  value={d.placement ?? ""}
-                  onChange={(e) =>
-                    patch({ placement: e.target.value || undefined })
-                  }
-                />
-              </label>
-              <label>
-                Machine
-                <input
-                  maxLength={200}
-                  value={d.machine?.name ?? ""}
-                  onChange={(e) =>
-                    patch({
-                      machine: e.target.value
-                        ? { ...d.machine, name: e.target.value }
-                        : undefined,
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Prix de la séance (€)
-                <input
-                  aria-label="Prix de la séance"
-                  placeholder="Non renseigné"
-                  maxLength={40}
-                  inputMode="decimal"
-                  value={d.entry.price}
-                  onChange={(e) =>
-                    patch({
-                      entry: { ...d.entry, price: e.target.value },
-                      priceCents: undefined,
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Observations
-                <textarea
-                  maxLength={4000}
-                  value={d.observations ?? ""}
-                  onChange={(e) => patch({ observations: e.target.value })}
-                />
-              </label>
-            </div>
-            {(c || d.subject) && (
-              <div className="surface tm-fields">
-                <b>Photos du tatouage</b>
-                <Photos
-                  media={{ ids: d.photoIds, pending }}
-                  owner={c?.id ?? "SELF"}
-                  loading={load}
-                  change={(m) => change({ ...d, photoIds: m.ids }, m.pending)}
-                />
+                {d.type === "TRAINING" ? (
+                  <label>
+                    Support synthétique
+                    <input
+                      maxLength={200}
+                      placeholder="Peau synthétique, plaque…"
+                      value={d.support ?? ""}
+                      onChange={(e) =>
+                        change({ ...d, support: e.target.value || undefined })
+                      }
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <label>
+                      Emplacement
+                      <input
+                        maxLength={200}
+                        value={d.placement ?? ""}
+                        onChange={(e) =>
+                          change({
+                            ...d,
+                            placement: e.target.value || undefined,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Prix de la séance (€)
+                      <input
+                        aria-label="Prix de la séance"
+                        inputMode="decimal"
+                        placeholder="Non renseigné"
+                        maxLength={40}
+                        value={d.entry.price}
+                        onChange={(e) =>
+                          change({
+                            ...d,
+                            entry: { ...d.entry, price: e.target.value },
+                            priceCents: undefined,
+                          })
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                <label>
+                  Machine
+                  <input
+                    maxLength={200}
+                    value={d.machine?.name ?? ""}
+                    onChange={(e) =>
+                      patch({
+                        machine: e.target.value
+                          ? { ...d.machine, name: e.target.value }
+                          : undefined,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Techniques, séparées par une virgule
+                  <input
+                    value={tech}
+                    onChange={(e) => {
+                      update(e.target.value);
+                      patch({ techniques: split(e.target.value) });
+                    }}
+                  />
+                </label>
+                {practice.preparation && <p>{practice.preparation}</p>}
+                <label>
+                  Observations
+                  <textarea
+                    maxLength={4000}
+                    value={d.observations ?? ""}
+                    onChange={(e) => patch({ observations: e.target.value })}
+                  />
+                </label>
+                {d.hygiene.map((line, i) => (
+                  <label key={i}>
+                    <input
+                      type="checkbox"
+                      checked={line.checked}
+                      onChange={() =>
+                        patch({
+                          hygiene: d.hygiene.map((v, j) =>
+                            i === j ? { ...v, checked: !v.checked } : v,
+                          ),
+                        })
+                      }
+                    />
+                    {line.item}
+                  </label>
+                ))}
+                {!t && (
+                  <button onClick={() => expand(false)}>
+                    Réduire les détails
+                  </button>
+                )}
               </div>
             )}
-            <Supplies row={d} change={change} />
-            {feedback}
+            <Equipment
+              book={book}
+              blocks={practice.blocks}
+              change={(blocks) => modify({ blocks })}
+            />
+            <details className="n-fold">
+              <summary>
+                <Package />
+                Consommables{" "}
+                {practice.suggestions.length > 0 && " · À confirmer"}
+                <ChevronRight />
+              </summary>
+              <Supplies draft={d} change={(s) => change(working(s))} />
+            </details>
+            <details className="n-fold">
+              <summary>
+                <Image />
+                Photos{" "}
+                {hero && (
+                  <Picture
+                    id={hero}
+                    file={pending.find((x) => x.id === hero)?.file}
+                    alt="Miniature"
+                  />
+                )}
+                <ChevronRight />
+              </summary>
+              {t && !c && !t.subject ? (
+                <p>Choisissez le sujet avant de joindre une photo.</p>
+              ) : (
+                <>
+                  <label>
+                    Type de photo
+                    <select
+                      value={role}
+                      onChange={(e) =>
+                        roleSet(
+                          e.target.value === "result" ? "result" : "reference",
+                        )
+                      }
+                    >
+                      <option value="result">Réalisation</option>
+                      <option value="reference">Référence</option>
+                    </select>
+                  </label>
+                  {p?.referenceIds
+                    .filter((id) => !d.photoIds.includes(id))
+                    .map((id, i) => (
+                      <button
+                        className="tm-item"
+                        key={id}
+                        onClick={() =>
+                          setMedia([...media, { id, role: "reference" }])
+                        }
+                      >
+                        <Picture id={id} alt="Projet" />
+                        Utiliser la référence {i + 1} du projet
+                      </button>
+                    ))}
+                  <Photos
+                    media={{ ids: d.photoIds, pending }}
+                    owner={t ? (c?.id ?? "SELF") : undefined}
+                    loading={load}
+                    change={(m) =>
+                      setMedia(
+                        m.ids.map(
+                          (id) =>
+                            media.find((x) => x.id === id) ?? { id, role },
+                        ),
+                        m.pending,
+                      )
+                    }
+                  />
+                  {media.map((m, i) => (
+                    <div key={m.id}>
+                      <div className="tm-flex">
+                        <b>
+                          {m.role === "reference" ? "Référence" : "Réalisation"}{" "}
+                          {i + 1}
+                        </b>
+                        <Arrows
+                          index={i}
+                          length={media.length}
+                          change={(n) => setMedia(move(media, i, n))}
+                        />
+                      </div>
+                      <input
+                        maxLength={4000}
+                        aria-label={"Légende " + (i + 1)}
+                        value={m.caption ?? ""}
+                        placeholder="Légende"
+                        onChange={(e) =>
+                          modify({
+                            media: media.map((x) =>
+                              m === x ? { ...x, caption: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </>
+              )}
+            </details>
             {error && <p role="alert">{error}</p>}
-            <button
-              className="gold tm-main"
-              disabled={loading}
-              onClick={confirm}
-            >
+            {feedback}
+            <button className="gold tm-main" onClick={confirm}>
               Finaliser la séance
             </button>
-            <button
-              className="tm-link"
-              disabled={loading}
-              onClick={() => jump("seances")}
-            >
+            <button className="tm-link" onClick={() => jump("seances")}>
               Enregistrer le brouillon
             </button>
+            <small role="status" className="tm-save">
+              {status || "Aucune sortie avant finalisation"}
+            </small>
+            {initial && (
+              <button
+                className="tm-link"
+                onClick={() => {
+                  if (window.confirm("Supprimer définitivement ce brouillon ?"))
+                    void write(
+                      async () => {
+                        const v = await flush();
+                        await repo.sessions.removeDraft(
+                          v.id,
+                          v.revision ?? 0,
+                          true,
+                        );
+                      },
+                      () => go("seances"),
+                    );
+                }}
+              >
+                <Trash2 />
+                Supprimer le brouillon
+              </button>
+            )}
           </fieldset>
         </>
       )}

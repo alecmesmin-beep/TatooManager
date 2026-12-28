@@ -1,0 +1,41 @@
+# Mission 09 · Bilan technique de la phase 2
+
+**À valider par Alec.** La cible 0.10.0 vit uniquement sur la [branche de la PR brouillon 12](https://github.com/alecmesmin-beep/TatooManager/pull/12). La référence officielle reste la 0.9.0 de main, commit b2e01a7647b253cb2c92a925154f32fcf5eb8249. Aucun déploiement. Essais exclusivement fictifs.
+
+## Périmètre livré
+
+- Le même registre Dexie porte TATTOO et TRAINING. Les deux acceptent un brouillon incomplet révisé. Durée manuelle en minutes, date métier distincte de la dernière modification, emplacement et contrôles de sujet conservés. Une séance commencée sur un projet reprend son titre et ses relations. Le changement de type exige confirmation et détachement préalable des médias incompatibles.
+- Les configurations ordonnées acceptent plusieurs produits, une machine, la tension, le stroke, la sortie et des notes. Virgule et point sont acceptés. Une valeur inconnue reste distincte de zéro. Les blocs ne débitent rien. Les libellés historiques sont figés pour les nouvelles finales.
+- Le carnet distingue les références et les réalisations, avec ordre et légendes. Les documents restent partagés par UUID. Un projet ne peut prendre une simple référence pour couverture de résultat. Les anciens médias, observations, données de cicatrisation et contrôles d’hygiène restent en place.
+- Les annotations sont modifiables sans rouvrir le registre. Elles portent des liens uniques vers les objectifs et compétences. Leurs révisions protègent des modifications concurrentes. Les champs historiques restent consultables et servent de repli quand un champ est absent. Une chaîne explicitement vidée est respectée.
+- Les quatre appréciations et les trois statuts d’objectif sont manuels. Les archives conservent leurs liens. Les modèles sont copiés à la demande. L’extraction sélectionne des champs génériques et remplace les titres de blocs libres pour éviter de transporter des notes personnelles. Les propositions doivent être confirmées avec des lots réels ou retirées. Une référence archivée ne peut être débitée.
+- La recherche distingue brouillons et finales. La comparaison porte sur deux finales distinctes du profil actif. L’ordre visuel choisi reste libre, la note est indexée sur la paire triée. La progression filtre les dates civiles locales, inclut les jours sans séance, borne les semaines aux 30 jours et regroupe par mois sur Tout. Les minutes d’une même séance sont comptées une seule fois dans le total global.
+- Les seules adaptations de présentation concernent la version, le repli de la machine facultative et le libellé de la période sur la carte existante. Les indicateurs financiers restent mensuels. Le récapitulatif doré des tatouages garde la résolution du nom par relation, SELF et le repli pour un client inconnu. Aucun nouvel écran de phase 3.
+
+## Contrat des services
+
+| Opération            | Point d’entrée                                          | Garantie                                                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Préparer             | [practice.ts](../src/domain/practice.ts)                | Saisie, préremplissage, reprise des réglages, modèle et résolution explicite des propositions.                                                                                                                |
+| Sauver ou reprendre  | [sessionRepository](../src/persistence/sessions.ts)     | savePractice, resume et removeDraft. Relation contrôlée, révision, suppression confirmée. Aucune réservation de stock.                                                                                        |
+| Estimer              | [simulate et sessionCost](../src/domain/sessionCost.ts) | Copie de travail, portions disponibles et règles du dosage existant. Quantités et niveaux avant/après, coûts par ligne, total connu, marqueur partiel.                                                        |
+| Finaliser            | sessions.preview puis confirm                           | Nouvelle lecture du brouillon et recalcul dans la transaction d’écriture. Révision locale, date civile, entrées et effets contrôlés. Un changement de préférence portable peut également invalider un aperçu. |
+| Consulter ou annoter | [learningRepository](../src/persistence/learning.ts)    | Écriture indépendante du bilan, liens, modèles, comparaisons, historique et progression du profil courant.                                                                                                    |
+
+La confirmation contrôle les propriétaires, réserve ou rattache le projet selon les règles de la mission 08 et applique les niveaux, journaux de dosage, débits, associations de capsules, bilan éventuel, état final et coût dans une seule transaction. Les photos déjà sauvées avec le brouillon restent disponibles si cette transaction échoue. La seconde confirmation retrouve une séance finalisée et est refusée sans mouvement. Après un conflit, recalculer l’aperçu.
+
+Les sorties ordinaires suivent le coût historique de retrait par lot. Les capsules du dosage sont liées à la dose et restent distinctes des suppléments explicites. Une taille volontairement sans déduction conserve l’exception confirmée du domaine et signale un coût partiel. Le coût d’encre s’appuie sur des volumes entiers en nanolitres et des fractions de centime. Un seul arrondi porte sur le cumul des doses connues. Une sortie physique de flacon vide n’ajoute aucun second coût. Les mouvements de trésorerie restent indépendants. Les recherches par lot distinguent les quantités en unités et les doses en nanolitres.
+
+## Contrôles effectués
+
+- 129 tests Vitest sur 12 fichiers, dont 19 nouveaux tests. Les essais incluent la panne après des sorties, un bilan invalide en fin de transaction, une quantité modifiée puis rétablie, le double appui, le rejeu après fermeture, les liens concurrents et la séparation des profils.
+- Le cas cartouche et deux capsules donne 132 centimes. Deux demi-centimes et une dose à un centime donnent deux centimes. Une commande de dix unités à 1 000 centimes, remise de 100 et port de 50, valorise deux unités à 190 centimes après modification du prix catalogue.
+- Migration d’une base v10 fictive remplie, comparaison des anciennes lignes, de la révision et des octets. Vérification sans remplacement, restauration chiffrée isolée avec les cinq nouvelles tables, refus des archives incohérentes et annulation sur panne ou quota simulé.
+- Le test de mise à jour réutilise les artefacts publiés des dix versions prises en charge. Chaque ancienne application produit sa copie fictive. Le test active la nouvelle application, coupe le réseau, vérifie la copie et la restaure. Une sonde de persistance hors connexion reprend un brouillon après rechargement, confirme deux fois et relit le bilan après réouverture.
+- [Matrice individuelle](SEANCES_TESTS.md) et [contrôles GitHub Actions de la PR](https://github.com/alecmesmin-beep/TatooManager/pull/12/checks). Le téléchargement local de Playwright renvoie HTTP 403. Chromium utilise le moteur système local et les deux moteurs épinglés sont contrôlés en CI. Les captures automatiques du socle ne valent pas validation des écrans à venir.
+
+## Limites et prochaine décision
+
+La migration est ascendante. Conserver une copie chiffrée vérifiée de la 0.9.0 avant toute future mise à niveau. Une ancienne application ne doit pas ouvrir une base plus récente. Les protections de l’origine et le caractère non chiffré d’IndexedDB restent inchangés. Les tests ne portent sur aucune base personnelle.
+
+La saisie mobile complète, les six écrans, les interactions, le rendu des galeries et les captures attendent l’autorisation de phase 3. Caméra, clavier, VoiceOver et relance physique restent à essayer ultérieurement sur iPhone. Aucune nouvelle fonction clinique, aucun chronomètre ni service distant.

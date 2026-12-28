@@ -1,5 +1,5 @@
 import Dexie from "dexie";
-import type { Store } from "../domain/entities";
+import type { Store, learningSchemas } from "../domain/entities";
 
 // Ne jamais modifier les définitions historiques lors d'une nouvelle migration.
 const v1 = { settings: "key" };
@@ -20,9 +20,12 @@ const v2 = {
   healing: "id,sessionId",
   financialCategories: "id,&name",
   finances: "id,sessionId,sessionType,categoryId,at",
-} satisfies Record<Exclude<Store, "projects">, string>;
+} satisfies Record<
+  Exclude<Store, "projects" | keyof typeof learningSchemas>,
+  string
+>;
 
-export const schemaVersion = 10;
+export const schemaVersion = 11;
 export function createDatabase(name = "TatooManager") {
   // Après VersionError, Dexie retente sans version, puis peut corriger le
   // schéma avant l'événement ready. Refuser ce repli au niveau de la fabrique.
@@ -56,6 +59,13 @@ export function createDatabase(name = "TatooManager") {
   db.version(10).stores({
     projects: "id,clientId",
     sessions: v2.sessions + ",projectId,&pendingProject.id",
+  });
+  db.version(11).stores({
+    sessionAnnotations: "id,*objectiveIds,*skills",
+    skills: "id",
+    objectives: "id",
+    sessionTemplates: "id,type",
+    comparisonNotes: "id,&[left+right]",
   });
   // Certains contextes WebKit temporaires refusent les Blob dans IndexedDB.
   // Le domaine et le format portable continuent de manipuler des JPEG Blob.

@@ -212,10 +212,15 @@ export function Quick({
             key={id}
             className="row"
             onClick={() =>
-              mission === 4 || mission === 7 || mission === 8
+              mission === 4 ||
+              mission === 7 ||
+              mission === 8 ||
+              id === "training"
                 ? (open(null),
                   (location.hash =
-                    id === "tattoo" ? "tattoo/" + crypto.randomUUID() : id))
+                    id === "tattoo" || id === "training"
+                      ? "modeles/" + id
+                      : id))
                 : open({ title: label, content: <Soon mission={mission} /> })
             }
           >
@@ -224,9 +229,10 @@ export function Quick({
             {!session && layout.favorites.includes(id) && (
               <Star size={15} fill="currentColor" aria-label="Favori" />
             )}
-            {mission !== 4 && mission !== 7 && mission !== 8 && (
-              <small>À venir</small>
-            )}
+            {mission !== 4 &&
+              mission !== 7 &&
+              mission !== 8 &&
+              id !== "training" && <small>À venir</small>}
             <ChevronRight />
           </button>
         );

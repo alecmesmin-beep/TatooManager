@@ -1,3 +1,5 @@
+import { resultIds } from "./entities";
+import { sessionCost, productIds, linkedCups } from "./sessionCost";
 import { quote, portion, sum, units } from "./purchasing";
 import { estimate } from "./ink";
 import { z } from "zod";
@@ -106,6 +108,13 @@ export function audit(raw: unknown) {
               result.cost === log.cost &&
               (!i || logs[i - 1].after === log.before),
           );
+          if (log.sessionId) {
+            check(
+              log.capacity === b.capacity &&
+                log.price === b.price &&
+                (log.input.mode === "ml" || log.input.mode === "mix"),
+            );
+          }
           if (log.input.mode === "mix") {
             const expected = new Map<string, number>();
             for (const line of log.input.lines)
@@ -426,8 +435,46 @@ export function audit(raw: unknown) {
     files(p.referenceIds, p.clientId, true);
     const done = byProject(p.id).filter((s) => s.status === "FINAL");
     check(!p.completedAt || done.length > 0);
-    check(!p.coverId || done.some((s) => s.photoIds.includes(p.coverId!)));
+    check(!p.coverId || done.some((s) => resultIds(s).includes(p.coverId!)));
   }
+
+  for (const a of data.sessionAnnotations) {
+    get("sessions", a.id);
+    check(
+      a.revision > 0 && Object.keys(a.skillNames).length === a.skills.length,
+    );
+    for (const id of a.skills) {
+      get("skills", id);
+      check(a.skillNames[id]);
+    }
+    for (const id of a.objectiveIds) get("objectives", id);
+  }
+  for (const model of data.sessionTemplates) {
+    for (const id of [
+      ...productIds(model.blocks),
+      ...model.suggestions.map((x) => x.productId),
+    ])
+      get("products", id);
+  }
+  unique(data.comparisonNotes, (n) => [n.left, n.right]);
+  for (const note of data.comparisonNotes)
+    for (const key of [note.left, note.right])
+      check(get("sessions", key).status === "FINAL");
+  const logs = data.lots.flatMap(
+    (l) => l.bottles?.flatMap((b) => b.logs ?? []) ?? [],
+  );
+  const owned = logs.filter((l) => l.sessionId);
+  unique(owned, (l) => l.id);
+  for (const l of owned) {
+    const s = get("sessions", l.sessionId!);
+    check(
+      s.status === "FINAL" &&
+        s.practice &&
+        s.at === l.at &&
+        logs.filter((x) => x.id === l.id).length === 1,
+    );
+  }
+  const bySession = group(owned, (l) => l.sessionId!);
   for (const s of data.sessions) {
     const owner = s.type === "TATTOO" ? s.clientId : undefined;
     if (owner) get("clients", owner);
@@ -452,7 +499,52 @@ export function audit(raw: unknown) {
       if (s.status === "FINAL")
         check(debit?.delta === -item.quantity && debit.at === s.at);
     }
-    if (s.status === "FINAL")
+    if (s.practice) {
+      const p = s.practice;
+      const ids = new Set(productIds(p.blocks));
+      for (const id of ids) get("products", id);
+      for (const x of p.suggestions) get("products", x.productId);
+      for (const id of p.extras) get("products", id);
+      for (const d of p.doses) {
+        check(get("lots", d.lotId).productId === d.productId);
+        ids.add(d.productId);
+      }
+      const linked = linkedCups(p.doses);
+      for (const id of linked) {
+        get("products", id);
+        ids.add(id);
+      }
+      if (s.status === "FINAL") {
+        const used = new Set<string>();
+        for (const m of debits) {
+          const id = get("lots", m.lotId).productId;
+          ids.add(id);
+          used.add(id);
+          check(!linked.has(id) || p.extras.includes(id));
+          check(
+            m.unknownPrice ===
+              byLot(m.lotId).some(
+                (x) => x.sequence < m.sequence && x.unknownPrice,
+              ),
+          );
+        }
+        check(p.extras.every((id) => linked.has(id) && used.has(id)));
+        const cost = sessionCost(
+          p.doses,
+          bySession(s.id),
+          data.movements,
+          debits,
+        );
+        check(
+          s.proof &&
+            cost.total === s.consumableCostCents &&
+            s.proof.inkCents === cost.inkCents &&
+            s.proof.partial === cost.partial &&
+            s.proof.products.length === ids.size &&
+            s.proof.products.every((x) => ids.has(x.id)),
+        );
+      }
+    } else if (s.status === "FINAL")
       check(
         debits.reduce((n, m) => n - m.valueDeltaCents, 0) ===
           s.consumableCostCents,

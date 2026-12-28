@@ -1,3 +1,4 @@
+import { learningRepository } from "./learning";
 import { clientRepository, projectRepository } from "./projects";
 import type Dexie from "dexie";
 import {
@@ -69,7 +70,10 @@ export function repositories(db: Dexie) {
         return store.add("documents", row);
       });
     },
-    archive: (name: Archivable, key: string) =>
+    archive: (
+      name: Exclude<Archivable, "objectives" | "sessionTemplates" | "skills">,
+      key: string,
+    ) =>
       store.write(async () => {
         if (name === "lots")
           invariant((await stock.balance(key)).quantity === 0, "Stock restant");
@@ -137,6 +141,7 @@ export function repositories(db: Dexie) {
     catalog,
     stock,
     purchases,
+    learning: learningRepository(store),
     sessions: sessionRepository(store),
     clients: clientRepository(store),
     projects: projectRepository(store),

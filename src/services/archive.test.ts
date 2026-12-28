@@ -184,13 +184,13 @@ it.each([2, 3])(
       });
   },
 );
-it("restitue les 18 tables, UUID, archives, coûts et pièces sur un appareil vierge", async () => {
+it("restitue les 23 tables portables, UUID, archives, coûts et pièces sur un appareil vierge", async () => {
   const { photo, consent } = await populate();
   const original = await snapshot(db);
   const { file } = await generate(db, secret, secret);
   expect(file.name).toMatch(/^TatooManager_\d{4}-\d\d-\d\d_\d{4}\.tmbak$/);
   const check = await verify(file, secret);
-  expect(check.source).toBe("0.9.0");
+  expect(check.source).toBe("0.10.0");
   expect(check.counts.sessions).toBe(2);
   expect(await snapshot(db)).toEqual(original);
   const plan = await prepareRestore(target, file, secret);
@@ -236,6 +236,14 @@ it(
         secret,
       );
     }
+    for (const k of [
+      "skills",
+      "sessionAnnotations",
+      "comparisonNotes",
+      "objectives",
+      "sessionTemplates",
+    ])
+      delete data.tables[k];
     await expect(verify(await encode("0.8.0", 9), secret)).rejects.toThrow(
       /inattendue/,
     );
@@ -375,4 +383,48 @@ it("projette les séances et coûts réels de la base de test et exclut le produ
   expect(view.progress.total).toBe(1);
   expect(view.finance.income).toBe(500);
   expect(view.finance.tattoo + view.finance.training).toBeGreaterThan(0);
+});
+
+it("D01 D07 · migration additive d’une base Dexie 10 peuplée, octets et révision", async () => {
+  await populate();
+  const before = await snapshot(db);
+  const old = new Dexie(id());
+  const current = createDatabase(old.name);
+  try {
+    const tables = db.tables.filter(
+      (t) =>
+        ![
+          "skills",
+          "sessionAnnotations",
+          "comparisonNotes",
+          "objectives",
+          "sessionTemplates",
+        ].includes(t.name),
+    );
+    old
+      .version(10)
+      .stores(
+        Object.fromEntries(
+          tables.map((t) => [
+            t.name,
+            [t.schema.primKey.src, ...t.schema.indexes.map((i) => i.src)].join(
+              ",",
+            ),
+          ]),
+        ),
+      );
+    for (const t of tables) await old.table(t.name).bulkAdd(await t.toArray());
+    old.close();
+    const after = await snapshot(current);
+    expect(current.verno).toBe(11);
+    expect(after).toEqual(before);
+    for (const [i, d] of after.tables.documents.entries())
+      expect(await d.file.arrayBuffer()).toEqual(
+        await before.tables.documents[i].file.arrayBuffer(),
+      );
+    audit(after.tables);
+  } finally {
+    old.close();
+    await current.delete();
+  }
 });

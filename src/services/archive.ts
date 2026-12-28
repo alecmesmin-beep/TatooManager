@@ -1,3 +1,4 @@
+import { learningSchemas } from "../domain/entities";
 import { demoName } from "../persistence/database";
 import type Dexie from "dexie";
 import { z } from "zod";
@@ -17,13 +18,14 @@ const descriptor = z.strictObject({
   sha256: z.string().length(64),
   original: z.strictObject({ name: z.string(), modified: z.int() }).optional(),
 });
-const archiveVersion = { source: "0.9.0", schema: 10 } as const;
+const archiveVersion = { source: "0.10.0", schema: 11 } as const;
 const contents = z.strictObject({
   created: z.iso.datetime(),
   settings: settingsSchema,
   tables: z.record(z.string(), z.array(z.unknown())),
 });
 const payload = z.discriminatedUnion("source", [
+  contents.extend({ source: z.literal("0.9.0"), schema: z.literal(10) }),
   contents.extend({ source: z.literal("0.8.0"), schema: z.literal(9) }),
   contents.extend({ source: z.literal("0.7.1"), schema: z.literal(8) }),
   contents.extend({ source: z.literal("0.7.0"), schema: z.literal(7) }),
@@ -134,6 +136,24 @@ async function decode(file: Blob, phrase: string) {
       ),
     ),
   );
+  if (meta.schema < 11) {
+    for (const key of Object.keys(learningSchemas)) {
+      invariant(!Object.hasOwn(meta.tables, key), "Table inattendue");
+      meta.tables[key] = [];
+    }
+    for (const s of meta.tables.sessions ?? [])
+      invariant(
+        s &&
+          typeof s === "object" &&
+          !("practice" in s) &&
+          !("proof" in s) &&
+          !("updatedAt" in s) &&
+          !("support" in s) &&
+          (!("type" in s && s.type === "TRAINING") ||
+            (!("title" in s) && !("revision" in s))),
+        "Séance incompatible",
+      );
+  }
   if (meta.schema < 10) {
     invariant(!Object.hasOwn(meta.tables, "projects"), "Table inattendue");
     meta.tables.projects = [];

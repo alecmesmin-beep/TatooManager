@@ -28,11 +28,11 @@ import { Catalog, pages } from "./ui/Catalog";
 
 import { commitCatalog } from "./persistence/catalog";
 import { panels, SettingsView } from "./ui/Views";
-import { Content, Home, Visits } from "./ui/Dashboard";
+import { Content, Home } from "./ui/Dashboard";
 import { Buying } from "./ui/Buying";
 import { Orders, orderRoutes, Expenses } from "./ui/Orders";
 import { repositories } from "./persistence/repositories";
-import { Studio, DraftList, studioRoutes } from "./ui/Studio";
+import { Studio, studioRoutes } from "./ui/Studio";
 import "./style.css";
 
 const route = () => location.hash.slice(1) || "accueil";
@@ -210,7 +210,7 @@ function App() {
     });
   function view() {
     if (studioRoutes.includes(page.split("/")[0]))
-      return <Studio page={page} />;
+      return <Studio page={page} open={open} now={now} />;
     if (page === "plus") return <More />;
     if (page === "parametres" || Object.hasOwn(panels, page))
       return (
@@ -275,33 +275,7 @@ function App() {
           }}
         />
       );
-    if (page === "seances" || page === "entrainements")
-      return (
-        <>
-          <h1>{link?.[1]}</h1>
-          {page === "seances" && <DraftList />}
-          <div className="surface">
-            <Visits
-              {...props}
-              visits={data.visits.filter(
-                (v) => page === "seances" || v.type === "TRAINING",
-              )}
-            />
-          </div>
-          <button
-            className="text-button"
-            onClick={() =>
-              open({
-                title: "Nouvelle séance",
-                content: <Quick layout={props.layout} open={open} session />,
-              })
-            }
-          >
-            Nouvelle séance
-          </button>
-        </>
-      );
-    if (page === "finances" || page === "progression" || page === "alertes")
+    if (page === "finances" || page === "alertes")
       return (
         <>
           <h1>{link?.[1]}</h1>
@@ -375,13 +349,13 @@ function App() {
               Disponible hors connexion
             </span>
           )}
-          <span>v0.9.0</span>
+          <span>v0.10.0</span>
         </footer>
       </main>
       <Navigation
         resetStocks={() => restart((k) => k + 1)}
         page={
-          /^(tattoo|seance)\//.test(page) || page === "tattoo"
+          studioRoutes.slice(4).includes(page.split("/")[0])
             ? "seances"
             : buying
               ? "commandes"

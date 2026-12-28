@@ -41,3 +41,9 @@ Avant migration, vérifier une sauvegarde chiffrée 0.7.1 et conserver la copie.
 Alec a validé sur iPhone la [prévisualisation Pages](https://github.com/alecmesmin-beep/TatooManager/actions/runs/51123066003) publiée dans `f05fbcb` à partir de `16dcc87`. La clôture ne nécessite aucune réinstallation.
 
 Avant migration depuis la 0.8.0, garder une sauvegarde vérifiée et sa phrase séparée. Conserver le même chemin, le stockage Safari et l’icône existante. Relancer en ligne puis vérifier v0.9.0 et « Disponible hors connexion ». Dexie 10 ajoute la table des projets sans réécriture des séances. La 0.8.0 ne peut pas rouvrir une base migrée. En cas d’anomalie, conserver le stockage et tester la [restauration](RESTORE.md) sur une base isolée.
+
+## Mission 09 · 0.10.0
+
+Alec a validé la prévisualisation isolée sur iPhone. La [PR nº 12](https://github.com/alecmesmin-beep/TatooManager/pull/12) utilise le manifeste officiel inchangé. Le navigateur déduit l’identifiant du start_url relatif à la racine /TatooManager/. La portée, le worker, les noms de bases et les clés de préférences restent ceux de la 0.9.0. Les données de « TM Test 09 » restent séparées et ne sont pas importées.
+
+Sur l’installation habituelle, garder une sauvegarde chiffrée vérifiée et la phrase séparée. Fermer les autres fenêtres de TatooManager, relancer en ligne depuis l’icône habituelle et attendre v0.10.0 puis « Disponible hors connexion ». Relancer si le cache affiche encore la version précédente. La première ouverture de chaque base ajoute cinq magasins Dexie sans effacer les anciens. En cas d’erreur, conserver les données du site et la sauvegarde, relever le message et interrompre les saisies. Ne pas désinstaller, vider Safari, restaurer à l’aveugle ou republier un client limité au schéma 10 sur une base déjà migrée.

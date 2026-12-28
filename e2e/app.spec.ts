@@ -140,7 +140,7 @@ test("migration 0.1.0 puis réouverture hors ligne", async ({
       }),
   );
   await page.goto("./#parametres");
-  await expect(page.getByText("v0.9.0")).toBeVisible();
+  await expect(page.getByText("v0.10.0")).toBeVisible();
   await expect(page.getByText("Sombre")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -162,8 +162,13 @@ test("migration 0.1.0 puis réouverture hors ligne", async ({
       }),
   );
   expect(info).toEqual({
-    version: 100,
+    version: 110,
     tables: expect.arrayContaining([
+      "skills",
+      "sessionAnnotations",
+      "sessionTemplates",
+      "objectives",
+      "comparisonNotes",
       "settings",
       "sessions",
       "movements",
@@ -210,6 +215,12 @@ test("journal IndexedDB hors réseau et concurrence", async ({
   await context.setOffline(true);
   await page.addScriptTag({ content: chunk.code });
   const stats = await page.evaluate(() => LedgerProbe.testLedger());
+  const draft = await page.evaluate(() => LedgerProbe.saveOffline());
+  await page.reload();
+  await page.addScriptTag({ content: chunk.code });
+  expect(
+    await page.evaluate((data) => LedgerProbe.resumeOffline(data), draft),
+  ).toEqual({ minutes: 90, next: "Dégradés", confirmed: 1 });
   expect(stats).toEqual({
     statuses: ["fulfilled", "rejected"],
     balance: { quantity: 0, valueCents: 0 },
