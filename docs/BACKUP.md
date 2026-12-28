@@ -1,4 +1,4 @@
-# Créer une sauvegarde 0.10.0 (branche de travail)
+# Créer une sauvegarde 0.10.0
 
 Dans Paramètres, ouvrir Sauvegardes et restauration. Choisir une longue phrase unique de 15 à 512 caractères, par exemple plusieurs mots tirés au hasard. La confirmer et toucher Générer le fichier. Toute différence d’espace ou de casse compte. Conserver cette phrase hors du téléphone, séparément des fichiers. Sa perte peut rendre les copies irrécupérables.
 

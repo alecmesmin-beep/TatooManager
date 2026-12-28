@@ -143,7 +143,7 @@ La version 10 déclare projects (UUID et index clientId), un index sessions.proj
 - Les agrégats comptent les FINAL uniques, y compris les archives, et séparent minutes, prix réalisés, prévision et règlements. Un tarif absent reste inconnu même avec une recette liée. Seuls les montants connus contribuent à la somme partielle. Un zéro explicite est gratuit. Les coûts et encaissements historiques ne sont jamais reconstitués.
 - Les références et résultats utilisent les identifiants de documents PHOTO. Les nouveaux fichiers préparés par tattooPhoto sont réencodés localement en JPEG, jusqu’à 2 400 px et 2 Mio, pour une entrée décodable de 20 Mio au maximum. Le stockage ArrayBuffer des copies optimisées est relu en Blob. Retirer une référence laisse le document intact, y compris si aucun autre usage ne subsiste. Surveiller le volume des sauvegardes. Aucun nettoyage automatique des médias historiques.
 
-Le formulaire visuel, le choix des pièces et la navigation restent à intégrer en phase 3. La validation des protocoles et du registre complet reste ultérieure. Voir [limites de sécurité](SECURITY_MODEL.md).
+Le formulaire, le choix des pièces et la navigation ont été intégrés en phase 3 de la mission 08. La validation des protocoles et du registre complet reste ultérieure. Voir [limites de sécurité](SECURITY_MODEL.md).
 
 ## Mission 09 · Dexie 11
 

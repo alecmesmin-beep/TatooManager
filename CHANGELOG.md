@@ -121,16 +121,20 @@ Alec a validé la mission 08 sur iPhone, y compris la dernière modification du 
 - [Audit de la base 0.9.0 et plan de développement](docs/SEANCES.md), avec [70 scénarios prévus](docs/SEANCES_TESTS.md).
 - Documentation uniquement. Version de référence, schéma Dexie 10 et sauvegardes inchangés.
 
-## 0.10.0 en préparation — mission 09, phase 2
+## 0.10.0 — mission 09 clôturée
+
+Alec a validé les fonctionnalités, l’interface et l’ergonomie sur iPhone. La [PR nº 12](https://github.com/alecmesmin-beep/TatooManager/pull/12) conserve le chemin et l’identité de l’application installée.
+
+### Données et services
 
 - Dexie 11 additif, sauvegardes chiffrées et lecture des dix versions antérieures.
 - Brouillons révisés, réglages multiples et confirmation atomique des quantités, dosages et coûts historiques.
 - Bilans indépendants, compétences, objectifs, modèles, comparaison et progression sur dates civiles.
 - [Bilan technique](docs/SEANCES_PHASE_DEUX.md) et [matrice](docs/SEANCES_TESTS.md). Phase 2 validée par Alec.
 
-## 0.10.0 en préparation — mission 09, phase 3
+### Interfaces
 
 - Intégration de la saisie manuelle, des bilans, de la progression, des comparaisons, des objectifs et des modèles aux services Dexie 11.
 - Historique filtrable, miniatures, navigation à six accès et identité client dorée restaurée également sur les brouillons.
 - Aperçu des lots, doses, capsules liées, suppléments et coûts partiels, avec actualisation après conflit et confirmation explicite.
-- [Rapport des interfaces](docs/SEANCES_PHASE_TROIS.md) et [matrice individuelle](docs/SEANCES_TESTS.md). Validation visuelle et fonctionnelle attendue avant toute prévisualisation.
+- [Rapport des interfaces](docs/SEANCES_PHASE_TROIS.md) et [matrice individuelle](docs/SEANCES_TESTS.md). Les huit conditions physiques sans compte rendu individuel restent identifiées.

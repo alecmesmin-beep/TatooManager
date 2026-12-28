@@ -1,6 +1,6 @@
 # Mission 09 · Séances, entraînements et progression
 
-**Phase 1 validée par Alec.** La version de référence reste la 0.9.0. Ce rapport propose la 0.10.0 et Dexie 11. Aucun changement de programme, de schéma, de cache ou de données dans cette phase.
+**Audit historique de phase 1.** La version de départ était la 0.9.0. La [matrice de clôture](SEANCES_TESTS.md) consigne la validation de la 0.10.0. Ce rapport propose la 0.10.0 et Dexie 11. Aucun changement de programme, de schéma, de cache ou de données dans cette phase.
 
 ## Base contrôlée
 
