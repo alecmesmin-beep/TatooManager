@@ -138,3 +138,7 @@ Alec a validé les fonctionnalités, l’interface et l’ergonomie sur iPhone. 
 - Historique filtrable, miniatures, navigation à six accès et identité client dorée restaurée également sur les brouillons.
 - Aperçu des lots, doses, capsules liées, suppléments et coûts partiels, avec actualisation après conflit et confirmation explicite.
 - [Rapport des interfaces](docs/SEANCES_PHASE_TROIS.md) et [matrice individuelle](docs/SEANCES_TESTS.md). Les huit conditions physiques sans compte rendu individuel restent identifiées.
+
+## Mission 10 · phase 1 · étude sans livraison
+
+- [Audit du registre et de la vigilance](docs/TRACABILITE.md) et [matrice des 88 scénarios](docs/TRACABILITE_TESTS.md). La version officielle reste 0.10.0, schéma 11.
